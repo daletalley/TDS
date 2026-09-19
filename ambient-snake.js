@@ -5,6 +5,7 @@
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   let reduced = motionPreference.matches;
 
+  const ambientHost = canvas.closest('.hero-ambient');
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
 
@@ -82,7 +83,7 @@
     <footer class="snake-dialog-footer">
       <button class="snake-button snake-primary" type="button" data-snake-pause>Pause</button>
       <button class="snake-button" type="button" data-snake-restart>Restart</button>
-      <button class="snake-button" type="button" data-snake-fullscreen>Fullscreen</button>
+      <button class="snake-button" type="button" data-snake-fullscreen aria-pressed="false">Fullscreen</button>
       <span class="snake-exit-hint">Esc to exit</span>
     </footer>`;
   document.body.append(dialog);
@@ -93,8 +94,9 @@
   const levelLabel = dialog.querySelector('[data-snake-level]');
   const statusLabel = dialog.querySelector('[data-snake-status]');
   const pauseButton = dialog.querySelector('[data-snake-pause]');
+  const restartButton = dialog.querySelector('[data-snake-restart]');
   const fullscreenButton = dialog.querySelector('[data-snake-fullscreen]');
-  fullscreenButton.hidden = !document.fullscreenEnabled;
+  const exitHint = dialog.querySelector('.snake-exit-hint');
   let opener = null;
   let frameId = 0;
   let destroyed = false;
@@ -102,6 +104,11 @@
   let hudSignature = '';
   let statusMessage = '';
   let ownsFullscreen = false;
+  let expanded = false;
+  let fullscreenPending = false;
+  let fullscreenRequest = 0;
+  let lastFullscreenExit = -Infinity;
+  let stageSize = { width: 0, height: 0 };
   let seed = 1337;
   let cols = 0;
   let rows = 0;
@@ -175,6 +182,11 @@
     bestLabel.textContent = String(best);
     levelLabel.textContent = `${hasFocus() ? 'Focus' : `Level ${level}`}${shield ? ` · Shield ${shield}` : ''}`;
     pauseButton.textContent = mode === 'paused' ? 'Resume' : mode === 'over' ? 'Play again' : 'Pause';
+    // Once a run ends, Play again already starts a fresh game.
+    const returnFocus = mode === 'over' && document.activeElement === restartButton;
+    restartButton.hidden = mode === 'over';
+    dialog.querySelectorAll('[data-snake-direction]').forEach(button => { button.disabled = mode === 'over'; });
+    if (returnFocus) pauseButton.focus({ preventScroll: true });
     stageMessage.hidden = mode === 'playing';
     stageMessage.textContent = mode === 'over' ? `Nice run. ${lastRunScore} points.` : 'Paused';
     const message = mode === 'over' ? `Game over. Score ${lastRunScore}. Select Play again to restart.` : statusMessage;
@@ -243,14 +255,15 @@
   const readAvoidRects = () => {
     if (isPlaying()) { avoidRects = []; return; }
     const margin = CELL;
-    avoidRects = [...document.querySelectorAll('.site-header,.hero-copy,.hero-actions,[data-snake-open]')]
+    const origin = canvas.getBoundingClientRect();
+    avoidRects = [...document.querySelectorAll('.topbar,.hero-copy,.hero-actions,.hero-note p,[data-snake-open]')]
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0)
       .map(rect => ({
-        left: rect.left - margin,
-        right: rect.right + margin,
-        top: rect.top - margin,
-        bottom: rect.bottom + margin
+        left: rect.left - origin.left - margin,
+        right: rect.right - origin.left + margin,
+        top: rect.top - origin.top - margin,
+        bottom: rect.bottom - origin.top + margin
       }));
   };
 
@@ -349,8 +362,8 @@
   };
 
   const saveBest = value => {
-    if (value <= best) return;
-    best = value;
+    // Read the saved record too, so another open tab cannot lose a higher best.
+    best = Math.max(best, value, readBest());
     try {
       window.localStorage?.setItem(STORAGE_KEY, String(best));
     } catch {
@@ -360,9 +373,11 @@
 
   const resetScore = () => {
     score = 0;
+    lastRunScore = 0;
     streak = 0;
     eaten = 0;
     level = 1;
+    lastEatAt = 0;
   };
 
   const resetSnake = ({ play = false, keepScore = false } = {}) => {
@@ -402,27 +417,33 @@
     pausedAt = 0;
     lastInputAt = now();
     lastFrame = 0;
-    statusMessage = 'Playing. Escape exits the game.';
+    statusMessage = expanded ? 'Playing. Escape leaves fullscreen.' : 'Playing. Escape exits the game.';
     readAvoidRects();
     syncHud();
+    draw();
     scheduleFrame();
   };
 
   const gameOver = () => {
+    if (mode !== 'playing') return;
     if (shield > 0) {
-      shield -= 1;
-      const head = snake[0];
+      const remainingShields = shield - 1;
       resetSnake({ play: true, keepScore: true });
-      snake[0] = head;
-      emitSparks(head, 22, palette().shield);
-      addFloater(head, 'shield', palette().shield);
+      shield = remainingShields;
+      statusMessage = 'Shield used. Your run continues.';
+      emitSparks(snake[0], 22, palette().shield);
+      addFloater(snake[0], 'Shield used', palette().shield);
+      syncHud();
       return;
     }
-    const finalScore = score;
-    lastRunScore = finalScore;
-    saveBest(finalScore);
-    resetScore();
+    lastRunScore = score;
+    saveBest(score);
     mode = 'over';
+    tickCarry = 0;
+    lastFrame = 0;
+    pausedAt = 0;
+    window.cancelAnimationFrame(frameId);
+    frameId = 0;
     emitSparks(snake[0], 34, palette().head);
     syncHud();
   };
@@ -475,22 +496,26 @@
 
   const applySnack = nextHead => {
     const colors = palette();
-    const comboAlive = now() - lastEatAt < COMBO_WINDOW_MS;
-    streak = comboAlive ? streak + 1 : 1;
-    lastEatAt = now();
-    eaten += 1;
-    level = 1 + Math.floor(eaten / 6);
     const bonus = food.kind === 'bonus';
-    const gained = (bonus ? 45 : 10) + Math.min(40, (streak - 1) * 4);
-    score += gained;
+    // The background demonstration never earns player points or records.
+    if (mode === 'playing') {
+      const comboAlive = streak > 0 && now() - lastEatAt < COMBO_WINDOW_MS;
+      streak = comboAlive ? streak + 1 : 1;
+      lastEatAt = now();
+      eaten += 1;
+      level = 1 + Math.floor(eaten / 6);
+      const gained = (bonus ? 45 : 10) + Math.min(40, (streak - 1) * 4);
+      score += gained;
+      saveBest(score);
+      addFloater(nextHead, `+${gained}`, bonus ? colors.power : colors.food);
+    }
     emitSparks(nextHead, bonus ? 26 : 15, bonus ? colors.power : colors.food);
-    addFloater(nextHead, `+${gained}`, bonus ? colors.power : colors.food);
     placeFood();
     maybePlacePowerup();
   };
 
   const applyPowerup = nextHead => {
-    if (!powerup || !sameCell(nextHead, powerup)) return false;
+    if (mode !== 'playing' || !powerup || !sameCell(nextHead, powerup)) return false;
     const colors = palette();
     if (powerup.kind === 'focus') {
       focusUntil = now() + 7000;
@@ -502,6 +527,7 @@
       emitSparks(nextHead, 24, colors.shield);
     }
     score += 25;
+    saveBest(score);
     powerup = null;
     return true;
   };
@@ -576,12 +602,11 @@
   };
 
   const update = deltaMs => {
-    if (hidden || (reduced && mode === 'ambient')) return;
+    if (hidden || mode === 'paused' || mode === 'over' || (reduced && mode === 'ambient')) return;
     tickCarry += deltaMs;
-    const rate = tickRate();
-    while (tickCarry >= rate) {
+    while ((mode === 'playing' || mode === 'ambient') && tickCarry >= tickRate()) {
+      tickCarry -= tickRate();
       step();
-      tickCarry -= rate;
     }
     updateEffects(deltaMs);
   };
@@ -762,7 +787,7 @@
   };
 
   const setDirection = next => {
-    if (!dialog.open || opposite(next, direction)) return false;
+    if (!dialog.open || mode === 'over' || opposite(next, direction)) return false;
     startPlaying();
     queuedDirection = next;
     lastInputAt = now();
@@ -783,7 +808,10 @@
   const togglePause = () => {
     if (!dialog.open) return;
     if (mode === 'playing') pauseGame();
-    else startPlaying();
+    else {
+      startPlaying();
+      stage.focus({ preventScroll: true });
+    }
   };
 
   const restart = () => {
@@ -795,44 +823,84 @@
     stage.focus({ preventScroll: true });
   };
 
+  const setExpanded = value => {
+    if (expanded === value) return;
+    pauseGame('Paused. Resume when you’re ready.');
+    expanded = value;
+    dialog.classList.toggle('snake-expanded', value);
+    fullscreenButton.textContent = value ? 'Exit fullscreen' : 'Fullscreen';
+    fullscreenButton.setAttribute('aria-pressed', String(value));
+    exitHint.textContent = value ? 'Esc to leave fullscreen' : 'Esc to exit';
+    if (!value) lastFullscreenExit = performance.now();
+    if (dialog.open) {
+      resize();
+      stage.focus({ preventScroll: true });
+    }
+  };
+
+  const leaveFullscreen = () => {
+    fullscreenRequest += 1;
+    setExpanded(false);
+    if (ownsFullscreen && document.fullscreenElement === document.documentElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    ownsFullscreen = false;
+  };
+
   const toggleFullscreen = async () => {
+    if (!dialog.open) return;
+    if (expanded) { leaveFullscreen(); return; }
+    if (fullscreenPending) return;
+    setExpanded(true);
+    // The viewport-filling view also works where native fullscreen is unavailable.
+    if (document.fullscreenElement || !document.fullscreenEnabled || !document.documentElement.requestFullscreen) return;
+    const request = ++fullscreenRequest;
+    fullscreenPending = true;
     try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen?.();
-        ownsFullscreen = Boolean(document.fullscreenElement);
-      } else {
-        await document.exitFullscreen?.();
-        ownsFullscreen = false;
+      await document.documentElement.requestFullscreen();
+      if (destroyed || !dialog.open || !expanded || request !== fullscreenRequest) {
+        if (document.fullscreenElement === document.documentElement) await document.exitFullscreen();
+        return;
       }
+      ownsFullscreen = document.fullscreenElement === document.documentElement;
     } catch {
-      statusMessage = 'Fullscreen is unavailable in this browser. You can keep playing here.';
-      syncHud();
+      // Keep the working expanded view if the browser denies native fullscreen.
+    } finally {
+      fullscreenPending = false;
     }
   };
 
   const resize = ({ entering = false } = {}) => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-    const width = dialog.open ? stage.clientWidth : window.innerWidth;
-    const height = dialog.open ? stage.clientHeight : window.innerHeight;
+    const width = dialog.open ? stage.clientWidth : (ambientHost?.clientWidth || window.innerWidth);
+    const height = dialog.open ? stage.clientHeight : (ambientHost?.clientHeight || window.innerHeight);
     if (!width || !height) return;
-    const nextCols = Math.max(8, Math.floor(width / CELL));
-    const nextRows = Math.max(8, Math.floor(height / CELL));
+    const keepBoard = dialog.open && !entering && snake.length;
+    const nextCols = keepBoard ? cols : Math.max(8, Math.floor(width / CELL));
+    const nextRows = keepBoard ? rows : Math.max(8, Math.floor(height / CELL));
     const changed = cols !== nextCols || rows !== nextRows;
-    viewport = { width, height, dpr };
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const displayChanged = Math.abs(width - stageSize.width) > 1 || Math.abs(height - stageSize.height) > 1;
+    stageSize = { width, height };
     cols = nextCols;
     rows = nextRows;
+    // Resize the drawing, never the live grid: every body cell, food and powerup survives.
+    const logicalWidth = dialog.open ? cols * CELL : width;
+    const logicalHeight = dialog.open ? rows * CELL : height;
+    const scale = dialog.open ? Math.min(width / logicalWidth, height / logicalHeight) : 1;
+    const drawWidth = logicalWidth * scale;
+    const drawHeight = logicalHeight * scale;
+    viewport = { width: logicalWidth, height: logicalHeight, dpr };
+    canvas.width = Math.max(1, Math.round(drawWidth * dpr));
+    canvas.height = Math.max(1, Math.round(drawHeight * dpr));
+    canvas.style.width = `${drawWidth}px`;
+    canvas.style.height = `${drawHeight}px`;
+    canvas.style.left = `${(width - drawWidth) / 2}px`;
+    canvas.style.top = `${(height - drawHeight) / 2}px`;
+    ctx.setTransform(canvas.width / logicalWidth, 0, 0, canvas.height / logicalHeight, 0, 0);
     if (changed || entering || !snake.length) {
-      resetSnake({ play: dialog.open, keepScore: dialog.open && !entering });
-      if (dialog.open && !entering && mode !== 'over') {
-        if (mode === 'playing') pauseGame();
-        statusMessage = 'Board resized. Your score is kept. Resume when you’re ready.';
-        syncHud();
-      }
+      resetSnake({ play: dialog.open });
+    } else if (keepBoard && displayChanged && mode === 'playing') {
+      pauseGame('Paused for the new view. Resume when you’re ready.');
     }
     readAvoidRects();
     draw();
@@ -856,6 +924,7 @@
   const exitGame = () => {
     if (!dialog.open) return;
     saveBest(mode === 'over' ? lastRunScore : score);
+    leaveFullscreen();
     dialog.close();
     canvas.classList.remove('snake-field-playing');
     originalSlot.after(canvas);
@@ -863,8 +932,6 @@
     mode = 'ambient';
     pausedAt = 0;
     hudSignature = '';
-    if (ownsFullscreen && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-    ownsFullscreen = false;
     resize({ entering: true });
     lastFrame = 0;
     scheduleFrame();
@@ -877,9 +944,14 @@
   });
   listen(dialog.querySelector('[data-snake-exit]'), 'click', exitGame);
   listen(pauseButton, 'click', togglePause);
-  listen(dialog.querySelector('[data-snake-restart]'), 'click', restart);
+  listen(restartButton, 'click', restart);
   listen(fullscreenButton, 'click', toggleFullscreen);
-  listen(dialog, 'cancel', event => { event.preventDefault(); exitGame(); });
+  const dismissGame = (fromCancel = false) => {
+    if (expanded) leaveFullscreen();
+    // Some browsers deliver a dialog cancel for the same Escape that left fullscreen.
+    else if (!fromCancel || performance.now() - lastFullscreenExit > 250) exitGame();
+  };
+  listen(dialog, 'cancel', event => { event.preventDefault(); dismissGame(true); });
   dialog.querySelectorAll('[data-snake-direction]').forEach(button => {
     listen(button, 'click', () => setDirection(DIRECTIONS.find(item => item.name === button.dataset.snakeDirection)));
   });
@@ -888,7 +960,7 @@
     if (!dialog.open || isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      exitGame();
+      if (!event.repeat) dismissGame();
       return;
     }
     const normalized = INPUT_KEYS.has(event.key) ? event.key : event.key.toLowerCase();
@@ -911,7 +983,7 @@
   });
 
   listen(stage, 'pointerdown', event => {
-    if (!dialog.open || event.pointerType === 'mouse') return;
+    if (!dialog.open || mode === 'over' || event.pointerType === 'mouse') return;
     touchStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
     stage.setPointerCapture?.(event.pointerId);
   });
@@ -920,6 +992,7 @@
     const dx = event.clientX - touchStart.x;
     const dy = event.clientY - touchStart.y;
     touchStart = null;
+    if (mode === 'over') return;
     if (Math.hypot(dx, dy) < 22) { togglePause(); return; }
     const next = Math.abs(dx) > Math.abs(dy)
       ? (dx > 0 ? DIRECTIONS[1] : DIRECTIONS[3])
@@ -939,7 +1012,17 @@
   });
   listen(window, 'resize', () => resize(), { passive: true });
   listen(document, 'fullscreenchange', () => {
-    if (!document.fullscreenElement) ownsFullscreen = false;
+    if (document.fullscreenElement === document.documentElement && (fullscreenPending || ownsFullscreen) && expanded && dialog.open) {
+      ownsFullscreen = true;
+      // The browser puts the fullscreen root above the modal. Promote the same
+      // dialog again so the game, its focus trap and controls remain on top.
+      dialog.close();
+      dialog.showModal();
+      stage.focus({ preventScroll: true });
+    } else if (ownsFullscreen && document.fullscreenElement !== document.documentElement) {
+      ownsFullscreen = false;
+      setExpanded(false);
+    }
     resize();
   });
   listen(window, 'scroll', readAvoidRects, { passive: true });
@@ -967,6 +1050,7 @@
     shield,
     focusActive: hasFocus(),
     reducedMotion: reduced,
+    expanded,
     hidden,
     cols,
     rows,
@@ -974,11 +1058,11 @@
       head: snake[0],
       length: snake.length,
       direction: direction.name,
-      body: snake.slice(0, 14)
+      body: snake
     },
     food,
     powerup,
-    controls: ['Select Play Snake to enter', 'Arrow keys/WASD move', 'Space/Enter pause or restart', 'R restart', 'F fullscreen', 'Escape exits', 'Swipe or use direction buttons on touch screens']
+    controls: ['Select Play Snake to enter', 'Arrow keys/WASD move', 'Space/Enter pause or restart', 'R restart', 'F toggles fullscreen', 'Escape leaves fullscreen, then exits the game', 'Swipe or use direction buttons on touch screens']
   });
 
   window.advanceTime = ms => {
@@ -996,6 +1080,7 @@
     stageObserver.disconnect();
     window.cancelAnimationFrame(frameId);
     if (isPlaying()) saveBest(mode === 'over' ? lastRunScore : score);
+    leaveFullscreen();
     if (dialog.open) dialog.close();
     originalSlot.after(canvas);
     originalSlot.remove();

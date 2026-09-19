@@ -4,23 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Exporter | Talley Digital Studio</title>
-  <meta name="description" content="Exporter by Talley Digital Studio. Local data handoff tool for clean CSV, JSON, TSV, and Markdown exports.">
+  <meta name="description" content="Exporter by Talley Digital Studio. Clean data. Choose columns. Export in seconds. tool for clean CSV, JSON, TSV, and Markdown exports.">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../shared.css?v=20260918">
-  <link rel="stylesheet" href="../tool-ui.css?v=20260918">
-  <link rel="stylesheet" href="exporter.css?v=20260918">
+  <link rel="stylesheet" href="../../shared.css?v=20260919b">
+  <link rel="stylesheet" href="../tool-ui.css?v=20260919b">
+  <link rel="stylesheet" href="exporter.css?v=20260919b">
   <script src="../../tds-storage.js?v=20260616a" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
   <main class="app-shell" id="workspace">
+    <nav class="tool-nav" aria-label="Studio navigation">
+      <a class="tool-nav-brand" href="../../index.html">TDS<span>Talley Digital Studio</span></a>
+      <div class="tool-nav-links">
+        <a href="../../spaces/index.html">Spaces</a>
+        <a href="../cookbook/index.html">Cookbook</a>
+        <a href="../inventory/index.html">Inventory</a>
+        <a href="../exporter/index.html" aria-current="page">Exporter</a>
+      </div>
+    </nav>
     <header class="topbar">
       <div class="top-left">
-        <a class="back" href="../../index.html#work">← Talley Digital Studio</a>
         <div class="brand-wrap">
           <h1>Exporter</h1>
-          <p>Local data handoff</p>
-
+          <p>Clean data. Choose columns. Export in seconds.</p>
         </div>
       </div>
       <div class="top-actions">
@@ -28,11 +35,11 @@
           <span><strong id="rowCount">0</strong> rows</span>
           <span><strong id="fieldCount">0</strong> fields</span>
         </div>
-        <label class="file-btn">
+        <label class="file-btn primary">
           <input id="fileInput" type="file" accept=".csv,.tsv,.json,.md,.markdown,.txt,application/json,text/csv,text/tab-separated-values,text/markdown">
           Import file
         </label>
-        <button class="btn" id="clearBtn" type="button">Clear</button>
+        <button class="btn ghost" id="clearBtn" type="button">Clear</button>
       </div>
     </header>
 
@@ -41,7 +48,7 @@
         <div class="section-head">
           <div>
             <p class="eyebrow">Source</p>
-            <h2>Input</h2>
+            <h2>Paste your data</h2>
           </div>
           <div class="format-switch" role="group" aria-label="Input format">
             <button class="active" type="button" data-format="auto">Auto</button>
@@ -59,33 +66,36 @@
         </div>
       </section>
 
-      <aside class="panel control-panel">
-        <div class="section-head">
+      <details class="panel control-panel" id="columnEditor" open>
+        <summary class="section-head">
           <div>
-            <p class="eyebrow">Fields</p>
-            <h2>Columns</h2>
+            <p class="eyebrow">Refine · <span id="columnSummary">0 selected</span></p>
+            <h2>Choose columns</h2>
           </div>
+          <span class="column-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="column-controls">
           <div class="field-actions" aria-label="Column actions">
             <button class="btn compact" id="selectAllFields" type="button">All</button>
             <button class="btn compact" id="selectNoneFields" type="button">None</button>
             <button class="btn compact" id="resetFields" type="button">Reset</button>
           </div>
+          <div class="field-filter">
+            <label for="fieldSearch"><span>Find a column</span>
+              <input id="fieldSearch" type="search" autocomplete="off" placeholder="Filter columns">
+            </label>
+          </div>
+          <div class="field-list" id="fieldList">
+            <div class="empty">Paste data to choose fields.</div>
+          </div>
         </div>
-        <div class="field-filter">
-          <label for="fieldSearch"><span>Find a column</span>
-          <input id="fieldSearch" type="search" autocomplete="off" placeholder="Filter columns">
-          </label>
-        </div>
-        <div class="field-list" id="fieldList">
-          <div class="empty">Paste data to choose fields.</div>
-        </div>
-      </aside>
+      </details>
 
       <section class="panel output-panel">
         <div class="section-head">
           <div>
-            <p class="eyebrow">Output</p>
-            <h2>Handoff</h2>
+            <p class="eyebrow">Export</p>
+            <h2>Your export</h2>
           </div>
           <div class="output-tools">
             <span class="mini" id="outputMeta">0 bytes</span>
@@ -102,8 +112,8 @@
             <span>Filename</span>
             <input id="filenameInput" value="tds-export">
           </label>
-          <button class="btn primary" id="copyBtn" type="button">Copy</button>
-          <button class="btn open" id="downloadBtn" type="button">Download</button>
+          <button class="btn" id="copyBtn" type="button">Copy</button>
+          <button class="btn primary" id="downloadBtn" type="button">Download</button>
         </div>
         <pre id="outputPreview" tabindex="0">No export yet.</pre>
       </section>
@@ -125,6 +135,8 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="exporter.js?v=20260918" defer></script>
+  <script src="../tool-ui.js?v=20260919b" defer></script>
+  <script src="exporter.js?v=20260919b" defer></script>
+  <script src="../../motion.js?v=20260919b" defer></script>
 </body>
 </html>

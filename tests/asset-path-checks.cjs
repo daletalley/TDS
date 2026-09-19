@@ -1,3 +1,4 @@
+const { reveal } = require('./ui-helpers.cjs');
 /* Verify the complete static site from disk, a web root, and a nested web mount. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -93,7 +94,7 @@ async function serve(prefix) {
         } else {
           assert.equal(await page.evaluate(() => typeof window.TDSStorage?.get), 'function', `${mode}/${name}: storage script initialized`);
           if (name === 'spaces') {
-            await page.locator('#btnNewFolder').click();
+            await reveal(page.locator('#btnNewFolder')); await page.locator('#btnNewFolder').click();
             await page.locator('#modalBg[data-open="true"]').waitFor({ state: 'visible' });
             await page.keyboard.press('Escape');
           } else if (name === 'cookbook') {
@@ -104,7 +105,7 @@ async function serve(prefix) {
             await page.locator('#sampleBtn').click();
             await page.waitForFunction(id => Number(document.getElementById(id).textContent) > 0, name === 'inventory' ? 'itemCount' : 'rowCount');
           }
-          await page.getByRole('link', { name: /(?:Back to |← )Talley Digital Studio/ }).first().click();
+          await page.locator('.tool-nav-brand').click();
         }
         const destination = new URL(page.url());
         assert.equal(destination.origin + destination.pathname, new URL('index.html', base).origin + new URL('index.html', base).pathname, `${mode}/${name}: navigation returns to this site's home`);

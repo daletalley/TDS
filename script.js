@@ -36,7 +36,6 @@
   });
   mobile.addEventListener('change', () => closeMenu());
   if (menu && nav) document.body.classList.add('nav-ready');
-  document.querySelectorAll('[data-year]').forEach(node => { node.textContent = new Date().getFullYear(); });
   const interest = new URLSearchParams(location.search).get('interest');
   const select = document.querySelector('select[name="interest"]');
   if (select && [...select.options].some(option => option.value === interest)) select.value = interest;

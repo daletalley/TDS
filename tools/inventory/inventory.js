@@ -24,6 +24,8 @@
     clearBtn: $('#clearBtn'),
     importInput: $('#importInput'),
     form: $('#itemForm'),
+    editor: $('#stockEditor'),
+    addStock: $('#addStock'),
     formTitle: $('#formTitle'),
     formStatus: $('#formStatus'),
     resetForm: $('#resetForm'),
@@ -43,6 +45,16 @@
     confirmTitle: $('#confirmTitle'),
     toast: $('#toast')
   };
+
+  const mobileEditor = window.matchMedia('(max-width: 860px)');
+  els.editor.open = !mobileEditor.matches;
+  mobileEditor.addEventListener('change', event => { els.editor.open = !event.matches || Boolean(state.editingId); });
+
+  function revealEditor() {
+    els.editor.open = true;
+    fields.name.focus({ preventScroll: true });
+    els.editor.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
 
   const fields = {
     name: $('#nameInput'),
@@ -259,6 +271,7 @@
       resetForm();
       render();
       notify('Inventory saved.');
+      if (mobileEditor.matches) { els.editor.open = false; els.addStock.focus(); }
     } catch (error) {
       els.formStatus.dataset.kind = 'error';
       els.formStatus.textContent = error.message || 'Item is incomplete.';
@@ -285,7 +298,7 @@
     fields.unit.value = item.unit;
     fields.cost.value = item.cost || '';
     fields.note.value = item.note;
-    fields.name.focus();
+    revealEditor();
   }
 
   async function adjustItem(id, delta) {
@@ -522,7 +535,7 @@
     const items = filteredItems();
     els.listSummary.textContent = `${items.length} of ${state.items.length} items shown`;
     if (!items.length) {
-      els.tableWrap.innerHTML = `<div class="empty">${state.items.length ? 'No items match the current filters.' : 'No items yet. Add one clean item and build from there.'}</div>`;
+      els.tableWrap.innerHTML = `<div class="empty">${state.items.length ? 'No items match the current filters.' : 'No stock yet. Add your first item or load the sample inventory.'}</div>`;
       return;
     }
 
@@ -603,6 +616,7 @@
     saveFromForm();
   });
   els.resetForm.addEventListener('click', resetForm);
+  els.addStock.addEventListener('click', () => { if (writePending) return; resetForm(); revealEditor(); });
   els.searchInput.addEventListener('input', event => {
     state.query = event.target.value;
     renderTable();

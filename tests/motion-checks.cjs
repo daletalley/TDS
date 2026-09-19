@@ -1,0 +1,76 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
+const out = process.env.TDS_OUTPUT_DIR || 'output/motion';
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await playwright[process.env.TDS_BROWSER || 'chromium'].launch({ headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) });
+  const context = await browser.newContext({ viewport: { width: 390, height: 700 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    for (const [name, route] of [['home', '/'], ['automate', '/automate/'], ['spaces', '/spaces/'], ['cookbook', '/tools/cookbook/'], ['inventory', '/tools/inventory/'], ['exporter', '/tools/exporter/']]) {
+      await page.goto(base + route);
+      if (name === 'cookbook') await page.getByRole('button', { name: 'Load Sample', exact: true }).first().click();
+      if (name === 'inventory' || name === 'exporter') await page.locator('#sampleBtn').click();
+      await page.waitForTimeout(500);
+      const nav = page.locator('.scroll-nav');
+      await page.evaluate(() => window.scrollTo(0, Math.min(700, document.documentElement.scrollHeight - innerHeight)));
+      await page.waitForFunction(() => document.querySelector('.scroll-nav').classList.contains('is-nav-hidden'));
+      await page.waitForTimeout(360);
+      const hidden = await nav.boundingBox();
+      assert(hidden.y + hidden.height <= 1, `${name}: navigation clears the viewport when scrolling down`);
+      if (name === 'home') await page.screenshot({ path: `${out}/nav-down-390.png` });
+      await page.evaluate(() => window.scrollBy(0, -120));
+      await page.waitForFunction(() => !document.querySelector('.scroll-nav').classList.contains('is-nav-hidden'));
+      await page.waitForTimeout(360);
+      const visible = await nav.boundingBox();
+      assert(visible.y >= 0 && visible.y <= 24, `${name}: navigation returns at the top of the viewport`);
+      if (name === 'home') await page.screenshot({ path: `${out}/nav-up-390.png` });
+      // Tiny direction changes should not make the bar flicker.
+      await page.evaluate(() => window.scrollBy(0, 4));
+      await page.waitForTimeout(40);
+      assert.equal(await nav.evaluate(el => el.classList.contains('is-nav-hidden')), false);
+      console.log(`PASS ${name}: direction-aware navigation`);
+    }
+    await page.goto(base);
+    await page.evaluate(() => window.scrollTo(0, 1100));
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Tab');
+    await page.locator('.brand').first().focus();
+    await page.waitForTimeout(360);
+    assert.equal(await page.locator('.scroll-nav').evaluate(el => el.classList.contains('is-nav-hidden')), false);
+    await page.evaluate(() => window.scrollBy(0, 200));
+    await page.waitForTimeout(360);
+    assert.equal(await page.locator('.scroll-nav').evaluate(el => el.classList.contains('is-nav-hidden')), false, 'Keyboard focus keeps navigation available');
+    await page.locator('#menu').click();
+    await page.evaluate(() => window.scrollBy(0, 200));
+    await page.waitForTimeout(360);
+    assert.equal(await page.locator('.scroll-nav').evaluate(el => el.classList.contains('is-nav-hidden')), false, 'Open mobile menu remains available');
+    await page.keyboard.press('Escape');
+    await page.locator('#work').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('.project').first().evaluate(el => getComputedStyle(el).opacity), '1');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => document.querySelectorAll('.motion-pending').length === 0);
+    assert.equal(await page.locator('.motion-pending').count(), 0, 'Preference changes reveal all pending content');
+    await page.goto(`${base}/tools/cookbook/`);
+    await page.locator('#newRecipe').click();
+    assert.equal(await page.locator('.modal-panel').evaluate(el => getComputedStyle(el).animationName), 'none');
+    await page.keyboard.press('Escape');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('#newRecipe').click();
+    assert.equal(await page.locator('.modal-panel').evaluate(el => getComputedStyle(el).animationName), 'tds-dialog-enter');
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: `${out}/recipe-dialog-390.png` });
+    await page.locator('#titleInput').fill('Motion check');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'newRecipe');
+    assert.deepEqual(errors, []);
+    fs.writeFileSync(`${out}/motion-verification.json`, JSON.stringify({ passed: true, checks: ['All six scrolling navs', 'Keyboard focus and mobile menu guards', 'Scroll reveal', 'Live reduced-motion preference', 'Modal entry and focus return'], errors }, null, 2));
+    console.log('PASS motion, reduced motion, disclosure and focus guards');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exit(1); });

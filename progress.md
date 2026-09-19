@@ -64,3 +64,39 @@ Original prompt: Implement the complete Talley Digital Studio redesign and /auto
 - Restored relative assets and explicit relative HTML navigation across all six pages, including portfolio images, return links, and service-interest links. Canonical production metadata is unchanged.
 - Added `tests/asset-path-checks.cjs`. All 18 cases pass in both Chromium and WebKit across file URLs, root HTTP hosting, and nested HTTP hosting. Assertions require applied styles and working scripts, not just successful HTML loading. Verified the existing Live Server on port 5502 as well.
 - Captured and visually reviewed `output/playwright/home-file-fixed.png`; the direct-file view now shows the intended design and working Snake. Before-fix failed request evidence is in `output/playwright/asset-loading-before.json`.
+
+## Five-round refinement, September 19
+
+- [x] Independent screenshot review in five rounds; record scores and evidence in `design-review.md`.
+- [x] Simplify marketing language and typography; rebalance automation hero; present larger, current, authentic tool captures.
+- [x] Share navigation and header structure across all four tools; prioritize working content on mobile and group secondary actions.
+- [x] Fix mobile recipe selection/scaling, Exporter order/column selection, Inventory entry/filter layout, and Spaces management/menu states.
+- [x] Contain the original Snake ambient canvas near its homepage play action and preserve deliberate gameplay.
+- [x] Chromium/WebKit responsive, enlarged-text, keyboard, form/demo, tool, disclosure, file/nested-hosting and Snake checks pass. Storage fault/retry and keyboard ordering checks pass. All 22 JavaScript files pass syntax checks; internal paths and whitespace checks pass.
+- Final independent score 8.7/10; primary assessment 8.8/10. No 11/10 claim. No material visible defect remained in the final reviewed captures. No deployment; receiving-service configuration remains absent and the honest email-draft fallback is preserved.
+
+## Replay actions and shared motion
+
+- [x] Snake game over now shows only Play again; Restart remains for active/paused runs. The demo shows only Run again on completion and Cancel only while running, with retained input and safe focus restoration.
+- [x] Added `motion.js` on all six routes: navigation hides down/restores up, ignores jitter, and stays available for keyboard focus/open menus.
+- [x] Coordinated page/section entrances, menus, dialogs, disclosures, demo results, selection states, button press/hover, and toasts through shared motion tokens. Reduced motion disables animation and exposes all pending content.
+- [x] Removed automatic copyright-year rollover; retained 2026 for this version. The business’s 2024 founding date does not itself determine a work’s publication year.
+- [x] Chromium/WebKit motion and responsive/form/demo suites pass; Chromium tool CRUD/focus, Snake scoring/game-over controls, and all 18 file/root/nested hosting cases pass. The game client exercised deliberate play. Motion screenshots/receipts are in `output/motion/`.
+
+## Snake score lifecycle repair
+
+- Reproduced an earned 10-point run with Best still zero, loss of that record on active Restart, and a direction key silently starting another run after game over. Prior tests only saved Best on exit and collided with a zero-point run; they did not cover the reported sequence.
+- Save Best on every earned score, isolate ambient animation from scoring, retain the final score on loss, stop the simulation clock at game over, and ignore movement/swipes until explicit replay. Fresh runs clear all scoring and combo state.
+- Correct shield recovery to keep the whole snake connected, preserve unused shields, and announce that the run continues. Cache-busted the homepage game script and confirmed Live Server on port 5502 serves it.
+- Added independently authored `tests/snake-score-checks.cjs`. Chromium and WebKit pass earned-score → loss → frozen input → actual replay → fresh food scoring, immediate record persistence, active restart/reload, ambient isolation, production RAF callbacks, natural powerups/shield recovery, and blocked-storage behavior. Existing movement/pause/resize/visibility suites also pass both engines. No page errors.
+- Inspected scored-loss and fresh-replay captures (24/24 becomes 0/24), and added an immediate replay redraw so the canvas and scoreboard reset together. Independent code review found no remaining score lifecycle defect in the patch.
+- WebKit also passed against the existing localhost:5502 preview. Live Server reloads when test screenshots are written inside the project, so that run saved artifacts to `/tmp/tds-snake-score-webkit`; screenshots are copied into `output/snake-score/webkit` afterward. This avoids a test artifact resetting the page mid-run.
+- Syntax and whitespace checks pass. No deployment. Browser storage blocked by policy necessarily retains Best only for the current page session.
+
+## Snake fullscreen repair
+
+- Reproduced native fullscreen putting the HTML root above the modal: the screenshot showed the webpage, while the hidden game retained its capped 820px dialog and 384px play area. Escape closed the game entirely.
+- Rebuilt fullscreen as a viewport-filling game with responsive controls, an Exit fullscreen toggle, and a working viewport fallback when the browser lacks or rejects native fullscreen. Re-promote the same modal after native entry so it remains visible, clickable, and focused above the fullscreen root.
+- Preserve the complete logical board across view changes and scale the canvas uniformly. Switching views pauses for deliberate resume, retaining snake cells, food, powers, combos, and score. Escape first restores the smaller game view; Exit cleans up game-owned fullscreen. Pending native requests cannot reopen a closed game.
+- Independent code review complete; corrected the fullscreen Resume status copy it identified. Chromium and WebKit fullscreen checks pass native/unavailable/rejected modes, browser-triggered exits, deferred native/rejected request cancellation, focus return, and 1440px, 390px, 320px, and short landscape layouts. Existing movement and complete scoring suites also pass both engines with no page errors.
+- Visually inspected desktop, mobile, landscape, fresh touch-game fullscreen, and final game-client renders. Confirmed localhost:5502 serves the updated version and native touch fullscreen remains visible. Screenshots and receipts are in `output/snake-fullscreen/`. Syntax and whitespace checks pass; nothing deployed.

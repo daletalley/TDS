@@ -6,48 +6,56 @@
   <title>Inventory | Talley Digital Studio</title>
   <meta name="description" content="Inventory by Talley Digital Studio. Local-first stock control for simple item tracking.">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../shared.css?v=20260918">
-  <link rel="stylesheet" href="../tool-ui.css?v=20260918">
-  <link rel="stylesheet" href="inventory.css?v=20260918">
+  <link rel="stylesheet" href="../../shared.css?v=20260919b">
+  <link rel="stylesheet" href="../tool-ui.css?v=20260919b">
+  <link rel="stylesheet" href="inventory.css?v=20260919b">
   <script src="../../tds-storage.js?v=20260616a" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
   <main class="app-shell" id="workspace">
+    <nav class="tool-nav" aria-label="Studio navigation">
+      <a class="tool-nav-brand" href="../../index.html">TDS<span>Talley Digital Studio</span></a>
+      <div class="tool-nav-links">
+        <a href="../../spaces/index.html">Spaces</a>
+        <a href="../cookbook/index.html">Cookbook</a>
+        <a href="../inventory/index.html" aria-current="page">Inventory</a>
+        <a href="../exporter/index.html">Exporter</a>
+      </div>
+    </nav>
     <header class="topbar">
       <div class="top-left">
-        <a class="back" href="../../index.html#work">← Talley Digital Studio</a>
         <div class="brand-wrap">
           <h1>Inventory</h1>
-          <p>Local stock control</p>
-
+          <p>Know what’s in stock. See what needs attention.</p>
         </div>
       </div>
-       <div class="top-actions">
-         <div class="nav-stats" aria-label="Inventory stats">
-           <span><strong id="itemCount">0</strong> items</span>
-           <span><strong id="lowCount">0</strong> low</span>
-           <span><strong id="unitCount">0</strong> units</span>
-           <span><strong id="valueCount">$0</strong> value</span>
-         </div>
-         <button class="btn" id="exportBtn" type="button">Export</button>
-         <button class="btn" id="clearBtn" type="button">Clear</button>
-         <label class="file-btn">
-           <input id="importInput" type="file" accept=".json,application/json">
-           Import
-         </label>
-       </div>
+      <div class="top-actions">
+        <details class="action-menu">
+          <summary class="btn">Manage data</summary>
+          <div class="action-menu-content">
+            <button class="btn" id="exportBtn" type="button">Export inventory</button>
+            <label class="file-btn">
+              <input id="importInput" type="file" accept=".json,application/json">
+              Import inventory
+            </label>
+            <button class="btn danger" id="clearBtn" type="button">Clear inventory</button>
+          </div>
+        </details>
+        <button class="btn primary" id="addStock" type="button">Add stock</button>
+      </div>
     </header>
 
+    <div class="nav-stats inventory-stats" aria-label="Inventory stats">
+      <span><strong id="itemCount">0</strong> items</span>
+      <span><strong id="lowCount">0</strong> need attention</span>
+      <span><strong id="unitCount">0</strong> units</span>
+      <span><strong id="valueCount">$0</strong> total value</span>
+    </div>
+
     <section class="workspace" aria-label="Inventory workspace">
-      <aside class="panel form-panel">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">Item</p>
-            <h2 id="formTitle">Add stock</h2>
-          </div>
-          <button class="btn compact" id="resetForm" type="button">Reset</button>
-        </div>
+      <details class="panel form-panel" id="stockEditor" open>
+        <summary class="section-head"><h2 id="formTitle">Add stock</h2><span class="disclosure-icon" aria-hidden="true">+</span></summary>
         <form id="itemForm" class="item-form">
           <label class="span-2">
             <span>Name</span>
@@ -87,9 +95,12 @@
           </label>
           <label class="span-2">
             <span>Note</span>
-            <textarea id="noteInput" rows="4" maxlength="240" placeholder="Vendor, size, reorder note"></textarea>
+            <textarea id="noteInput" rows="3" maxlength="240" placeholder="Vendor, size, reorder note"></textarea>
           </label>
-          <button class="btn primary span-2" type="submit">Save item</button>
+          <div class="form-actions span-2">
+            <button class="btn" id="resetForm" type="button">Reset</button>
+            <button class="btn primary" type="submit">Save item</button>
+          </div>
           <p id="formStatus" class="form-status" role="status"></p>
         </form>
         <datalist id="categoryOptions"></datalist>
@@ -101,54 +112,52 @@
           <option value="case"></option>
           <option value="roll"></option>
         </datalist>
-      </aside>
+      </details>
 
       <section class="panel list-panel">
+        <div class="section-head">
+          <h2>Your stock</h2>
+          <button class="btn ghost compact" id="sampleBtn" type="button">Load sample</button>
+        </div>
         <div class="toolbar">
           <label class="search">
-            <span>Search</span>
-            <input id="searchInput" type="search" placeholder="Name, SKU, note">
+            <span>Search inventory</span>
+            <input id="searchInput" type="search" placeholder="Name, SKU, or note">
           </label>
-          <label>
-            <span>Status</span>
-            <select id="statusFilter">
-              <option value="all">All</option>
-              <option value="needs">Needs reorder</option>
-              <option value="out">Out</option>
-              <option value="low">Low</option>
-              <option value="ok">OK</option>
-              <option value="untracked">No minimum</option>
-            </select>
-          </label>
-          <label>
-            <span>Category</span>
-            <select id="categoryFilter">
-              <option value="">All categories</option>
-            </select>
-          </label>
-          <label>
-            <span>Location</span>
-            <select id="locationFilter">
-              <option value="">All locations</option>
-            </select>
-          </label>
-          <label>
-            <span>Sort</span>
-            <select id="sortSelect">
-              <option value="updated">Recently updated</option>
-              <option value="name">Name A-Z</option>
-              <option value="quantity">Quantity low-high</option>
-              <option value="reorder">Reorder need</option>
-              <option value="value">Value high-low</option>
-            </select>
-          </label>
-          <button class="btn ghost" id="resetFilters" type="button">Reset filters</button>
-          <button class="btn ghost" id="sampleBtn" type="button">Load sample</button>
+          <details class="filter-disclosure" data-filter-disclosure>
+            <summary class="btn">Filters <span class="filter-count" hidden></span></summary>
+            <div class="filter-fields">
+              <label>
+                <span>Status</span>
+                <select id="statusFilter" data-default="all">
+                  <option value="all">All stock</option>
+                  <option value="needs">Needs reorder</option>
+                  <option value="out">Out</option>
+                  <option value="low">Low</option>
+                  <option value="ok">OK</option>
+                  <option value="untracked">No minimum</option>
+                </select>
+              </label>
+              <label><span>Category</span><select id="categoryFilter"><option value="">All categories</option></select></label>
+              <label><span>Location</span><select id="locationFilter"><option value="">All locations</option></select></label>
+              <label>
+                <span>Sort</span>
+                <select id="sortSelect" data-default="updated">
+                  <option value="updated">Last updated</option>
+                  <option value="name">Name A–Z</option>
+                  <option value="quantity">Quantity low–high</option>
+                  <option value="reorder">Reorder need</option>
+                  <option value="value">Value high–low</option>
+                </select>
+              </label>
+              <button class="btn ghost" id="resetFilters" type="button">Reset filters</button>
+            </div>
+          </details>
         </div>
 
         <div class="list-summary" id="listSummary" aria-live="polite"></div>
         <div class="inventory-list" id="tableWrap">
-          <div class="empty">No items yet. Add one clean item and build from there.</div>
+          <div class="empty">No stock yet. Add your first item or load the sample inventory.</div>
         </div>
       </section>
     </section>
@@ -170,7 +179,8 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="../tool-ui.js?v=20260918" defer></script>
-  <script src="inventory.js?v=20260918" defer></script>
+  <script src="../tool-ui.js?v=20260919b" defer></script>
+  <script src="inventory.js?v=20260919b" defer></script>
+  <script src="../../motion.js?v=20260919b" defer></script>
 </body>
 </html>

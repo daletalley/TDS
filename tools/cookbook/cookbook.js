@@ -107,6 +107,8 @@
     sortSelect: $('#sortSelect'),
     clearFilters: $('#clearFilters'),
     recipeList: $('#recipeList'),
+    recipeLibrary: $('#recipeLibrary'),
+    selectedRecipeLabel: $('#selectedRecipeLabel'),
     recipeDetail: $('#recipeDetail'),
     editorModal: $('#editorModal'),
     recipeForm: $('#recipeForm'),
@@ -115,6 +117,17 @@
     confirmModal: $('#confirmModal'),
     toast: $('#toast')
   };
+
+  const mobileLibrary = window.matchMedia('(max-width: 860px)');
+  els.recipeLibrary.open = !mobileLibrary.matches;
+  mobileLibrary.addEventListener('change', event => { els.recipeLibrary.open = !event.matches; });
+  els.recipeLibrary.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mobileLibrary.matches && els.recipeLibrary.open) {
+      els.recipeLibrary.open = false;
+      els.recipeLibrary.querySelector('summary').focus();
+      event.preventDefault();
+    }
+  });
 
   const fields = {
     title: $('#titleInput'),
@@ -280,6 +293,10 @@
     state.selectedId = id;
     state.scale = 1;
     render();
+    if (mobileLibrary.matches) {
+      els.recipeLibrary.open = false;
+      els.recipeLibrary.querySelector('summary').focus();
+    }
   }
 
   function openEditor(recipe) {
@@ -578,7 +595,7 @@
     els.visibleCount.textContent = `${recipes.length} shown`;
     if (!recipes.length) {
       const emptyTitle = state.recipes.length ? 'No recipes match.' : 'No recipes yet.';
-      const emptyLabel = state.recipes.length ? 'Filtered out' : 'Manual first';
+      const emptyLabel = state.recipes.length ? 'Filtered out' : 'Your library';
       const action = state.recipes.length
         ? '<button class="btn compact" type="button" data-action="clear-filters">Clear Filters</button>'
         : '<button class="btn compact" type="button" data-action="load-sample">Load Sample</button>';
@@ -682,7 +699,7 @@
       els.recipeDetail.innerHTML = `
         <div class="empty">
           <p class="eyebrow">No recipe selected</p>
-          <h3>${state.recipes.length ? 'Clear the filters or pick another recipe.' : 'Add one recipe. Make it clean. Build from there.'}</h3>
+          <h3>${state.recipes.length ? 'Clear the filters or pick another recipe.' : 'Keep the recipes you’ll come back to.'}</h3>
           <div class="empty-actions">${action}</div>
         </div>
       `;
@@ -697,11 +714,11 @@
           <h2>${escapeHtml(recipe.title)}</h2>
         </div>
         <div class="detail-actions">
-          <button class="btn" type="button" data-action="cook" data-id="${recipe.id}">Cook</button>
+          <button class="btn primary" type="button" data-action="cook" data-id="${recipe.id}">Cook</button>
           <button class="btn" type="button" data-action="copy-list" data-id="${recipe.id}">Copy List</button>
           <button class="btn" type="button" data-action="edit" data-id="${recipe.id}">Edit</button>
-          <button class="btn secondary" type="button" data-action="print" data-id="${recipe.id}">Print</button>
-          <button class="btn secondary" type="button" data-action="duplicate" data-id="${recipe.id}">Duplicate</button>
+          <button class="btn ghost" type="button" data-action="print" data-id="${recipe.id}">Print</button>
+          <button class="btn ghost" type="button" data-action="duplicate" data-id="${recipe.id}">Duplicate</button>
           <button class="btn danger subtle" type="button" data-action="delete" data-id="${recipe.id}">Delete</button>
         </div>
       </div>
@@ -819,6 +836,7 @@
     }
 
     renderList(recipes);
+    els.selectedRecipeLabel.textContent = selectedRecipe()?.title || (recipes.length ? 'Choose a recipe' : 'No recipes to show');
     renderDetail(selectedRecipe());
   }
 

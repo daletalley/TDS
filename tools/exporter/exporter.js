@@ -24,6 +24,8 @@
     rowCount: $('#rowCount'),
     fieldCount: $('#fieldCount'),
     fieldList: $('#fieldList'),
+    columnEditor: $('#columnEditor'),
+    columnSummary: $('#columnSummary'),
     fieldSearch: $('#fieldSearch'),
     selectAllFields: $('#selectAllFields'),
     selectNoneFields: $('#selectNoneFields'),
@@ -37,6 +39,17 @@
     downloadBtn: $('#downloadBtn'),
     toast: $('#toast')
   };
+
+  const mobileColumns = window.matchMedia('(max-width: 900px)');
+  els.columnEditor.open = !mobileColumns.matches;
+  mobileColumns.addEventListener('change', event => { els.columnEditor.open = !event.matches; });
+  els.columnEditor.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mobileColumns.matches && els.columnEditor.open) {
+      els.columnEditor.open = false;
+      els.columnEditor.querySelector('summary').focus();
+      event.preventDefault();
+    }
+  });
 
   const sample = `name,status,type,owner
 Spaces,live,workflow,Talley Digital Studio
@@ -491,6 +504,7 @@ Exporter,live,data handoff,Talley Digital Studio`;
     const text = outputText();
     els.outputPreview.textContent = text || 'No export yet.';
     els.outputMeta.textContent = text ? `${byteSize(text).toLocaleString()} bytes` : '0 bytes';
+    els.columnSummary.textContent = `${state.selectedFields.size} selected`;
   }
 
   function render() {

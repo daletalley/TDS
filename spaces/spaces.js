@@ -18,6 +18,8 @@
   const el = {
     folderList: document.getElementById("folderList"),
     folderCount: document.getElementById("folderCount"),
+    spaceSelect: document.getElementById("spaceSelect"),
+    spaceManager: document.getElementById("spaceManager"),
     activeFolderName: document.getElementById("activeFolderName"),
     activeFolderLinks: document.getElementById("activeFolderLinks"),
     itemsGrid: document.getElementById("itemsGrid"),
@@ -52,6 +54,46 @@
   let paletteActiveIndex = 0;
   let savePending = false;
   let pendingStorageUpdate = null;
+  let modalReturnTarget = null;
+  let lastActivatedControl = null;
+  document.addEventListener("click", (event) => {
+    lastActivatedControl = event.target.closest("button, summary");
+  }, true);
+  document.addEventListener("keydown", () => { lastActivatedControl = null; }, true);
+
+  const compactLayout = window.matchMedia("(max-width: 860px)");
+  function updateSpaceNavigation() {
+    el.spaceManager.open = !compactLayout.matches;
+    el.spaceManager.querySelector("summary > span").textContent = compactLayout.matches ? "Manage spaces" : "Your spaces";
+  }
+  compactLayout.addEventListener("change", updateSpaceNavigation);
+  updateSpaceNavigation();
+
+  function focusLocation(node) {
+    const card = node?.closest?.(".card[data-link-id]");
+    const folder = node?.closest?.(".folder[data-folder-id]");
+    if (!card && !folder) return null;
+    return {
+      kind: card ? "card" : "folder",
+      id: card ? card.dataset.linkId : folder.dataset.folderId,
+      action: node.dataset?.act || (node.matches("summary") ? "summary" : "select")
+    };
+  }
+
+  function restoreFocus(location, { summary = false } = {}) {
+    if (!location) return;
+    const root = location.kind === "card" ? el.itemsGrid : el.folderList;
+    const attribute = location.kind === "card" ? "data-link-id" : "data-folder-id";
+    const node = root.querySelector(`[${attribute}="${CSS.escape(location.id)}"]`);
+    const selector = summary ? "summary" : location.action === "summary" ? "summary" : location.action === "select" ? ".folderLeft" : `[data-act="${location.action}"]`;
+    const target = node?.querySelector(selector);
+    if (target && target.getClientRects().length) target.focus({ preventScroll: true });
+    else if (summary) {
+      const fallback = el.btnNewLink.disabled ? el.spaceManager.querySelector("summary") : el.btnNewLink;
+      fallback.focus({ preventScroll: true });
+    }
+  }
+
 
   function createId() {
     return crypto.randomUUID ? crypto.randomUUID() : (Math.random().toString(16).slice(2) + "-" + now());
@@ -567,6 +609,7 @@
   }
 
   function openModal({ title, body, footer }) {
+    modalReturnTarget = focusLocation(lastActivatedControl || document.activeElement);
     el.modalTitle.textContent = title;
     el.modalBody.innerHTML = "";
     el.modalFoot.innerHTML = "";
@@ -586,6 +629,8 @@
     el.modalBg.dataset.open = "false";
     el.modalBody.innerHTML = "";
     el.modalFoot.innerHTML = "";
+    restoreFocus(modalReturnTarget, { summary: true });
+    modalReturnTarget = null;
   }
 
   function mkButton(label, { cls = "", onClick }) {
@@ -630,7 +675,27 @@
       items[paletteActiveIndex]?.click();
     }
   });
+  document.addEventListener("click", (event) => {
+    document.querySelectorAll(".more-menu[open]").forEach((menu) => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
+  });
+  document.addEventListener("toggle", (event) => {
+    if (!event.target.matches?.(".more-menu[open]")) return;
+    document.querySelectorAll(".more-menu[open]").forEach((menu) => {
+      if (menu !== event.target) menu.open = false;
+    });
+  }, true);
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      const menu = document.activeElement?.closest(".more-menu[open]");
+      if (menu) {
+        event.preventDefault();
+        menu.open = false;
+        menu.querySelector("summary").focus();
+        return;
+      }
+    }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();
       if (el.modalBg.dataset.open !== "true") openPalette();
@@ -1660,6 +1725,9 @@
   }
 
   function render() {
+    const focusedLocation = focusLocation(document.activeElement);
+    const openCardMenu = el.itemsGrid.querySelector(".more-menu[open]")?.closest(".card")?.dataset.linkId;
+    const openFolderMenu = el.folderList.querySelector(".more-menu[open]")?.closest(".folder")?.dataset.folderId;
     normalizeOrders();
     state.settings = normalizeSettings(state.settings || {});
     const settings = state.settings;
@@ -1667,6 +1735,20 @@
     const folders = [...state.folders].sort(byOrder);
     el.folderCount.textContent = String(folders.length);
     el.folderList.innerHTML = "";
+    el.spaceSelect.replaceChildren(...folders.map((folder) => {
+      const option = document.createElement("option");
+      option.value = folder.id;
+      option.textContent = `${folder.emoji || "📁"} ${folder.name}`;
+      return option;
+    }));
+    el.spaceSelect.disabled = !folders.length;
+    if (!folders.length) {
+      const option = document.createElement("option");
+      option.value = "";
+      option.textContent = "No spaces yet";
+      el.spaceSelect.appendChild(option);
+    }
+    el.spaceSelect.value = state.activeFolderId || "";
     el.sortMode.value = settings.sortMode;
     el.btnClearSearch.hidden = !el.searchInput.value;
 
@@ -1675,11 +1757,11 @@
       node.className = "folder";
       node.draggable = true;
       node.dataset.active = String(folder.id === state.activeFolderId);
+      node.dataset.folderId = folder.id;
       node.setAttribute("role", "listitem");
       if (folder.id === state.activeFolderId) {
         node.setAttribute("aria-current", "true");
       }
-      node.addEventListener("click", () => setActiveFolder(folder.id));
       node.addEventListener("dragstart", (event) => onFolderDragStart(event, folder.id));
       node.addEventListener("dragenter", (event) => {
         event.preventDefault();
@@ -1701,20 +1783,31 @@
       left.className = "folderLeft";
       left.setAttribute("aria-label", `Open ${folder.name}`);
       left.setAttribute("aria-pressed", String(folder.id === state.activeFolderId));
+      left.addEventListener("click", () => setActiveFolder(folder.id));
       left.innerHTML = `
         <div class="emoji">${escapeHtml(folder.emoji || "📁")}</div>
         <div class="folderText">
           <p class="folderName">${escapeHtml(folder.name || "Untitled")}</p>
-          <div class="folderMeta">${escapeHtml(spaceHealth(folder))}</div>
+          <div class="folderMeta">${(folder.links || []).length} links</div>
         </div>
       `;
 
-      const actions = document.createElement("div");
-      actions.className = "folderActions";
+      const actions = document.createElement("details");
+      actions.className = "folderActions more-menu";
+      actions.open = folder.id === openFolderMenu;
+      actions.addEventListener("click", (event) => event.stopPropagation());
+      const summary = document.createElement("summary");
+      summary.textContent = "⋯";
+      summary.setAttribute("aria-label", `More actions for ${folder.name}`);
+      const menuSurface = document.createElement("div");
+      menuSurface.className = "menu-surface";
+      actions.appendChild(summary);
+      actions.appendChild(menuSurface);
 
       const editBtn = document.createElement("button");
       editBtn.className = "iconBtn";
-      editBtn.textContent = "Edit";
+      editBtn.textContent = "Edit space";
+      editBtn.dataset.act = "edit";
       editBtn.setAttribute("aria-label", `Edit ${folder.name}`);
       editBtn.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -1723,15 +1816,16 @@
 
       const deleteBtn = document.createElement("button");
       deleteBtn.className = "iconBtn danger";
-      deleteBtn.textContent = "Delete";
+      deleteBtn.textContent = "Delete space";
+      deleteBtn.dataset.act = "del";
       deleteBtn.setAttribute("aria-label", `Delete ${folder.name}`);
       deleteBtn.addEventListener("click", (event) => {
         event.stopPropagation();
         deleteFolder(folder.id);
       });
 
-      actions.appendChild(editBtn);
-      actions.appendChild(deleteBtn);
+      menuSurface.appendChild(editBtn);
+      menuSurface.appendChild(deleteBtn);
 
       node.appendChild(left);
       node.appendChild(actions);
@@ -1753,7 +1847,7 @@
     }
 
     const active = activeFolder();
-    el.activeFolderName.textContent = active ? active.name : "—";
+    el.activeFolderName.textContent = active ? active.name : "Your links";
     el.activeFolderLinks.textContent = String(active ? (active.links || []).length : 0);
 
     el.btnOpenAll.disabled = !active || !(active.links || []).length;
@@ -1762,6 +1856,7 @@
     el.sortMode.disabled = !active || !(active.links || []).length;
     el.btnAddTabs.hidden = !tabsApi();
     el.btnAddTabs.disabled = !active;
+    restoreFocus(focusedLocation);
 
     el.itemsGrid.innerHTML = "";
     const query = (el.searchInput.value || "").trim().toLowerCase();
@@ -1840,30 +1935,33 @@
         card.dataset.dropTarget = "false";
       });
 
-      const tag = domainOf(link.url) || "link";
       const note = link.notes ? `<p class="note">${escapeHtml(link.notes)}</p>` : "";
 
       card.innerHTML = `
         <div class="cardTop">
           <div class="cardTitle">
             <div class="titleRow">
-              <span class="pinMark" ${link.pinned ? "" : "hidden"} aria-label="Pinned">P</span>
-              <p class="title">${escapeHtml(link.title)}</p>
+              <h3 class="title">${escapeHtml(link.title)}</h3>
+              <span class="pinMark" ${link.pinned ? "" : "hidden"}>Pinned</span>
             </div>
             <p class="url">${escapeHtml(link.url)}</p>
           </div>
         </div>
         ${note}
         <div class="cardMeta">
-          <div class="tag">${escapeHtml(tag)}</div>
-          <div class="tag">${escapeHtml(formatLastOpened(link.lastOpened))}</div>
+          <span>${escapeHtml(formatLastOpened(link.lastOpened))}</span>
         </div>
         <div class="cardActions">
-          <button class="openAction" data-act="open" type="button">Open</button>
-          <button data-act="copy" type="button">Copy</button>
-          <button class="${link.pinned ? "warning" : ""}" data-act="pin" type="button">${link.pinned ? "Unpin" : "Pin"}</button>
-          <button data-act="edit" type="button">Edit</button>
-          <button class="danger" data-act="del" type="button">Delete</button>
+          <button class="openAction" data-act="open" type="button" aria-label="Open ${escapeHtml(link.title)}">Open <span aria-hidden="true">↗</span></button>
+          <details class="more-menu" ${link.id === openCardMenu ? "open" : ""}>
+            <summary aria-label="More actions for ${escapeHtml(link.title)}">More <span aria-hidden="true">⌄</span></summary>
+            <div class="menu-surface">
+              <button data-act="copy" type="button">Copy link</button>
+              <button data-act="pin" type="button">${link.pinned ? "Unpin" : "Pin"} link</button>
+              <button data-act="edit" type="button">Edit link</button>
+              <button class="danger" data-act="del" type="button">Delete link</button>
+            </div>
+          </details>
         </div>
       `;
 
@@ -1875,7 +1973,13 @@
 
       el.itemsGrid.appendChild(card);
     });
+    restoreFocus(focusedLocation);
   }
+
+  el.spaceSelect.addEventListener("change", async () => {
+    const saved = await setActiveFolder(el.spaceSelect.value);
+    if (!saved) el.spaceSelect.value = state.activeFolderId || "";
+  });
 
   el.btnNewFolder.addEventListener("click", () => showFolderModal(null));
   el.btnPalette.addEventListener("click", openPalette);

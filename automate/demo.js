@@ -29,7 +29,7 @@
   const scenario = document.getElementById('demo-scenario');
   const inquiry = document.getElementById('demo-inquiry');
   const runButton = document.getElementById('demo-run');
-  const resetButton = document.getElementById('demo-reset');
+  const cancelButton = document.getElementById('demo-reset');
   const error = document.getElementById('demo-inquiry-error');
   const status = document.getElementById('demo-status');
   const stateLabel = document.getElementById('demo-state');
@@ -59,10 +59,14 @@
     root.dataset.state = next;
     const running = next === 'running';
     runButton.disabled = running;
+    const returnFocus = !running && document.activeElement === cancelButton;
+    cancelButton.hidden = !running;
+    cancelButton.disabled = !running;
     scenario.disabled = running;
     inquiry.disabled = running;
     runButton.textContent = running ? 'Running example…' : next === 'completed' ? 'Run again →' : 'Run example →';
     stateLabel.textContent = running ? 'Running example' : next === 'completed' ? 'Example complete' : 'Ready to run';
+    if (returnFocus) runButton.focus({ preventScroll: true });
   }
 
   function clearError() {
@@ -153,11 +157,17 @@
   function connect() {
     if (controller) return;
     runButton.disabled = state === 'running';
-    resetButton.disabled = false;
+    cancelButton.hidden = state !== 'running';
+    cancelButton.disabled = state !== 'running';
     controller = new AbortController();
     const options = { signal: controller.signal };
     form.addEventListener('submit', run, options);
-    resetButton.addEventListener('click', () => reset(), options);
+    cancelButton.addEventListener('click', () => {
+      if (state !== 'running') return;
+      reset({ restoreSample: false, announce: false });
+      status.textContent = 'Example canceled. Your inquiry is kept. Run it again whenever you’re ready.';
+      runButton.focus({ preventScroll: true });
+    }, options);
     scenario.addEventListener('change', () => {
       reset({ announce: false });
       status.textContent = 'Sample changed. Edit the inquiry or run the example.';

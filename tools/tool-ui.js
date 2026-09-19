@@ -11,6 +11,25 @@
   window.visualViewport?.addEventListener('scroll', updateViewport);
   window.addEventListener('resize', updateViewport, { passive: true });
   updateViewport();
+  const menus = [...document.querySelectorAll('.action-menu')];
+  document.addEventListener('click', event => {
+    menus.forEach(menu => { if (!menu.contains(event.target)) menu.open = false; });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const menu = menus.find(menu => menu.open && menu.contains(document.activeElement));
+    if (menu) { menu.open = false; menu.querySelector('summary').focus(); event.preventDefault(); }
+  });
+  document.querySelectorAll('[data-filter-disclosure]').forEach(disclosure => {
+    const count = disclosure.querySelector('.filter-count');
+    const syncFilters = () => {
+      const active = [...disclosure.querySelectorAll('select')].filter(select => select.value !== (select.dataset.default || '')).length;
+      count.textContent = active;
+      count.hidden = !active;
+    };
+    disclosure.addEventListener('change', syncFilters);
+    document.addEventListener('click', () => queueMicrotask(syncFilters));
+  });
   const stack = [];
   let activatedControl = null;
   // Safari does not focus clicked buttons; retain the actual modal opener.
@@ -49,7 +68,8 @@
       if (index < 0) return;
       const [entry] = stack.splice(index, 1);
       sync();
-      const target = entry.opener?.isConnected && !entry.opener.closest('[inert]') ? entry.opener : focusable(stack.at(-1)?.root || document.querySelector('main') || document.body)[0];
+      const opener = entry.opener?.getClientRects().length ? entry.opener : entry.opener?.closest('details')?.querySelector('summary');
+      const target = opener?.isConnected && !opener.closest('[inert]') ? opener : focusable(stack.at(-1)?.root || document.querySelector('main') || document.body)[0];
       target?.focus();
       root.setAttribute('aria-hidden', 'true');
     }

@@ -93,6 +93,9 @@ const launchOptions = { headless: true, ...(process.env.TDS_BROWSER_PATH ? { exe
       });
     }
     assert.equal((await read()).mode, 'over', 'Self collision reaches the original game-over state');
+    assert.equal(await page.locator('[data-snake-restart]').isVisible(), false, 'Game over has one replay action');
+    assert.equal(await page.locator('[data-snake-pause]').innerText(), 'Play again');
+    await page.screenshot({ path: `${output}/snake-game-over-390.png` });
     await page.keyboard.press('Enter');
     assert.equal((await read()).mode, 'playing', 'Enter starts another run');
     await page.keyboard.press('Escape');

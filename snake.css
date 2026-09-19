@@ -1,6 +1,8 @@
 /* The existing game shares the site palette; only the play area captures touch. */
+.hero-ambient { position: absolute; right: 0; bottom: 0; width: min(440px, 100%); height: 192px; z-index: -1; overflow: hidden; pointer-events: none; }
+.home-hero { isolation: isolate; }
 .snake-field {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 0;
   display: block;
@@ -106,6 +108,7 @@
 .snake-launcher:hover { background: var(--tds-hover, #E3ECFA); border-color: var(--tds-accent, #176BEA); }
 .snake-button:active,
 .snake-launcher:active { background: var(--tds-pressed, #D7E5F9); }
+.snake-button:disabled { color: var(--tds-disabled-text); background: var(--tds-disabled); border-color: var(--tds-border); cursor: default; }
 .snake-button:focus-visible,
 .snake-launcher:focus-visible,
 .snake-stage:focus-visible { outline: 3px solid var(--tds-focus, #176BEA); outline-offset: 3px; }
@@ -135,4 +138,48 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   .snake-dialog::backdrop { background: rgb(32 40 52 / .72); }
+}
+
+/* The same modal becomes the full-screen game, including on mobile browsers
+   without the native Fullscreen API. The logical board scales without resetting. */
+.snake-dialog.snake-expanded {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.snake-expanded .snake-dialog-header,
+.snake-expanded .snake-dialog-footer { padding-block: 12px; }
+.snake-expanded .snake-dialog-body {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.snake-expanded .snake-scoreboard { grid-row: 1; padding-block: 12px; }
+.snake-expanded .snake-stage { grid-row: 2; min-height: 0; height: auto; border-color: transparent; background: transparent; }
+.snake-expanded .snake-field-playing { border-radius: 8px; outline: 1px solid var(--tds-border); outline-offset: -1px; }
+.snake-expanded .snake-instructions { grid-row: 3; max-width: none; }
+.snake-expanded .snake-direction-pad { grid-row: 4; margin-block: 8px; }
+.snake-expanded .snake-status { grid-row: 5; margin-block: 6px 10px; }
+@media (max-height: 650px) {
+  .snake-expanded .snake-eyebrow,
+  .snake-expanded .snake-instructions { display: none; }
+  .snake-expanded .snake-dialog-header h2 { font-size: 20px; }
+  .snake-expanded .snake-scoreboard { padding-block: 8px; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .snake-expanded .snake-dialog-body { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 20px; }
+  .snake-expanded .snake-scoreboard { grid-column: 1 / -1; }
+  .snake-expanded .snake-stage { grid-column: 1; }
+  .snake-expanded .snake-direction-pad { grid-column: 2; grid-row: 2; align-self: center; }
+  .snake-expanded .snake-status { grid-column: 1 / -1; grid-row: 3; }
 }

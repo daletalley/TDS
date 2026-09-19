@@ -1,3 +1,4 @@
+const { reveal } = require('./ui-helpers.cjs');
 /* Browser-local persistence failures only; no external services or user data. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -113,7 +114,7 @@ async function cookbookChecks(page, mode) {
   assert.equal((await stored(page, recipeKey)).filter(recipe => recipe.title === 'Imported soup').length, 1);
 
   await page.locator('.recipe-card').filter({ hasText: 'Persistence soup revised' }).click();
-  await page.locator('[data-action="delete"]').click();
+  await reveal(page.locator('[data-action="delete"]')); await page.locator('[data-action="delete"]').click();
   const confirmDelete = () => page.locator('[data-confirm="delete"]').click();
   await rejectedWrite(page, recipeKey, mode, confirmDelete);
   assert.equal(await page.locator('#confirmModal').isVisible(), true);
@@ -224,6 +225,7 @@ async function reorderChecks(page) {
   await page.getByRole('button', { name: 'Save Recipe', exact: true }).click();
   await page.locator('#editorModal').waitFor({ state: 'hidden' });
   await page.reload();
+  await reveal(page.locator('.recipe-card').filter({ hasText: 'Keyboard order' }));
   await page.locator('.recipe-card').filter({ hasText: 'Keyboard order' }).click();
   await page.locator('[data-action="edit"]').click();
   assert.deepEqual(await page.locator('#ingredientRows input').evaluateAll(inputs => inputs.map(input => input.value)), ['Ingredient value 2', 'Ingredient value 3', 'Ingredient value 1']);

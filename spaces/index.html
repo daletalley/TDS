@@ -6,77 +6,92 @@
   <title>Spaces | Talley Digital Studio</title>
   <meta name="description" content="Spaces by Talley Digital Studio. Local-first workspace launcher for grouped links." />
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="../shared.css?v=20260918" />
+  <link rel="stylesheet" href="../shared.css?v=20260919b" />
   <script src="../tds-storage.js?v=20260616a"></script>
-  <link rel="stylesheet" href="spaces.css?v=20260918" />
+  <link rel="stylesheet" href="../tools/tool-ui.css?v=20260919b" />
+  <link rel="stylesheet" href="spaces.css?v=20260919b" />
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
-  <main class="app" id="workspace">
-    <div class="site-banner">
-      <a href="../index.html#work" aria-label="Back to Talley Digital Studio work">← Talley Digital Studio</a>
-    </div>
+  <main class="app app-shell" id="workspace">
+    <nav class="tool-nav" aria-label="Studio navigation">
+      <a class="tool-nav-brand" href="../index.html">TDS<span>Talley Digital Studio</span></a>
+      <div class="tool-nav-links">
+        <a href="index.html" aria-current="page">Spaces</a>
+        <a href="../tools/cookbook/index.html">Cookbook</a>
+        <a href="../tools/inventory/index.html">Inventory</a>
+        <a href="../tools/exporter/index.html">Exporter</a>
+      </div>
+    </nav>
     <header class="topbar">
-      <div class="brand">
-        <div class="orb" aria-hidden="true"></div>
-        <div>
+      <div class="top-left">
+        <div class="brand-wrap">
           <h1>Spaces</h1>
-          <p>Local workspace launcher</p>
-
+          <p>A place for the links you come back to.</p>
         </div>
       </div>
-
-      <div class="btns">
-        <button id="btnPalette" class="ghost" type="button">Command</button>
+      <div class="top-actions">
+        <button id="btnPalette" class="ghost" type="button">Command <span class="kbd" aria-hidden="true">⌘ K</span></button>
         <button id="btnIO" class="ghost" type="button">Import / Export</button>
         <button id="btnSettings" class="ghost" type="button">Settings</button>
       </div>
     </header>
 
     <div class="content">
-      <section class="panel" aria-label="Spaces">
-        <div class="panelHeader">
-          <h2>Spaces</h2>
-          <div class="panelActions">
-            <div class="mini"><span id="folderCount">0</span></div>
-            <button id="btnNewFolder" class="success" type="button">New space</button>
-          </div>
+      <section class="space-sidebar" aria-label="Choose and manage spaces">
+        <div class="space-picker">
+          <label for="spaceSelect">Current space</label>
+          <select id="spaceSelect"></select>
         </div>
-        <div class="dragHint">Drag spaces to reorder.</div>
-        <div id="folderList" class="scroll" role="list"></div>
+        <details id="spaceManager" class="space-manager panel" open>
+          <summary><span>Your spaces</span><span id="folderCount" class="mini">0</span></summary>
+          <div id="folderList" class="scroll" role="list"></div>
+          <div class="space-management-footer">
+            <button id="btnNewFolder" class="ghost" type="button">+ New space</button>
+            <p class="dragHint">Drag spaces to reorder.</p>
+          </div>
+        </details>
       </section>
 
-      <section class="panel" aria-label="Links">
+      <section class="panel links-panel" aria-labelledby="activeFolderName">
+        <div class="workspace-heading">
+          <div class="workspace-title">
+            <h2 id="activeFolderName">Your links</h2>
+            <p><span id="activeFolderLinks">0</span> saved links</p>
+          </div>
+          <div class="workspace-primary">
+            <button id="btnOpenAll" class="ghost" type="button" title="Open all links in this space">Open all <span aria-hidden="true">↗</span></button>
+            <button id="btnNewLink" class="success" type="button">+ New link</button>
+          </div>
+        </div>
         <div class="toolbar">
-          <div class="pill">
-            Active: <strong id="activeFolderName">—</strong>
+          <div class="toolbar-field">
+            <label for="searchInput">Search links</label>
+            <div class="search" title="Search links in the current space">
+              <span class="searchIcon" aria-hidden="true">⌕</span>
+              <input id="searchInput" type="text" placeholder="Search this space…" />
+              <button id="btnClearSearch" class="searchClear ghost" type="button" aria-label="Clear search" hidden>Clear</button>
+              <span class="hint"><span class="kbd">/</span></span>
+            </div>
           </div>
-          <div class="pill">
-            Links: <strong id="activeFolderLinks">0</strong>
+          <details class="more-menu toolbar-more">
+            <summary>Options <span aria-hidden="true">⌄</span></summary>
+            <div class="menu-surface">
+          <div class="toolbar-field sort-field">
+            <label for="sortMode">Sort links</label>
+            <select id="sortMode" class="selectControl">
+              <option value="manual">Custom order</option>
+              <option value="pinned">Pinned first</option>
+              <option value="alpha">A to Z</option>
+              <option value="recent">Recently opened</option>
+              <option value="domain">Domain</option>
+            </select>
           </div>
-          <div class="toolbar-field"><label for="searchInput">Search links</label>
-          <div class="search" title="Search links in the current space">
-            <span class="searchIcon" aria-hidden="true">⌕</span>
-            <input id="searchInput" type="text" placeholder="Search links…" aria-label="Search links" />
-            <button id="btnClearSearch" class="searchClear ghost" type="button" aria-label="Clear search" hidden>Clear</button>
-            <span class="hint"><span class="kbd">/</span> focus</span>
-          </div>
-          </div>
-          <div class="toolbar-field sort-field"><label for="sortMode">Sort links</label>
-          <select id="sortMode" class="selectControl" aria-label="Sort links">
-            <option value="manual">Custom order</option>
-            <option value="pinned">Pinned first</option>
-            <option value="alpha">A to Z</option>
-            <option value="recent">Recently opened</option>
-            <option value="domain">Domain</option>
-          </select>
-          </div>
-          <div class="toolbarSpacer"></div>
-          <button id="btnAddTabs" class="openAction" type="button" hidden>Add from tabs</button>
-          <button id="btnCapture" class="ghost" type="button">Capture</button>
-          <button id="btnBulkAdd" class="ghost" type="button">Add list</button>
-          <button id="btnNewLink" class="success" type="button">New link</button>
-          <button id="btnOpenAll" class="openAction" type="button" title="Open all links in this space">Open all</button>
+              <button id="btnAddTabs" type="button" hidden>Add from tabs</button>
+              <button id="btnBulkAdd" type="button">Add a list of links</button>
+              <button id="btnCapture" type="button">Set up link capture</button>
+            </div>
+          </details>
         </div>
         <div id="itemsWrap" class="scroll">
           <div id="itemsGrid" class="grid"></div>
@@ -115,7 +130,8 @@
     <div class="noscript">Spaces needs JavaScript enabled to work.</div>
   </noscript>
 
-  <script src="../tools/tool-ui.js?v=20260918"></script>
-  <script src="spaces.js?v=20260918"></script>
+  <script src="../tools/tool-ui.js?v=20260919b"></script>
+  <script src="spaces.js?v=20260919b"></script>
+  <script src="../motion.js?v=20260919b" defer></script>
 </body>
 </html>

@@ -6,100 +6,97 @@
   <title>Cookbook | Talley Digital Studio</title>
   <meta name="description" content="Cookbook by Talley Digital Studio. Manual local-first recipe library.">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../shared.css?v=20260918">
-  <link rel="stylesheet" href="../tool-ui.css?v=20260918">
-  <link rel="stylesheet" href="cookbook.css?v=20260918">
+  <link rel="stylesheet" href="../../shared.css?v=20260919b">
+  <link rel="stylesheet" href="../tool-ui.css?v=20260919b">
+  <link rel="stylesheet" href="cookbook.css?v=20260919b">
   <script src="../../tds-storage.js?v=20260616a" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
   <main class="app-shell" id="workspace">
+    <nav class="tool-nav" aria-label="Studio navigation">
+      <a class="tool-nav-brand" href="../../index.html">TDS<span>Talley Digital Studio</span></a>
+      <div class="tool-nav-links">
+        <a href="../../spaces/index.html">Spaces</a>
+        <a href="../cookbook/index.html" aria-current="page">Cookbook</a>
+        <a href="../inventory/index.html">Inventory</a>
+        <a href="../exporter/index.html">Exporter</a>
+      </div>
+    </nav>
     <header class="topbar">
       <div class="top-left">
-        <a class="back" href="../../index.html#work">← Talley Digital Studio</a>
         <div class="brand-wrap">
           <h1>Cookbook</h1>
-          <p>Local recipe library</p>
-
+          <p>Your recipes, ready when you are.</p>
         </div>
       </div>
       <div class="top-actions">
-        <button class="btn" id="exportRecipes" type="button">Export</button>
-        <label class="btn file-btn">
-          <input id="importRecipes" type="file" accept=".json,application/json">
-          Import
-        </label>
+        <details class="action-menu">
+          <summary class="btn">Manage data</summary>
+          <div class="action-menu-content">
+            <button class="btn" id="exportRecipes" type="button">Export library</button>
+            <label class="file-btn">
+              <input id="importRecipes" type="file" accept=".json,application/json">
+              Import library
+            </label>
+          </div>
+        </details>
         <button class="btn primary" id="newRecipe" type="button">New Recipe</button>
       </div>
     </header>
 
-    <section class="hero" aria-label="Cookbook summary">
-      <div>
-        <p class="eyebrow">Overview</p>
-        <h2>Library</h2>
-      </div>
+    <section class="library-controls" aria-label="Recipe library controls">
       <div class="stats" aria-label="Recipe stats">
-        <div>
-          <span id="recipeCount">0</span>
-          <small>Recipes</small>
-        </div>
-        <div>
-          <span id="tagCount">0</span>
-          <small>Tags</small>
-        </div>
-        <div>
-          <span id="categoryCount">0</span>
-          <small>Categories</small>
-        </div>
-        <div>
-          <span id="readyCount">0</span>
-          <small>Clean</small>
-        </div>
+        <span><strong id="recipeCount">0</strong> recipes</span>
+        <span><strong id="tagCount">0</strong> tags</span>
+        <span><strong id="categoryCount">0</strong> categories</span>
+        <span><strong id="readyCount">0</strong> ready to cook</span>
       </div>
-    </section>
-
-    <section class="toolbar" aria-label="Recipe controls">
-      <label class="search">
-        <span>Search</span>
-        <input id="searchInput" type="search" placeholder="Title, tag, ingredient, note">
-      </label>
-      <label>
-        <span>Category</span>
-        <select id="categoryFilter">
-          <option value="">All categories</option>
-        </select>
-      </label>
-      <label>
-        <span>Tag</span>
-        <select id="tagFilter">
-          <option value="">All tags</option>
-        </select>
-      </label>
-      <label>
-        <span>Sort</span>
-        <select id="sortSelect">
-          <option value="updated">Recently updated</option>
-          <option value="title">Title A-Z</option>
-          <option value="created">Newest first</option>
-          <option value="quality">Cleanest first</option>
-        </select>
-      </label>
-      <button class="btn ghost" id="clearFilters" type="button">Clear</button>
+      <div class="toolbar">
+        <label class="search">
+          <span>Search recipes</span>
+          <input id="searchInput" type="search" placeholder="Title, tag, ingredient, or note">
+        </label>
+        <details class="filter-disclosure" data-filter-disclosure>
+          <summary class="btn">Filters <span class="filter-count" hidden></span></summary>
+          <div class="filter-fields">
+            <label>
+              <span>Category</span>
+              <select id="categoryFilter"><option value="">All categories</option></select>
+            </label>
+            <label>
+              <span>Tag</span>
+              <select id="tagFilter"><option value="">All tags</option></select>
+            </label>
+            <label>
+              <span>Sort</span>
+              <select id="sortSelect" data-default="updated">
+                <option value="updated">Last updated</option>
+                <option value="title">Title A–Z</option>
+                <option value="created">Newest first</option>
+                <option value="quality">Ready to cook first</option>
+              </select>
+            </label>
+            <button class="btn ghost" id="clearFilters" type="button">Reset filters</button>
+          </div>
+        </details>
+      </div>
     </section>
 
     <section class="workspace" aria-label="Recipe workspace">
-      <aside class="library">
-        <div class="section-head">
-          <h2>Library</h2>
+      <details class="library" id="recipeLibrary" open>
+        <summary class="section-head">
+          <div class="library-heading"><h2>Recipes</h2><span id="selectedRecipeLabel">Choose a recipe</span></div>
           <span id="visibleCount">0 shown</span>
-        </div>
+          <span class="library-chevron" aria-hidden="true">⌄</span>
+        </summary>
         <div class="recipe-list" id="recipeList"></div>
-      </aside>
+      </details>
 
       <article class="detail" id="recipeDetail">
         <div class="empty">
           <p class="eyebrow">No recipe selected</p>
-          <h3>Add one recipe. Make it clean. Build from there.</h3>
+          <h3>Keep the recipes you’ll come back to.</h3>
           <button class="btn primary" type="button" data-action="new">New Recipe</button>
         </div>
       </article>
@@ -185,7 +182,8 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="../tool-ui.js?v=20260918" defer></script>
-  <script src="cookbook.js?v=20260918" defer></script>
+  <script src="../tool-ui.js?v=20260919b" defer></script>
+  <script src="cookbook.js?v=20260919b" defer></script>
+  <script src="../../motion.js?v=20260919b" defer></script>
 </body>
 </html>
