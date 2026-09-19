@@ -302,21 +302,20 @@
   function openConfirm({ action, id = '', title, message, confirmLabel = 'Delete' }) {
     state.deletingId = id;
     state.confirmAction = action;
-    state.lastFocus = document.activeElement;
     els.confirmTitle.textContent = title;
     els.confirmModal.querySelector('p:not(.eyebrow)').textContent = message;
     els.confirmModal.querySelector('[data-confirm="delete"]').textContent = confirmLabel;
     els.confirmModal.classList.add('open');
     els.confirmModal.setAttribute('aria-hidden', 'false');
-    els.confirmModal.querySelector('[data-confirm="cancel"]').focus();
+    window.TDSModal.open(els.confirmModal, { focus: els.confirmModal.querySelector('[data-confirm="cancel"]'), onClose: closeConfirm });
   }
 
   function closeConfirm() {
     state.deletingId = '';
     state.confirmAction = '';
+    window.TDSModal.close(els.confirmModal);
     els.confirmModal.classList.remove('open');
     els.confirmModal.setAttribute('aria-hidden', 'true');
-    state.lastFocus?.focus?.();
   }
 
   async function runConfirmAction() {

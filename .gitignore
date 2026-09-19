@@ -1,0 +1,3 @@
+# Local browser verification artifacts; portfolio captures live in assets/.
+/output/
+/.playwright-cli/

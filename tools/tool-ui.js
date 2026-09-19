@@ -1,0 +1,73 @@
+/* Modal accessibility shared by the local tools and Spaces. */
+(() => {
+  'use strict';
+  // The visual viewport follows a mobile keyboard even when the layout viewport does not.
+  const updateViewport = () => {
+    const viewport = window.visualViewport;
+    document.documentElement.style.setProperty('--tds-viewport-height', `${viewport?.height || window.innerHeight}px`);
+    document.documentElement.style.setProperty('--tds-viewport-top', `${viewport?.offsetTop || 0}px`);
+  };
+  window.visualViewport?.addEventListener('resize', updateViewport);
+  window.visualViewport?.addEventListener('scroll', updateViewport);
+  window.addEventListener('resize', updateViewport, { passive: true });
+  updateViewport();
+  const stack = [];
+  const previousInert = new Map();
+  let previousOverflow = '';
+  const focusable = root => [...root.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(node => node.getClientRects().length && !node.closest('[inert]'));
+  function sync() {
+    const current = stack.at(-1);
+    for (const child of document.body.children) {
+      if (['SCRIPT', 'STYLE'].includes(child.tagName)) continue;
+      if (!previousInert.has(child)) previousInert.set(child, child.inert);
+      child.inert = current ? child !== current.root : previousInert.get(child);
+    }
+    if (!current) {
+      document.body.style.overflow = previousOverflow;
+      previousInert.clear();
+    }
+  }
+  window.TDSModal = {
+    open(root, { focus, onClose } = {}) {
+      if (stack.some(entry => entry.root === root)) return;
+      if (!stack.length) previousOverflow = document.body.style.overflow;
+      stack.push({ root, opener: document.activeElement, onClose });
+      root.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      sync();
+      (focus || focusable(root)[0] || root).focus();
+    },
+    close(root) {
+      const index = stack.findIndex(entry => entry.root === root);
+      if (index < 0) return;
+      const [entry] = stack.splice(index, 1);
+      sync();
+      const target = entry.opener?.isConnected && !entry.opener.closest('[inert]') ? entry.opener : focusable(stack.at(-1)?.root || document.querySelector('main') || document.body)[0];
+      target?.focus();
+      root.setAttribute('aria-hidden', 'true');
+    }
+  };
+  document.addEventListener('keydown', event => {
+    const current = stack.at(-1);
+    if (!current) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      current.onClose?.();
+    }
+    if (event.key !== 'Tab') return;
+    const items = focusable(current.root);
+    const first = items[0];
+    const last = items.at(-1);
+    if (!first) return event.preventDefault();
+    if (event.shiftKey && (document.activeElement === first || !current.root.contains(document.activeElement))) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !current.root.contains(document.activeElement))) {
+      event.preventDefault(); first.focus();
+    }
+  }, true);
+  document.addEventListener('focusin', event => {
+    const current = stack.at(-1);
+    if (current && !current.root.contains(event.target)) focusable(current.root)[0]?.focus();
+  });
+})();

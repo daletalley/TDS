@@ -1,0 +1,53 @@
+# Talley Digital Studio
+
+A static, dependency-free website and collection of browser-local tools. No framework, bundler, application server, or installation step is needed.
+
+## Preview
+
+```sh
+python3 -m http.server 4174
+```
+
+Open http://localhost:4174. The existing Conductor workflow uses the same Python server (port 4173 by default). Deploy the repository as static files on a host that serves directory `index.html` files; `/automate` resolves to `automate/index.html`. Nothing in this redesign deploys or provisions a service.
+
+## Routes and design system
+
+- `/`: studio homepage, contact draft, and the original Snake engine.
+- `/automate`: automation services, local interactive example, FAQ, and workflow inquiry draft.
+- `/spaces/`: local link/workspace organizer.
+- `/tools/cookbook/`: recipe library.
+- `/tools/inventory/`: stock tracking.
+- `/tools/exporter/`: structured data conversion.
+
+`shared.css` contains the semantic color/material/spacing/type tokens, base fields, buttons, badges, focus states, reduced-motion and reduced-transparency rules. `style.css` contains marketing layouts. `tools/tool-ui.css` and `tools/tool-ui.js` share tool chrome and modal accessibility. Route styles only cover their application layouts. The data editor and exported code intentionally retain monospace text for alignment; canvas positioning and generated progress indicators remain dynamic. Spaces now separates its HTML, CSS, and existing JavaScript for maintainability.
+
+The requested lightest blue button gradient stop does not meet 4.5:1 against a white label on its own. A subtle dark tint over the specified gradient provides a minimum calculated contrast of 4.64:1. Supporting text uses a slightly darker semantic muted value for contrast on ambient backgrounds. Input boundaries use `--tds-border`, separately from decorative dividers.
+
+## Contact behavior and optional receiving endpoint
+
+The repository has **no configured receiving service**. Both inquiry forms therefore prepare a local email draft addressed to the existing public address, `dale@talleydigitalstudio.com`. Visitors review the draft, open their email application, and send it themselves. The UI never describes draft preparation as successful delivery. Copying is also available if no email application is configured. Email and phone links remain available, including without JavaScript.
+
+`contact.js` is the common form boundary. A future same-origin backend can be connected using `data-endpoint="/api/contact"` on a form. It receives a JSON POST containing `name`, `email`, `interest`, `message`, `source`, and (on automation inquiries) `business` and `tools`. It must return an HTTP success status **and** JSON `{ "ok": true }` only after the receiving service accepts the inquiry. Other responses, malformed JSON, network errors, or a 15-second timeout display a failure and retain field values. No existing backend contract is changed. Configure the server's validation, abuse protection, and delivery before enabling this option; update the submit label and explanatory copy to match the live behavior. Never put service credentials in client files.
+
+## Interactive features
+
+The automation example uses fictional samples and deterministic templates. All input remains in memory on the current page: no email, SMS, AI requests, analytics, storage, accounts, or paid services. Reset/navigation cancel timers; reduced motion shows all four results immediately.
+
+`ambient-snake.js` preserves the seeded ambient mode, movement, wraparound/collision behavior, power-ups, scoring, and `tds-snake-best-v2` score persistence. Deliberate play uses the same canvas in a native dialog. Arrows/WASD, Space/Enter, R, and F are scoped to play; editable fields are excluded and Escape exits. Only the play area captures swipes. Reduced motion disables ambient animation while allowing intentional play. The engine retains its `render_game_to_text`, `advanceTime`, and testing hooks. Game code loads only on the homepage.
+
+`tds-storage.js` and the tools' data keys/formats are unchanged. Portfolio images are actual tool captures with built-in sample data, not client records or fabricated product screens. Studio projects are explicitly labeled. The former external project links lacked evidence for contribution attribution and suitable visuals, so they are not presented as case studies.
+
+## Verification
+
+No build, lint, typecheck, or test workflow existed in the original repository. JavaScript syntax can be checked with `node --check`. Static files themselves are the deployment artifact.
+
+Browser checks use Playwright from an existing installation, without adding runtime dependencies:
+
+```sh
+# Start the preview server first. Point to your installed Playwright package if needed.
+PLAYWRIGHT_MODULE=/absolute/path/to/node_modules/playwright node tests/browser-checks.cjs
+```
+
+If Playwright resolves normally, omit `PLAYWRIGHT_MODULE`. `TDS_PREVIEW_URL` can override the default `http://127.0.0.1:4174`. Checks use isolated browser storage and intercepted local form responses, and send no inquiries. They cover all routes at 320, 375, 390, 768, 1024, and 1440 pixels; one H1 and overflow; mobile navigation; cross-route anchors; contact validation/draft/success/failure; demo repeat/reset/reduced motion; game key isolation and focus return. Run `tests/tool-checks.cjs` with the same environment for CRUD, persistence, exports, modal focus, and storage-failure retry checks. Run `tests/snake-checks.cjs` for deterministic movement, real food/scoring, pause, collision, resizing, visibility, and best-score persistence. Screenshots and check receipts are written to `output/playwright/`.
+
+The supplied Apple Materials page exposed only a JavaScript requirement to the web reader. Implementation follows the explicit material and layout specification in the brief.

@@ -451,8 +451,8 @@ Exporter,live,data handoff,Talley Digital Studio`;
 
     els.fieldList.innerHTML = fields.map(field => `
       <div class="field-item" data-field="${escapeHtml(field)}">
-        <button class="drag-handle" type="button" draggable="true" aria-label="Drag ${escapeHtml(field)}"></button>
-        <input type="checkbox" value="${escapeHtml(field)}" aria-label="Include ${escapeHtml(field)}" ${state.selectedFields.has(field) ? 'checked' : ''}>
+        <button class="drag-handle" type="button" draggable="true" aria-label="Reorder ${escapeHtml(field)} with up and down arrow keys"></button>
+        <label class="field-toggle"><input type="checkbox" value="${escapeHtml(field)}" aria-label="Include ${escapeHtml(field)}" ${state.selectedFields.has(field) ? 'checked' : ''}></label>
         <label>
           <span>${escapeHtml(field)}</span>
           <input type="text" value="${escapeHtml(columnLabel(field))}" data-rename="${escapeHtml(field)}" aria-label="Export name for ${escapeHtml(field)}">
@@ -564,6 +564,7 @@ Exporter,live,data handoff,Talley Digital Studio`;
   function setActiveButton(selector, key, value) {
     document.querySelectorAll(selector).forEach(button => {
       button.classList.toggle('active', button.dataset[key] === value);
+      button.setAttribute('aria-pressed', String(button.dataset[key] === value));
     });
   }
 
@@ -679,6 +680,18 @@ Exporter,live,data handoff,Talley Digital Studio`;
     state.fieldQuery = event.target.value;
     renderFields();
   });
+  els.fieldList.addEventListener('keydown', event => {
+    const item = event.target.closest('.drag-handle')?.closest('.field-item');
+    if (!item || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const field = item.dataset.field;
+    const fields = visibleFields();
+    const target = fields[fields.indexOf(field) + (event.key === 'ArrowDown' ? 1 : -1)];
+    if (!target) return;
+    moveField(field, target, event.key === 'ArrowDown');
+    saveColumnPrefs();
+    [...els.fieldList.querySelectorAll('.field-item')].find(row => row.dataset.field === field)?.querySelector('.drag-handle').focus();
+  });
   els.fieldList.addEventListener('dragstart', event => {
     const handle = event.target.closest('.drag-handle');
     const item = handle?.closest('.field-item');
@@ -730,6 +743,8 @@ Exporter,live,data handoff,Talley Digital Studio`;
   async function init() {
     await window.TDSStorage?.persist();
     await loadColumnPrefs();
+    setActiveButton('[data-format]', 'format', state.inputFormat);
+    setActiveButton('[data-output]', 'output', state.outputFormat);
     render();
   }
 

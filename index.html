@@ -3,165 +3,102 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Talley Digital Studio</title>
-  <meta name="description" content="Talley Digital Studio builds apps, interfaces, tools, and systems for clients who need useful software.">
+  <meta name="theme-color" content="#ECF1F8">
+  <title>Talley Digital Studio — Websites, software & automation</title>
+  <meta name="description" content="Talley Digital Studio builds websites, connects business tools, and simplifies repetitive work. Work directly with Dale on your next website, automation, or custom software project.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Talley Digital Studio">
-  <meta property="og:description" content="Apps, interfaces, tools, and systems.">
-  <meta property="og:url" content="https://talleydigitalstudio.com">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="shared.css?v=20260616a" as="style">
-  <link rel="preload" href="style.css?v=20260625c" as="style">
-  <link rel="stylesheet" href="shared.css?v=20260616a">
-  <link rel="stylesheet" href="style.css?v=20260625c">
+  <meta property="og:title" content="Talley Digital Studio — Websites, software & automation">
+  <meta property="og:description" content="Thoughtful websites, connected tools, and less repetitive work. Built around your business.">
+  <meta property="og:url" content="https://talleydigitalstudio.com/">
+  <link rel="canonical" href="https://talleydigitalstudio.com/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared.css?v=20260918">
+  <link rel="stylesheet" href="/style.css?v=20260918">
+  <link rel="stylesheet" href="/snake.css?v=20260918">
+  <script src="/script.js?v=20260918" defer></script>
+  <script src="/contact.js?v=20260918" defer></script>
+  <script src="/ambient-snake.js?v=20260918" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#work">Skip to work</a>
-  <div class="loader" id="loader" aria-hidden="true">
-    <span id="load-count">0</span>
-  </div>
-  <canvas
-    class="snake-field"
-    id="snake-field"
-    aria-hidden="true"
-    style="position:fixed;inset:0;z-index:1;width:100%;height:100%;display:block;pointer-events:none;"
-  ></canvas>
-  <div class="cursor-light" aria-hidden="true"></div>
-  <div class="scroll-meter" aria-hidden="true"><span></span></div>
-
+  <a class="skip-link" href="#main">Skip to content</a>
+  <canvas class="snake-field" id="snake-field" aria-hidden="true"></canvas>
   <header class="topbar">
-    <a class="mark" href="#top" aria-label="Talley Digital Studio home">TDS</a>
+    <a class="brand" href="/" aria-label="Talley Digital Studio home"><strong>TDS</strong><span>Talley Digital<br>Studio</span></a>
     <nav class="nav" id="nav" aria-label="Primary navigation">
-      <a href="#work">Work</a>
-      <a href="#offer">Offer</a>
-      <a href="#contact">Contact</a>
-      <span class="snake-dot" aria-hidden="true"></span>
+      <a href="/#services">Services</a><a href="/#work">Work</a><a href="/automate">Automation</a><a href="/#contact">Contact</a>
     </nav>
+    <a class="button button-primary header-cta" href="#contact">Discuss a project <span aria-hidden="true">↗</span></a>
     <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
   </header>
-
-  <main id="top">
-    <section class="intro scene" aria-label="Introduction" data-chapter="00">
-      <div class="intro-count">00</div>
-      <h1>
-        <span>Talley</span>
-        <span>Digital</span>
-        <span>Studio</span>
-      </h1>
-      <div class="intro-footer">
-        <p>Apps. Interfaces. Systems.</p>
-        <a href="#work">View work</a>
+  <main id="main">
+    <section class="hero home-hero container" aria-labelledby="hero-title">
+      <p class="eyebrow">Talley Digital Studio</p>
+      <h1 id="hero-title">Websites, software, and automation for your business.</h1>
+      <p class="hero-copy">A better website. Tools that work together. Less repetitive work. TDS builds practical digital solutions around the way your business runs.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="#contact">Discuss a project <span aria-hidden="true">↗</span></a>
+        <a class="button button-secondary" href="/automate">Explore automation <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-note"><p>Thoughtfully built. Personally supported.</p><button class="play-link" type="button" data-snake-open><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h10M4 5v6M18 17v6"/></svg>Play Snake <span aria-hidden="true">↗</span></button></div>
+    </section>
+    <section class="section services-section container" id="services" aria-labelledby="services-title">
+      <div class="section-heading"><div><p class="eyebrow">What I can help with</p><h2 id="services-title">Good technology.<br>A clearer path forward.</h2></div><p>From your first impression online to the work behind the scenes, make the tools you rely on work better for you.</p></div>
+      <div class="services-grid">
+        <article class="service"><div class="service-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M7 13h5M7 16h9"/></svg></div><h3>Websites</h3><p>Build a clear, useful home for your business. New websites, thoughtful redesigns, and ongoing improvements.</p><a class="text-link" href="/?interest=website#contact">Talk about your website <span aria-hidden="true">→</span></a></article>
+        <article class="service"><div class="service-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="15" y="15" width="6" height="6" rx="2"/><path d="M9 6h6a3 3 0 0 1 3 3v6M15 18H9a3 3 0 0 1-3-3v-2"/></svg></div><h3>Business automation</h3><p>Connect your tools and take routine work off your list, from new inquiries to follow-ups and staff notifications.</p><a class="text-link" href="/automate">Explore automation <span aria-hidden="true">→</span></a></article>
+        <article class="service"><div class="service-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16"/></svg></div><h3>Custom software</h3><p>Give a specific workflow the tool it needs. Practical applications for the work your existing software doesn’t cover.</p><a class="text-link" href="/?interest=software#contact">Discuss a custom tool <span aria-hidden="true">→</span></a></article>
       </div>
     </section>
-
-    <section class="statement scene" aria-label="Statement">
-      <p>Useful software. Clean handoffs.</p>
-    </section>
-
-    <section class="chapter scene" id="work" data-chapter="01">
-      <div class="chapter-head">
-        <span>01</span>
-        <h2>Work</h2>
+    <section class="section work-section container" id="work" aria-labelledby="work-title">
+      <div class="section-heading"><div><p class="eyebrow">Selected work</p><h2 id="work-title">Small tools.<br>Useful possibilities.</h2></div><p>Explore working tools built by TDS. These studio projects show the care that goes into everyday workflows.</p></div>
+      <div class="work-grid">
+        <article class="project">
+          <a class="project-visual" href="/tools/inventory/" aria-label="Explore the Inventory studio project"><img src="/assets/inventory.jpg" width="1200" height="800" loading="lazy" alt="The real Inventory tool, showing sample stock, quantities, and low-stock status."></a>
+          <div class="project-meta"><h3>Inventory</h3><span class="badge">Studio project</span></div>
+          <p>A focused place to track stock, see what’s running low, and keep item details together.</p><p class="project-contribution">TDS: application design and development. Sample data shown.</p>
+          <a class="text-link" href="/tools/inventory/">Explore Inventory <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="project">
+          <a class="project-visual" href="/tools/exporter/" aria-label="Explore the Exporter studio project"><img src="/assets/exporter.jpg" width="1200" height="800" loading="lazy" alt="The real Exporter tool, showing sample data and selectable columns."></a>
+          <div class="project-meta"><h3>Exporter</h3><span class="badge">Studio project</span></div>
+          <p>Turn structured data into a useful handoff. Choose columns, check the preview, and export the format you need.</p><p class="project-contribution">TDS: application design and development. Sample data shown.</p>
+          <a class="text-link" href="/tools/exporter/">Explore Exporter <span aria-hidden="true">↗</span></a>
+        </article>
       </div>
-      <div class="work-stage">
-        <div class="work-list">
-          <a class="work-row featured" href="spaces/index.html" data-offer="apps internal automation testing">
-            <span>Live app</span>
-            <strong>Spaces</strong>
-            <em>Workflow</em>
-          </a>
-          <a class="work-row featured" href="tools/cookbook/index.html" data-offer="apps internal testing">
-            <span>Live app</span>
-            <strong>Cookbook</strong>
-            <em>Recipe library</em>
-          </a>
-          <a class="work-row featured" href="tools/inventory/index.html" data-offer="apps internal automation">
-            <span>Live app</span>
-            <strong>Inventory</strong>
-            <em>Stock control</em>
-          </a>
-          <a class="work-row featured" href="tools/exporter/index.html" data-offer="apps automation testing">
-            <span>Live app</span>
-            <strong>Exporter</strong>
-            <em>Data handoff</em>
-          </a>
-          <a class="work-row" href="https://belladeasalon.com" target="_blank" rel="noreferrer" data-offer="sites testing">
-            <span>Lead surface</span>
-            <strong>Bella Dea Salon</strong>
-            <em>Booking path</em>
-          </a>
-          <a class="work-row" href="https://www.cmskansas.com" target="_blank" rel="noreferrer" data-offer="sites testing">
-            <span>Service area</span>
-            <strong>CMS Kansas</strong>
-            <em>Lead path</em>
-          </a>
-          <a class="work-row" href="https://www.nicolemeeker.com" target="_blank" rel="noreferrer" data-offer="sites testing">
-            <span>Contact path</span>
-            <strong>Nicole Meeker</strong>
-            <em>Service leads</em>
-          </a>
-          <a class="work-row" href="https://daleskc.com" target="_blank" rel="noreferrer" data-offer="sites testing">
-            <span>Service leads</span>
-            <strong>DalesKC</strong>
-            <em>Estimate path</em>
-          </a>
-          <a class="work-row" href="https://forgedember.web.app/" target="_blank" rel="noreferrer" data-offer="apps testing">
-            <span>Live app</span>
-            <strong>Forged Ember</strong>
-            <em>Product app</em>
-          </a>
+      <div class="more-work"><span>More from the studio</span><a class="text-link" href="/spaces/">Spaces · organize your links <span aria-hidden="true">↗</span></a><a class="text-link" href="/tools/cookbook/">Cookbook · keep your recipes <span aria-hidden="true">↗</span></a></div>
+    </section>
+    <section class="section container" aria-labelledby="process-title">
+      <div class="section-heading"><div><p class="eyebrow">Working together</p><h2 id="process-title">A clear process,<br>from idea to everyday use.</h2></div><p>You’ll work directly with Dale, with a shared understanding of what’s being built and what comes next.</p></div>
+      <ol class="process">
+        <li><span class="step-number">01</span><h3>Understand the work</h3><p>Start with your goals, the way things work today, and what gets in the way.</p></li>
+        <li><span class="step-number">02</span><h3>Agree on the scope</h3><p>Define the right solution, the deliverables, and a practical plan before building.</p></li>
+        <li><span class="step-number">03</span><h3>Build and test</h3><p>Make it usable, check the details, and review it together with real scenarios.</p></li>
+        <li><span class="step-number">04</span><h3>Launch and support</h3><p>Make a clear handoff, then plan any improvements and ongoing support you need.</p></li>
+      </ol>
+    </section>
+    <section class="section about-section container" aria-labelledby="about-title">
+      <div><p class="eyebrow">The person behind TDS</p><h2 id="about-title">Direct collaboration.<br>Care in the details.</h2></div>
+      <div class="about-copy"><p>I’m Dale, the person behind Talley Digital Studio. I build websites, business automations, and custom tools that make everyday work a little easier.</p><p>I like understanding how a business works, making the complicated parts clearer, and building something people can actually use.</p><div class="about-signature"><strong>Dale Talley</strong><span>Talley Digital Studio</span></div></div>
+    </section>
+    <section class="section container contact-layout" id="contact" aria-labelledby="contact-title">
+      <div class="contact-intro"><p class="eyebrow">Let’s make it work</p><h2 id="contact-title">What could work better in your business?</h2><p>Tell me what you have in mind. A new website, a repetitive task, or a tool you wish existed is a good place to start.</p><div class="contact-details"><a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com <span aria-hidden="true">↗</span></a><a href="tel:19139404441">913-940-4441</a></div></div>
+      <form class="contact-form surface" data-contact-form data-source="/">
+        <div class="form-grid">
+          <div class="field"><label for="contact-name">Name</label><input id="contact-name" name="name" autocomplete="name" maxlength="120" required></div>
+          <div class="field"><label for="contact-email">Email</label><input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+          <div class="field full"><label for="contact-interest">Project interest</label><select id="contact-interest" name="interest" required><option value="">Choose a service</option><option value="website">Website</option><option value="automation">Business automation</option><option value="software">Custom software</option><option value="support">Support for an existing project</option><option value="unsure">Let’s figure it out</option></select></div>
+          <div class="field full"><label for="contact-message">What do you have in mind?</label><textarea id="contact-message" name="message" rows="5" maxlength="5000" required></textarea></div>
         </div>
-      </div>
-    </section>
-
-    <section class="chapter offer scene" id="offer" data-chapter="02">
-      <div class="chapter-head">
-        <span>02</span>
-        <h2>Offer</h2>
-      </div>
-      <div class="offer-grid">
-        <article tabindex="0" data-offer="apps">
-          <span>Build</span>
-          <strong>Apps</strong>
-          <small>Local-first tool</small>
-        </article>
-        <article tabindex="0" data-offer="sites">
-          <span>Launch</span>
-          <strong>Client sites</strong>
-          <small>Lead path</small>
-        </article>
-        <article tabindex="0" data-offer="internal">
-          <span>System</span>
-          <strong>Internal tools</strong>
-          <small>Operator flow</small>
-        </article>
-        <article tabindex="0" data-offer="automation">
-          <span>Scale</span>
-          <strong>Automation</strong>
-          <small>Repeatable handoff</small>
-        </article>
-        <article tabindex="0" data-offer="testing">
-          <span>Verify</span>
-          <strong>Testing</strong>
-          <small>Smoke receipt</small>
-        </article>
-      </div>
-    </section>
-
-    <section class="close scene" id="contact" data-chapter="03">
-      <div>
-        <span>03</span>
-        <h2>Talley Digital Studio.</h2>
-      </div>
-      <div class="contact-links">
-        <a href="https://talleydigitalstudio.com">talleydigitalstudio.com</a>
-        <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a>
-        <a href="tel:19139404441">913-940-4441</a>
-      </div>
+        <p class="form-note">Prepare a draft to open in your email app. Nothing is sent until you send it.</p>
+        <button class="button button-primary" type="submit" disabled>Prepare email <span aria-hidden="true">↗</span></button>
+        <p class="form-status" data-contact-status role="status" aria-live="polite"></p>
+        <noscript><p>Email <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a> directly to discuss your project.</p></noscript>
+      </form>
     </section>
   </main>
-
-  <script src="ambient-snake.js?v=20260625b" defer></script>
-  <script src="script.js?v=20260625b" defer></script>
+  <footer class="site-footer">
+    <div class="container footer-inner"><div class="footer-identity"><a class="brand" href="/" aria-label="Talley Digital Studio home"><strong>TDS</strong></a><p>Talley Digital Studio<br>Websites, software, and automation.</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="/#services">Services</a><a href="/#work">Work</a><a href="/automate">Automation</a><a href="/#contact">Contact</a></nav></div>
+    <div class="container footer-meta"><p>© <span data-year>2026</span> Talley Digital Studio</p><div class="footer-contact"><a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a><a href="tel:19139404441">913-940-4441</a></div></div>
+  </footer>
 </body>
 </html>

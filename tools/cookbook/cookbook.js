@@ -291,10 +291,11 @@
     renderRowEditor('steps');
     els.editorModal.classList.add('open');
     els.editorModal.setAttribute('aria-hidden', 'false');
-    window.setTimeout(() => fields.title.focus(), 0);
+    window.TDSModal.open(els.editorModal, { focus: fields.title, onClose: closeEditor });
   }
 
   function closeEditor() {
+    window.TDSModal.close(els.editorModal);
     els.editorModal.classList.remove('open');
     els.editorModal.setAttribute('aria-hidden', 'true');
     state.editingId = '';
@@ -304,10 +305,12 @@
     state.deletingId = id;
     els.confirmModal.classList.add('open');
     els.confirmModal.setAttribute('aria-hidden', 'false');
+    window.TDSModal.open(els.confirmModal, { focus: els.confirmModal.querySelector('[data-confirm="cancel"]'), onClose: closeConfirm });
   }
 
   function closeConfirm() {
     state.deletingId = '';
+    window.TDSModal.close(els.confirmModal);
     els.confirmModal.classList.remove('open');
     els.confirmModal.setAttribute('aria-hidden', 'true');
   }
@@ -452,7 +455,7 @@
     target.innerHTML = draftRows[type].map((row, index) => `
       <div class="edit-row" draggable="true" data-type="${type}" data-id="${row.id}">
         <span class="drag-handle" aria-hidden="true">::</span>
-        <input value="${escapeHtml(row.value)}" placeholder="${type === 'ingredients' ? 'Ingredient' : `Step ${index + 1}`}" data-row-input>
+        <input aria-label="${type === 'ingredients' ? 'Ingredient' : 'Step'} ${index + 1}" value="${escapeHtml(row.value)}" placeholder="${type === 'ingredients' ? 'Ingredient' : `Step ${index + 1}`}" data-row-input>
         <button class="icon-btn" type="button" data-row-action="duplicate" aria-label="Duplicate row">+</button>
         <button class="icon-btn" type="button" data-row-action="delete" aria-label="Delete row">x</button>
       </div>
@@ -624,7 +627,7 @@
       <div class="scale-controls" aria-label="Ingredient scale">
         <span class="meta">Scale</span>
         ${SCALE_OPTIONS.map(value => `
-          <button class="mini-btn ${state.scale === value ? 'active' : ''}" type="button" data-action="scale" data-scale="${value}">${value}x</button>
+          <button class="mini-btn ${state.scale === value ? 'active' : ''}" type="button" aria-pressed="${state.scale === value}" data-action="scale" data-scale="${value}">${value}x</button>
         `).join('')}
       </div>
     `;
