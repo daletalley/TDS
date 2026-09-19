@@ -13,15 +13,29 @@
     menu.setAttribute('aria-expanded', String(open));
   });
   nav?.addEventListener('click', event => {
-    if (event.target.closest('a')) closeMenu();
+    const link = event.target.closest('a');
+    if (!link) return;
+    const destination = new URL(link.href);
+    const target = destination.origin === location.origin && destination.pathname === location.pathname && destination.hash
+      ? document.getElementById(decodeURIComponent(destination.hash.slice(1))) : null;
+    closeMenu();
+    if (target) {
+      // Keep keyboard navigation at the destination after its menu link is hidden.
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') closeMenu(true);
   });
   document.addEventListener('click', event => {
-    if (!event.target.closest('.topbar')) closeMenu();
+    if (!event.target.closest('.topbar')) closeMenu(nav?.contains(document.activeElement));
+  });
+  document.querySelector('.topbar')?.addEventListener('focusout', event => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMenu();
   });
   mobile.addEventListener('change', () => closeMenu());
+  if (menu && nav) document.body.classList.add('nav-ready');
   document.querySelectorAll('[data-year]').forEach(node => { node.textContent = new Date().getFullYear(); });
   const interest = new URLSearchParams(location.search).get('interest');
   const select = document.querySelector('select[name="interest"]');

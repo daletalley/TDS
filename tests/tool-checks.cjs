@@ -1,8 +1,11 @@
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browserType = playwright[process.env.TDS_BROWSER || 'chromium'];
+const launchOptions = { headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) };
 const assert = require('node:assert/strict');
-const out='output/playwright';
+const out = process.env.TDS_OUTPUT_DIR || 'output/playwright';
+require('node:fs').mkdirSync(out, { recursive: true });
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await browserType.launch(launchOptions);
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
  const page=await context.newPage(); const errors=[];
  page.on('pageerror', e=>errors.push(e.message));
@@ -111,7 +114,7 @@ const out='output/playwright';
  await modalCheck('#modalBg','btnSettings');
  await page.setViewportSize({width:1440,height:1000});
  await page.getByRole('button',{name:'Open Work',exact:true}).focus();await page.keyboard.press('Enter');
- assert.equal(await page.locator('#activeFolderName').innerText(),'Work');
+ await page.waitForFunction(() => document.querySelector('#activeFolderName').textContent === 'Work');
  console.log('Spaces: create/edit, persistence, storage failure and retry, keyboard selection, modal/palette focus and mobile shell passed.');
  assert.deepEqual(errors,[]); require('node:fs').writeFileSync(`${out}/tools-verification.json`,JSON.stringify({passed:true,checks:['Cookbook CRUD/persistence/dialogs','Inventory quantities/CRUD/persistence/export','Exporter parse/rename/reorder/formats','Spaces CRUD/persistence/failure retry/dialogs'],errors},null,2)); console.log('No browser JavaScript errors.');await browser.close();
 })().catch(error=>{console.error(error);process.exit(1);});

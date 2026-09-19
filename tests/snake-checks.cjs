@@ -1,8 +1,12 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const output = process.env.TDS_OUTPUT_DIR || 'output/playwright';
+fs.mkdirSync(output, { recursive: true });
+const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browserType = playwright[process.env.TDS_BROWSER || 'chromium'];
+const launchOptions = { headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) };
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await browserType.launch(launchOptions);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
     // Freeze real RAF for deterministic movement through the engine's existing test hook.
@@ -60,7 +64,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.deepEqual((await read()).snake.head, paused.snake.head);
     await page.locator('[data-snake-pause]').click();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).mode === 'paused');
+    // This suite freezes page RAF; use a timer to observe the resize in every engine.
+    await page.waitForFunction(() => JSON.parse(window.render_game_to_text()).mode === 'paused', null, { polling: 50 });
     assert.equal((await read()).score, earnedScore, 'Resizing explicitly pauses and preserves score');
     await page.locator('[data-snake-pause]').click();
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
@@ -75,7 +80,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.keyboard.press('r');
     assert.equal((await read()).score, 0, 'Restart clears the current score');
     assert.equal((await read()).best, earnedScore);
-    await page.screenshot({ path: 'output/playwright/snake-playing-390.png' });
+    await page.screenshot({ path: `${output}/snake-playing-390.png` });
     for (const key of ['ArrowDown', 'ArrowLeft', 'ArrowUp']) {
       await page.keyboard.press(key);
       await page.evaluate(() => {
@@ -92,7 +97,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal((await read()).mode, 'playing', 'Enter starts another run');
     await page.keyboard.press('Escape');
     assert.deepEqual(errors, []);
-    fs.writeFileSync('output/playwright/snake-verification.json', JSON.stringify({ passed: true, earnedScore, checks: ['reduced motion', 'movement', 'food/scoring', 'pause/resume', 'resize', 'visibility lifecycle', 'score persistence', 'restart', 'self collision', 'game-over restart'], errors }, null, 2));
+    fs.writeFileSync(`${output}/snake-verification.json`, JSON.stringify({ passed: true, earnedScore, checks: ['reduced motion', 'movement', 'food/scoring', 'pause/resume', 'resize', 'visibility lifecycle', 'score persistence', 'restart', 'self collision', 'game-over restart'], errors }, null, 2));
     console.log('PASS Snake: real movement, scoring, pause, resize, visibility, persistence and restart');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

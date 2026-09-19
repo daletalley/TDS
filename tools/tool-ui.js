@@ -12,6 +12,12 @@
   window.addEventListener('resize', updateViewport, { passive: true });
   updateViewport();
   const stack = [];
+  let activatedControl = null;
+  // Safari does not focus clicked buttons; retain the actual modal opener.
+  document.addEventListener('click', event => {
+    activatedControl = event.target.closest('button, a[href], input, select, [tabindex]');
+  }, true);
+  document.addEventListener('keydown', () => { activatedControl = null; }, true);
   const previousInert = new Map();
   let previousOverflow = '';
   const focusable = root => [...root.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(node => node.getClientRects().length && !node.closest('[inert]'));
@@ -31,7 +37,8 @@
     open(root, { focus, onClose } = {}) {
       if (stack.some(entry => entry.root === root)) return;
       if (!stack.length) previousOverflow = document.body.style.overflow;
-      stack.push({ root, opener: document.activeElement, onClose });
+      stack.push({ root, opener: activatedControl || document.activeElement, onClose });
+      activatedControl = null;
       root.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
       sync();

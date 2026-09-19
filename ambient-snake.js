@@ -70,7 +70,7 @@
       <div class="snake-stage" tabindex="0" role="group" aria-label="Snake play area" aria-describedby="snake-instructions">
         <div class="snake-stage-message" hidden></div>
       </div>
-      <p class="snake-instructions" id="snake-instructions">Arrows or WASD to move. Space to pause. Collect dots, avoid your tail. Edges wrap around.</p>
+      <p class="snake-instructions" id="snake-instructions">Arrows or WASD to move. Space to pause. Collect dots, avoid your tail. Edges wrap around. Hourglass: slower movement. Shield: protects one collision.</p>
       <div class="snake-direction-pad" aria-label="Direction controls">
         <button class="snake-button" type="button" data-snake-direction="up" aria-label="Move up">↑</button>
         <button class="snake-button" type="button" data-snake-direction="left" aria-label="Move left">←</button>
@@ -630,8 +630,24 @@
     ctx.lineWidth = 2;
     if (isPower) {
       ctx.translate(center.x, center.y);
-      if (!reduced) ctx.rotate(now() / 520);
-      roundRect(-8 - pulseSize * .2, -8 - pulseSize * .2, 16 + pulseSize * .4, 16 + pulseSize * .4, 4);
+      // Fixed silhouettes distinguish effects without relying on their colors.
+      ctx.beginPath();
+      if (item.kind === 'shield') {
+        ctx.moveTo(0, -9);
+        ctx.lineTo(8, -5);
+        ctx.lineTo(6, 4);
+        ctx.lineTo(0, 9);
+        ctx.lineTo(-6, 4);
+        ctx.lineTo(-8, -5);
+      } else {
+        ctx.moveTo(-7, -8);
+        ctx.lineTo(7, -8);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(7, 8);
+        ctx.lineTo(-7, 8);
+        ctx.lineTo(0, 0);
+      }
+      ctx.closePath();
       ctx.stroke();
       ctx.globalAlpha = .24;
       ctx.fill();
@@ -855,7 +871,10 @@
     opener?.focus({ preventScroll: true });
   };
 
-  launchers.forEach(button => listen(button, 'click', openGame));
+  launchers.forEach(button => {
+    listen(button, 'click', openGame);
+    button.hidden = false;
+  });
   listen(dialog.querySelector('[data-snake-exit]'), 'click', exitGame);
   listen(pauseButton, 'click', togglePause);
   listen(dialog.querySelector('[data-snake-restart]'), 'click', restart);
@@ -983,6 +1002,7 @@
     canvas.classList.remove('snake-field-playing');
     document.body.classList.remove('snake-playing');
     dialog.remove();
+    launchers.forEach(button => { button.hidden = true; });
     generatedLauncher?.remove();
     delete window.render_game_to_text;
     delete window.advanceTime;

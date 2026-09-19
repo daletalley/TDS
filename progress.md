@@ -43,4 +43,24 @@ Original prompt: Implement the complete Talley Digital Studio redesign and /auto
 - External project contribution details and approved imagery remain unavailable; selected work uses labeled TDS studio tools with authentic built-in sample captures.
 - Apple reference was JavaScript-only in the web reader; explicit supplied material specifications were used.
 - Final populated Exporter check at 320px passed after enlarging reorder/checkbox targets to 44px; authentic portfolio images refreshed without transient notifications.
-- No implementation TODOs remain. Physical-device/assistive-technology testing was not performed; responsive and keyboard verification used Chromium.
+- Physical-device/assistive-technology testing was not performed; see the continued verification below for additional browser coverage.
+
+## Continued full-brief audit
+- [x] Re-read the repeated authoritative brief and audit all implemented routes.
+- [x] Fix no-JavaScript mobile navigation, menu destination focus, corrected custom validity, and stale demo results after edits. Reveal the Snake launcher only when the game initializes.
+- [x] Fix inherited false-save paths throughout Cookbook, Inventory, and Spaces. Persist candidate data before changing committed state, preserve failed inputs, guard concurrent writes, and verify import restore points.
+- [x] Add accessible Cookbook row movement with focus preservation and non-color Snake power-up shapes/legend.
+- [x] Fix narrow enlarged headlines, wrapping header controls, and process columns under text enlargement.
+- [x] Fix WebKit dialog opener restoration in the shared tool helper.
+- [x] Verify false/rejected writes, retries, imports, restore, concurrency, and keyboard ordering in dedicated regression suites.
+- [x] Run all-route responsive, form/demo, keyboard, reduced-motion, and tool checks in Chromium and WebKit. No page exceptions or missing assets were observed.
+- [x] Re-run Snake movement/scoring/collision/lifecycle checks and the required game client; inspect the rendered game and 320px recipe editor.
+- [x] Final results: 16 JavaScript files pass syntax checks, internal assets/links resolve, and `git diff --check` passes. Chromium/WebKit experience and Snake suites pass; storage fault suites pass. Desktop/mobile screenshots refreshed and visually inspected.
+- No receiving service or approved client case-study assets were supplied. The documented draft fallback and authentic studio work remain intentional.
+- Browser-chrome zoom, physical devices, and screen readers were not directly tested. The layout was tested at 320–1440 CSS pixels and with text enlarged to 200%. The cached Firefox executable is incompatible with the installed Playwright protocol.
+
+## User-reported unstyled preview — asset-path regression
+- Reproduced the supplied unstyled screenshot by opening `index.html` directly: `/shared.css`, `/style.css`, `/snake.css`, and the three marketing scripts resolved to `file:///...` outside the project and failed with `ERR_FILE_NOT_FOUND`. The original repository had used relative paths; the redesign introduced this regression.
+- Restored relative assets and explicit relative HTML navigation across all six pages, including portfolio images, return links, and service-interest links. Canonical production metadata is unchanged.
+- Added `tests/asset-path-checks.cjs`. All 18 cases pass in both Chromium and WebKit across file URLs, root HTTP hosting, and nested HTTP hosting. Assertions require applied styles and working scripts, not just successful HTML loading. Verified the existing Live Server on port 5502 as well.
+- Captured and visually reviewed `output/playwright/home-file-fixed.png`; the direct-file view now shows the intended design and working Snake. Before-fix failed request evidence is in `output/playwright/asset-loading-before.json`.

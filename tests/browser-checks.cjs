@@ -1,12 +1,14 @@
 /* Run against the static server. See README.md for setup. No production submissions. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browserType = playwright[process.env.TDS_BROWSER || 'chromium'];
+const launchOptions = { headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) };
 const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
-const output = 'output/playwright';
+const output = process.env.TDS_OUTPUT_DIR || 'output/playwright';
 fs.mkdirSync(output, { recursive: true });
 (async () => {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await browserType.launch(launchOptions);
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   const failures = [];
@@ -14,7 +16,7 @@ fs.mkdirSync(output, { recursive: true });
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400 && !response.url().includes('/api/test-contact')) failures.push(`${response.status()} ${response.url()}`);
   });
-  const routes = [['home', '/'], ['automate', '/automate'], ['spaces', '/spaces/'], ['cookbook', '/tools/cookbook/'], ['inventory', '/tools/inventory/'], ['exporter', '/tools/exporter/']];
+  const routes = [['home', '/'], ['automate', '/automate/'], ['spaces', '/spaces/'], ['cookbook', '/tools/cookbook/'], ['inventory', '/tools/inventory/'], ['exporter', '/tools/exporter/']];
   for (const [name, route] of routes) {
     for (const width of [320,375,390,768,1024,1440]) {
       await page.setViewportSize({ width, height: 1000 });
@@ -22,7 +24,7 @@ fs.mkdirSync(output, { recursive: true });
       assert(response.ok(), `Direct route: ${route}`);
       await page.waitForLoadState('networkidle');
       assert.equal(await page.locator('h1').count(), 1, `${name} has one H1`);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert(overflow <= 1, `${name} overflows ${overflow}px at ${width}`);
       if (width === 390 || width === 1440) {
         await page.screenshot({ path: `${output}/${name}-${width}.png`, fullPage: true });
@@ -35,12 +37,12 @@ fs.mkdirSync(output, { recursive: true });
   await page.goto(base + '/');
   await page.locator('#menu').click();
   assert.equal(await page.locator('#menu').getAttribute('aria-expanded'), 'true');
-  await page.locator('#nav a[href="/automate"]').click();
-  await page.waitForURL('**/automate/');
+  await page.locator('#nav').getByRole('link', { name: 'Automation', exact: true }).click();
+  await page.waitForURL('**/automate/index.html');
   assert.equal(await page.locator('#snake-field').count(), 0, 'Snake stays off automation route');
   await page.locator('#menu').click();
-  await page.locator('#nav a[href="/#services"]').click();
-  await page.waitForURL('**/#services');
+  await page.locator('#nav').getByRole('link', { name: 'Services', exact: true }).click();
+  await page.waitForURL('**/index.html#services');
   await page.waitForFunction(() => document.querySelector('#services').getBoundingClientRect().top >= 90);
   assert.equal(await page.locator('#menu').getAttribute('aria-expanded'), 'false');
   await page.locator('#menu').click();

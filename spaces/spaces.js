@@ -50,6 +50,8 @@
   let state = seedData();
   let capturedLinkId = null;
   let paletteActiveIndex = 0;
+  let savePending = false;
+  let pendingStorageUpdate = null;
 
   function createId() {
     return crypto.randomUUID ? crypto.randomUUID() : (Math.random().toString(16).slice(2) + "-" + now());
@@ -134,13 +136,13 @@
     }
   }
 
-  async function saveState({ silent = false } = {}) {
+  async function saveState({ value = state, silent = false } = {}) {
     let saved = false;
     try {
       if (window.TDSStorage) {
-        saved = await window.TDSStorage.set(LS_KEY, state);
+        saved = await window.TDSStorage.set(LS_KEY, value);
       } else {
-        localStorage.setItem(LS_KEY, JSON.stringify(state));
+        localStorage.setItem(LS_KEY, JSON.stringify(value));
         saved = true;
       }
     } catch (err) {
@@ -152,10 +154,63 @@
     return saved;
   }
 
+  async function commitState(update, { button = null, close = false, success = "", beforeSave = null } = {}) {
+    if (savePending) {
+      notify("A save is still in progress. Try again in a moment.");
+      return false;
+    }
+    savePending = true;
+    const controls = button && el.modalFoot.contains(button)
+      ? [...el.modalBody.querySelectorAll("input, select, textarea, button"), ...el.modalFoot.querySelectorAll("button")]
+      : button ? [button] : [];
+    const disabledStates = controls.map((control) => [control, control.disabled]);
+    controls.forEach((control) => { control.disabled = true; });
+    if (button) {
+      button.setAttribute("aria-busy", "true");
+    }
+    let saved = false;
+    try {
+      const next = structuredClone(state);
+      if (update(next) === false) return false;
+      normalizeOrders(next);
+      if (beforeSave && !(await beforeSave())) return false;
+      saved = await saveState({ value: next });
+      if (!saved) return false;
+      state = next;
+      render();
+      if (close && button && el.modalFoot.contains(button)) closeModal();
+      const message = typeof success === "function" ? success() : success;
+      if (message) notify(message);
+      return true;
+    } catch (err) {
+      notify("Unable to save changes on this device.");
+      return false;
+    } finally {
+      savePending = false;
+      disabledStates.forEach(([control, disabled]) => { control.disabled = disabled; });
+      if (button) {
+        button.removeAttribute("aria-busy");
+      }
+      if (pendingStorageUpdate) {
+        // A failed local write must not discard a completed save from another tab.
+        if (!saved) {
+          state = pendingStorageUpdate;
+          render();
+        }
+        pendingStorageUpdate = null;
+      }
+    }
+  }
+
   window.addEventListener("storage", (event) => {
     if (event.key !== LS_KEY || !event.newValue) return;
     try {
-      state = normalizeState(JSON.parse(event.newValue));
+      const incoming = normalizeState(JSON.parse(event.newValue));
+      if (savePending) {
+        pendingStorageUpdate = incoming;
+        return;
+      }
+      state = incoming;
       render();
       notify("Spaces updated from another tab.");
     } catch (err) {
@@ -303,11 +358,9 @@
     return state.folders[0] || null;
   }
 
-  function setActiveFolder(folderId) {
+  async function setActiveFolder(folderId) {
     if (!state.folders.some((folder) => folder.id === folderId)) return;
-    state.activeFolderId = folderId;
-    saveState();
-    render();
+    return commitState((next) => { next.activeFolderId = folderId; });
   }
 
   function safeUrl(input) {
@@ -681,10 +734,7 @@
         if (item.type === "space") {
           setActiveFolder(item.folder.id);
         } else {
-          state.activeFolderId = item.folder.id;
-          openOne(item.link.url, item.link);
-          saveState();
-          render();
+          openOne(item.link.url, item.link, item.folder.id);
         }
         closePalette();
       });
@@ -728,41 +778,18 @@
           return;
         }
 
-        const previousState = structuredClone(state);
-
-        if (isEdit) {
-          const target = state.folders.find((item) => item.id === folder.id);
-          if (!target) return;
-          target.name = name;
-          target.emoji = emoji;
-        } else {
-          const maxOrder = Math.max(-1, ...state.folders.map((item) => item.order ?? 0));
-          state.folders.push({
-            id: draft.id,
-            name,
-            emoji,
-            createdAt: now(),
-            order: maxOrder + 1,
-            links: []
-          });
-          state.activeFolderId = draft.id;
-        }
-
-        normalizeOrders();
-        const label = btnSave.textContent;
-        btnSave.disabled = true;
-        btnSave.textContent = "Saving…";
-        btnSave.setAttribute("aria-busy", "true");
-        const saved = await saveState();
-        btnSave.disabled = false;
-        btnSave.textContent = label;
-        btnSave.removeAttribute("aria-busy");
-        if (!saved) {
-          state = previousState;
-          return;
-        }
-        render();
-        if (el.modalFoot.contains(btnSave)) closeModal();
+        await commitState((next) => {
+          if (isEdit) {
+            const target = next.folders.find((item) => item.id === folder.id);
+            if (!target) return false;
+            target.name = name;
+            target.emoji = emoji;
+          } else {
+            const maxOrder = Math.max(-1, ...next.folders.map((item) => item.order ?? 0));
+            next.folders.push({ id: draft.id, name, emoji, createdAt: now(), order: maxOrder + 1, links: [] });
+            next.activeFolderId = draft.id;
+          }
+        }, { button: btnSave, close: true });
       }
     });
 
@@ -794,16 +821,19 @@
     const refresh = wrap.querySelector("#tab_import_refresh");
     const btnAdd = mkButton("Add tab", {
       cls: "primary",
-      onClick: () => {
+      onClick: async () => {
         const tab = select._tabs?.[Number(select.value)];
         if (!tab) return;
-        const result = addLinkToFolder(folder, tab);
-        if (!result) return;
-        normalizeOrders();
-        saveState();
-        render();
-        closeModal();
-        notify(result.added ? "Tab added." : "That tab is already in this space.");
+        let result;
+        await commitState((next) => {
+          const target = next.folders.find((item) => item.id === folder.id);
+          result = addLinkToFolder(target, tab);
+          return Boolean(result);
+        }, {
+          button: btnAdd,
+          close: true,
+          success: () => result.added ? "Tab added." : "That tab is already in this space."
+        });
       }
     });
     btnAdd.disabled = true;
@@ -900,13 +930,14 @@
 
     const btnAdd = mkButton("Add links", {
       cls: "primary",
-      onClick: () => {
+      onClick: async () => {
         const area = wrap.querySelector("#bulk_links");
         const pinned = wrap.querySelector("#bulk_pinned").checked;
         const lines = area.value.split(/\r?\n/);
         let added = 0;
         let duplicates = 0;
         let invalid = 0;
+        const links = [];
 
         lines.forEach((line) => {
           const parsed = parseBulkLine(line);
@@ -916,32 +947,29 @@
             invalid += 1;
             return;
           }
-          const result = addLinkToFolder(folder, {
+          links.push({
             title: parsed.title || domainOf(url) || "Untitled",
             url,
             pinned
           });
-          if (!result) {
-            invalid += 1;
-            return;
-          }
-          if (result.added) {
-            added += 1;
-          } else {
-            duplicates += 1;
-          }
         });
 
-        if (!added && !duplicates) {
+        if (!links.length) {
           alert("Paste at least one valid URL.");
           area.focus();
           return;
         }
 
-        normalizeOrders();
-        saveState();
-        render();
-        closeModal();
+        const saved = await commitState((next) => {
+          const target = next.folders.find((item) => item.id === folder.id);
+          if (!target) return false;
+          links.forEach((link) => {
+            const result = addLinkToFolder(target, link);
+            if (result?.added) added += 1;
+            else duplicates += 1;
+          });
+        }, { button: btnAdd, close: true });
+        if (!saved) return;
 
         const skipped = [
           duplicates ? `${duplicates} duplicate${duplicates === 1 ? "" : "s"}` : "",
@@ -964,14 +992,15 @@
     }
   }
 
-  function togglePinned(linkId) {
-    const folder = activeFolder();
-    const link = folder?.links?.find((item) => item.id === linkId);
-    if (!link) return;
-    link.pinned = !link.pinned;
-    saveState();
-    render();
-    notify(link.pinned ? "Link pinned." : "Link unpinned.");
+  async function togglePinned(linkId, button) {
+    let pinned;
+    await commitState((next) => {
+      const folder = next.folders.find((item) => item.id === next.activeFolderId);
+      const link = folder?.links?.find((item) => item.id === linkId);
+      if (!link) return false;
+      link.pinned = !link.pinned;
+      pinned = link.pinned;
+    }, { button, success: () => pinned ? "Link pinned." : "Link unpinned." });
   }
 
   function deleteFolder(folderId) {
@@ -989,13 +1018,11 @@
 
     const btnDelete = mkButton("Delete", {
       cls: "danger",
-      onClick: () => {
-        state.folders = state.folders.filter((item) => item.id !== folderId);
-        normalizeOrders();
-        state.activeFolderId = state.folders[0]?.id ?? null;
-        saveState();
-        render();
-        closeModal();
+      onClick: async () => {
+        await commitState((next) => {
+          next.folders = next.folders.filter((item) => item.id !== folderId);
+          if (next.activeFolderId === folderId) next.activeFolderId = next.folders[0]?.id ?? null;
+        }, { button: btnDelete, close: true });
       }
     });
 
@@ -1003,7 +1030,7 @@
   }
 
   function showLinkModal(link, prefill = null) {
-    const folder = activeFolder();
+    const folder = state.folders.find((item) => item.id === prefill?.folderId) || activeFolder();
     if (!folder) {
       alert("Create a space first.");
       return;
@@ -1081,51 +1108,33 @@
           return;
         }
 
-        const previousState = structuredClone(state);
-
-        if (isEdit) {
-          const target = sourceFolder.links.find((item) => item.id === link.id);
-          if (!target) return;
-          const duplicate = (targetFolder.links || []).find((item) => item.id !== link.id && item.url === url);
-          if (duplicate) {
-            alert("That URL already exists in the selected space.");
-            urlInput.focus();
-            return;
-          }
-          target.title = title;
-          target.url = url;
-          target.notes = notes;
-          target.pinned = pinned;
-          if (targetFolder.id !== sourceFolder.id) {
-            sourceFolder.links = sourceFolder.links.filter((item) => item.id !== link.id);
-            target.order = Math.max(-1, ...(targetFolder.links || []).map((item) => item.order ?? 0)) + 1;
-            targetFolder.links.push(target);
-            state.activeFolderId = targetFolder.id;
-          }
-        } else {
-          const result = addLinkToFolder(targetFolder, { title, url, notes, pinned });
-          if (!result) return;
-          state.activeFolderId = targetFolder.id;
-          if (!result.added) {
-            notify("That link is already in this space.");
-          }
-        }
-
-        normalizeOrders();
-        const label = btnSave.textContent;
-        btnSave.disabled = true;
-        btnSave.textContent = "Saving…";
-        btnSave.setAttribute("aria-busy", "true");
-        const saved = await saveState();
-        btnSave.disabled = false;
-        btnSave.textContent = label;
-        btnSave.removeAttribute("aria-busy");
-        if (!saved) {
-          state = previousState;
+        if (isEdit && targetFolder.links.some((item) => item.id !== link.id && item.url === url)) {
+          alert("That URL already exists in the selected space.");
+          urlInput.focus();
           return;
         }
-        render();
-        if (el.modalFoot.contains(btnSave)) closeModal();
+        let duplicate = false;
+        await commitState((next) => {
+          const source = next.folders.find((item) => item.id === sourceFolder.id);
+          const destination = next.folders.find((item) => item.id === targetFolder.id);
+          if (!source || !destination) return false;
+          if (isEdit) {
+            const target = source.links.find((item) => item.id === link.id);
+            if (!target) return false;
+            Object.assign(target, { title, url, notes, pinned });
+            if (destination.id !== source.id) {
+              source.links = source.links.filter((item) => item.id !== link.id);
+              target.order = Math.max(-1, ...destination.links.map((item) => item.order ?? 0)) + 1;
+              destination.links.push(target);
+              next.activeFolderId = destination.id;
+            }
+          } else {
+            const result = addLinkToFolder(destination, { title, url, notes, pinned });
+            if (!result) return false;
+            next.activeFolderId = destination.id;
+            duplicate = !result.added;
+          }
+        }, { button: btnSave, close: true, success: () => duplicate ? "That link is already in this space." : "" });
       }
     });
 
@@ -1133,7 +1142,7 @@
     setTimeout(() => wrap.querySelector("#l_title").focus(), 30);
   }
 
-  function handleIncomingCapture() {
+  async function handleIncomingCapture() {
     const params = new URLSearchParams(window.location.search);
     const capturedUrl = safeUrl(params.get("addUrl") || "");
     if (!capturedUrl) return;
@@ -1157,15 +1166,20 @@
       return;
     }
 
-    const result = addLinkToFolder(targetFolder, { title, url: capturedUrl });
-    if (!result) return;
+    let result;
+    const didSave = await commitState((next) => {
+      const destination = next.folders.find((item) => item.id === targetFolder.id);
+      result = addLinkToFolder(destination, { title, url: capturedUrl });
+      if (!result) return false;
+      next.activeFolderId = destination.id;
+    });
+    if (!didSave) {
+      showLinkModal(null, { title, url: capturedUrl, folderId: targetFolder.id });
+      return;
+    }
     const saved = result.link;
-
     capturedLinkId = saved.id;
-    state.activeFolderId = targetFolder.id;
     el.searchInput.value = "";
-    normalizeOrders();
-    saveState();
     render();
     notify(result.added ? `Captured to ${targetFolder.name}.` : `Already saved in ${targetFolder.name}.`);
 
@@ -1192,12 +1206,12 @@
 
     const btnDelete = mkButton("Delete", {
       cls: "danger",
-      onClick: () => {
-        folder.links = (folder.links || []).filter((item) => item.id !== linkId);
-        normalizeOrders();
-        saveState();
-        render();
-        closeModal();
+      onClick: async () => {
+        await commitState((next) => {
+          const target = next.folders.find((item) => item.id === folder.id);
+          if (!target) return false;
+          target.links = target.links.filter((item) => item.id !== linkId);
+        }, { button: btnDelete, close: true });
       }
     });
 
@@ -1225,6 +1239,7 @@
     }
 
     showQueue(folder, toOpen);
+    const openedIds = [];
 
     if (settings.openMode === "window") {
       let opened = 0;
@@ -1238,7 +1253,7 @@
         }
         if (win) {
           opened += 1;
-          markOpened(item);
+          openedIds.push(item.id);
           setQueueState(item.id, "open");
         } else {
           setQueueState(item.id, "blocked");
@@ -1246,8 +1261,7 @@
         await sleep(settings.openDelayMs ?? defaultSettings.openDelayMs);
       }
       finishQueue();
-      saveState();
-      render();
+      await saveOpenedLinks(folder.id, openedIds);
       return;
     }
 
@@ -1266,7 +1280,7 @@
       }
       if (win) {
         opened += 1;
-        markOpened(item);
+        openedIds.push(item.id);
         setQueueState(item.id, "open");
       } else {
         setQueueState(item.id, "blocked");
@@ -1274,8 +1288,7 @@
       await sleep(settings.openDelayMs ?? defaultSettings.openDelayMs);
     }
     finishQueue();
-    saveState();
-    render();
+    await saveOpenedLinks(folder.id, openedIds);
   }
 
   function openWindow(url, index) {
@@ -1301,7 +1314,7 @@
     return opened;
   }
 
-  function openOne(url, link = null) {
+  async function openOne(url, link = null, folderId = state.activeFolderId) {
     const safe = safeUrl(url);
     if (!safe) {
       notify("That link is not valid anymore.");
@@ -1318,15 +1331,20 @@
       return;
     }
     if (link) {
-      markOpened(link);
-      saveState();
-      render();
+      await saveOpenedLinks(folderId, [link.id], true);
     }
   }
 
-  function markOpened(link) {
-    if (!link) return;
-    link.lastOpened = now();
+  async function saveOpenedLinks(folderId, linkIds, selectFolder = false) {
+    if (!linkIds.length) return;
+    return commitState((next) => {
+      const folder = next.folders.find((item) => item.id === folderId);
+      if (!folder) return false;
+      folder.links.forEach((link) => {
+        if (linkIds.includes(link.id)) link.lastOpened = now();
+      });
+      if (selectFolder) next.activeFolderId = folderId;
+    });
   }
 
   function showQueue(folder, links) {
@@ -1365,11 +1383,8 @@
       state: normalizeState(JSON.parse(JSON.stringify(state)))
     };
 
-    if (window.TDSStorage) {
-      return window.TDSStorage.set(BACKUP_KEY, backup);
-    }
-
     try {
+      if (window.TDSStorage) return await window.TDSStorage.set(BACKUP_KEY, backup);
       localStorage.setItem(BACKUP_KEY, JSON.stringify(backup));
       return true;
     } catch (err) {
@@ -1441,8 +1456,8 @@
           await navigator.clipboard.writeText(area.value);
           notify("Export copied to clipboard.");
         } catch (err) {
-          document.execCommand("copy");
-          notify("Export copied.");
+          const copied = document.execCommand("copy");
+          notify(copied ? "Export copied." : "Copy blocked. Select and copy the export text manually.");
         }
       }
     });
@@ -1458,30 +1473,36 @@
       cls: "primary",
       onClick: async () => {
         const txt = wrap.querySelector("#io_area").value.trim();
+        let imported;
         try {
           const obj = JSON.parse(txt);
-          await writeImportBackup();
-          state = normalizeState(obj);
-          saveState();
-          render();
-          closeModal();
-          notify("Import complete.");
+          if (!obj || typeof obj !== "object" || !Array.isArray(obj.folders)) throw new Error("Invalid backup");
+          imported = normalizeState(obj);
         } catch (err) {
           alert("Import failed. Paste valid JSON from an export.");
+          return;
         }
+        await commitState((next) => { Object.assign(next, imported); }, {
+          button: btnImport,
+          close: true,
+          success: "Import complete.",
+          beforeSave: async () => {
+            const saved = await writeImportBackup();
+            if (!saved) notify("Unable to save a restore point. Your current data has not changed.");
+            return saved;
+          }
+        });
       }
     });
     const btnRestore = mkButton("Restore last", {
       cls: "warning",
-      onClick: () => {
+      onClick: async () => {
         if (!backup?.state) return;
         const ok = confirm("Restore the data that was saved before your last import?");
         if (!ok) return;
-        state = normalizeState(backup.state);
-        saveState();
-        render();
-        closeModal();
-        notify("Restore complete.");
+        await commitState((next) => { Object.assign(next, normalizeState(backup.state)); }, {
+          button: btnRestore, close: true, success: "Restore complete."
+        });
       }
     });
     btnRestore.disabled = !backup?.state;
@@ -1492,8 +1513,11 @@
 
   async function showSettings() {
     const settings = normalizeSettings(state.settings || {});
-    const persisted = await window.TDSStorage?.persisted?.();
-    const estimate = await window.TDSStorage?.estimate?.();
+    const [persistedResult, estimateResult] = await Promise.allSettled([
+      window.TDSStorage?.persisted?.(), window.TDSStorage?.estimate?.()
+    ]);
+    const persisted = persistedResult.status === "fulfilled" && persistedResult.value;
+    const estimate = estimateResult.status === "fulfilled" ? estimateResult.value : null;
     const usage = estimate?.usage ? `${Math.ceil(estimate.usage / 1024)} KB used` : "Storage usage unavailable";
 
     const wrap = document.createElement("div");
@@ -1532,23 +1556,26 @@
 
     const btnSave = mkButton("Save settings", {
       cls: "primary",
-      onClick: () => {
+      onClick: async () => {
         const openMode = wrap.querySelector("#s_mode").value;
         const confirmOpenAll = wrap.querySelector("#s_confirm").checked;
         const maxOpenAll = clampInt(wrap.querySelector("#s_cap").value, 1, 100, defaultSettings.maxOpenAll);
         const openDelayMs = clampInt(wrap.querySelector("#s_delay").value, 0, 2000, defaultSettings.openDelayMs);
 
-        state.settings = { ...normalizeSettings(state.settings || {}), openMode, confirmOpenAll, maxOpenAll, openDelayMs };
-        saveState();
-        closeModal();
-        notify("Settings saved.");
+        await commitState((next) => {
+          next.settings = { ...normalizeSettings(next.settings || {}), openMode, confirmOpenAll, maxOpenAll, openDelayMs };
+        }, { button: btnSave, close: true, success: "Settings saved." });
       }
     });
     const btnPersist = mkButton("Keep data", {
       cls: "ghost",
       onClick: async () => {
-        const ok = await window.TDSStorage?.persist?.();
-        notify(ok ? "Persistent storage enabled." : "Persistent storage was not granted.");
+        try {
+          const ok = await window.TDSStorage?.persist?.();
+          notify(ok ? "Persistent storage enabled." : "Persistent storage was not granted.");
+        } catch (err) {
+          notify("Persistent storage was not granted.");
+        }
       }
     });
 
@@ -1569,24 +1596,20 @@
     event.dataTransfer.setData("text/plain", folderId);
   }
 
-  function onFolderDrop(event, targetFolderId) {
+  async function onFolderDrop(event, targetFolderId) {
     event.preventDefault();
     if (drag.type !== "folder" || drag.folderId === targetFolderId) return;
 
-    const list = [...state.folders].sort(byOrder);
-    const from = list.findIndex((folder) => folder.id === drag.folderId);
-    const to = list.findIndex((folder) => folder.id === targetFolderId);
-    if (from < 0 || to < 0) return;
-
-    const [moved] = list.splice(from, 1);
-    list.splice(to, 0, moved);
-    list.forEach((folder, index) => {
-      folder.order = index;
+    await commitState((next) => {
+      const list = [...next.folders].sort(byOrder);
+      const from = list.findIndex((folder) => folder.id === drag.folderId);
+      const to = list.findIndex((folder) => folder.id === targetFolderId);
+      if (from < 0 || to < 0) return false;
+      const [moved] = list.splice(from, 1);
+      list.splice(to, 0, moved);
+      list.forEach((folder, index) => { folder.order = index; });
+      next.folders = list;
     });
-
-    state.folders = list;
-    saveState();
-    render();
   }
 
   function onLinkDragStart(event, linkId) {
@@ -1597,27 +1620,22 @@
     event.dataTransfer.setData("text/plain", linkId);
   }
 
-  function onLinkDrop(event, targetLinkId) {
+  async function onLinkDrop(event, targetLinkId) {
     event.preventDefault();
     if (drag.type !== "link" || drag.linkId === targetLinkId) return;
 
-    const folder = activeFolder();
-    if (!folder || folder.id !== drag.folderId) return;
-
-    const list = [...(folder.links || [])].sort(byOrder);
-    const from = list.findIndex((link) => link.id === drag.linkId);
-    const to = list.findIndex((link) => link.id === targetLinkId);
-    if (from < 0 || to < 0) return;
-
-    const [moved] = list.splice(from, 1);
-    list.splice(to, 0, moved);
-    list.forEach((link, index) => {
-      link.order = index;
+    await commitState((next) => {
+      const folder = next.folders.find((item) => item.id === next.activeFolderId);
+      if (!folder || folder.id !== drag.folderId) return false;
+      const list = [...folder.links].sort(byOrder);
+      const from = list.findIndex((link) => link.id === drag.linkId);
+      const to = list.findIndex((link) => link.id === targetLinkId);
+      if (from < 0 || to < 0) return false;
+      const [moved] = list.splice(from, 1);
+      list.splice(to, 0, moved);
+      list.forEach((link, index) => { link.order = index; });
+      folder.links = list;
     });
-    folder.links = list;
-
-    saveState();
-    render();
   }
 
   function setDropTarget(event, active) {
@@ -1851,7 +1869,7 @@
 
       card.querySelector('[data-act="open"]').addEventListener("click", () => openOne(link.url, link));
       card.querySelector('[data-act="copy"]').addEventListener("click", () => copyLink(link));
-      card.querySelector('[data-act="pin"]').addEventListener("click", () => togglePinned(link.id));
+      card.querySelector('[data-act="pin"]').addEventListener("click", (event) => togglePinned(link.id, event.currentTarget));
       card.querySelector('[data-act="edit"]').addEventListener("click", () => showLinkModal(link));
       card.querySelector('[data-act="del"]').addEventListener("click", () => deleteLink(link.id));
 
@@ -1876,23 +1894,27 @@
     render();
     el.searchInput.focus();
   });
-  el.sortMode.addEventListener("change", () => {
-    state.settings = {
-      ...normalizeSettings(state.settings || {}),
-      sortMode: SORT_MODES.has(el.sortMode.value) ? el.sortMode.value : defaultSettings.sortMode
-    };
-    saveState();
-    render();
+  el.sortMode.addEventListener("change", async () => {
+    const sortMode = SORT_MODES.has(el.sortMode.value) ? el.sortMode.value : defaultSettings.sortMode;
+    const saved = await commitState((next) => {
+      next.settings = { ...normalizeSettings(next.settings || {}), sortMode };
+    });
+    if (!saved) el.sortMode.value = state.settings.sortMode;
   });
 
   async function init() {
-    await window.TDSStorage?.persist();
+    savePending = true;
+    try {
+      await window.TDSStorage?.persist?.();
+    } catch (err) {
+      // Storage permission is optional; loading and editing still work.
+    }
     state = await loadState();
-    saveState({ silent: true });
+    await saveState({ silent: true });
+    savePending = false;
     render();
-    handleIncomingCapture();
+    await handleIncomingCapture();
   }
 
   init();
 })();
-

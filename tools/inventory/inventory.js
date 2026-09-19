@@ -148,20 +148,28 @@
     }
   }
 
-  async function saveItems() {
-    let saved = false;
-    if (window.TDSStorage) {
-      saved = await window.TDSStorage.set(STORE_KEY, state.items);
-    } else {
-      try {
-        localStorage.setItem(STORE_KEY, JSON.stringify(state.items));
-        saved = true;
-      } catch {
-        saved = false;
-      }
+  let writePending = false;
+  async function saveItems(items) {
+    if (writePending) {
+      notify('A save is in progress. Try again when it finishes.');
+      return false;
     }
-    if (saved === false) notify('Unable to save inventory on this device.');
-    return saved;
+    writePending = true;
+    try {
+      if (window.TDSStorage) {
+        if (await window.TDSStorage.set(STORE_KEY, items) !== true) throw new Error('Storage unavailable');
+      } else {
+        localStorage.setItem(STORE_KEY, JSON.stringify(items));
+      }
+      // Keep the displayed inventory consistent with the last accepted write.
+      state.items = items;
+      return true;
+    } catch {
+      notify('Unable to save inventory on this device. Your previous inventory is unchanged.');
+      return false;
+    } finally {
+      writePending = false;
+    }
   }
 
   function parseItemsPayload(payload) {
@@ -199,6 +207,7 @@
   }
 
   function resetForm() {
+    if (writePending) return;
     state.editingId = '';
     els.formTitle.textContent = 'Add stock';
     els.formStatus.textContent = '';
@@ -229,21 +238,38 @@
   }
 
   async function saveFromForm() {
+    if (writePending) return;
+    const controls = [...els.form.querySelectorAll('button, input, textarea, select')];
+    const disabled = controls.map(control => control.disabled);
     try {
       const item = itemFromForm();
-      const index = state.items.findIndex(current => current.id === item.id);
-      if (index >= 0) state.items.splice(index, 1, item);
-      else state.items.unshift(item);
-      await saveItems();
+      const items = [...state.items];
+      const index = items.findIndex(current => current.id === item.id);
+      if (index >= 0) items.splice(index, 1, item);
+      else items.unshift(item);
+      controls.forEach(control => { control.disabled = true; });
+      els.form.setAttribute('aria-busy', 'true');
+      els.formStatus.dataset.kind = 'info';
+      els.formStatus.textContent = 'Saving…';
+      if (!await saveItems(items)) {
+        els.formStatus.dataset.kind = 'error';
+        els.formStatus.textContent = 'Unable to save on this device. Your entries are kept; try again.';
+        return;
+      }
       resetForm();
       render();
       notify('Inventory saved.');
     } catch (error) {
+      els.formStatus.dataset.kind = 'error';
       els.formStatus.textContent = error.message || 'Item is incomplete.';
+    } finally {
+      controls.forEach((control, index) => { control.disabled = disabled[index]; });
+      els.form.removeAttribute('aria-busy');
     }
   }
 
   function editItem(id) {
+    if (writePending) return;
     const item = state.items.find(current => current.id === id);
     if (!item) return;
     state.editingId = id;
@@ -265,18 +291,16 @@
   async function adjustItem(id, delta) {
     const item = state.items.find(current => current.id === id);
     if (!item) return;
-    item.quantity = Math.max(0, item.quantity + delta);
-    item.updatedAt = now();
-    await saveItems();
+    const updated = { ...item, quantity: Math.max(0, item.quantity + delta), updatedAt: now() };
+    if (!await saveItems(state.items.map(current => current.id === id ? updated : current))) return;
     render();
   }
 
   async function restockItem(id) {
     const item = state.items.find(current => current.id === id);
     if (!item || !trackedMinimum(item)) return;
-    item.quantity = Math.max(item.quantity, item.minimum);
-    item.updatedAt = now();
-    await saveItems();
+    const updated = { ...item, quantity: Math.max(item.quantity, item.minimum), updatedAt: now() };
+    if (!await saveItems(state.items.map(current => current.id === id ? updated : current))) return;
     render();
     notify('Quantity restored to minimum.');
   }
@@ -292,14 +316,14 @@
       createdAt: now(),
       updatedAt: now()
     });
-    state.items.unshift(copy);
-    await saveItems();
+    if (!await saveItems([copy, ...state.items])) return;
     render();
     editItem(copy.id);
     notify('Item duplicated.');
   }
 
   function openConfirm({ action, id = '', title, message, confirmLabel = 'Delete' }) {
+    if (writePending) return;
     state.deletingId = id;
     state.confirmAction = action;
     els.confirmTitle.textContent = title;
@@ -311,6 +335,7 @@
   }
 
   function closeConfirm() {
+    if (writePending) return;
     state.deletingId = '';
     state.confirmAction = '';
     window.TDSModal.close(els.confirmModal);
@@ -325,9 +350,9 @@
   }
 
   async function deleteItem() {
-    state.items = state.items.filter(item => item.id !== state.deletingId);
-    if (state.editingId === state.deletingId) resetForm();
-    await saveItems();
+    const id = state.deletingId;
+    if (!await saveItems(state.items.filter(item => item.id !== id))) return;
+    if (state.editingId === id) resetForm();
     closeConfirm();
     render();
     notify('Item deleted.');
@@ -370,8 +395,7 @@
   }
 
   async function clearItems() {
-    state.items = [];
-    await saveItems();
+    if (!await saveItems([])) return;
     resetForm();
     closeConfirm();
     render();
@@ -395,8 +419,7 @@
         added += 1;
       }
     });
-    state.items = merged.map(normalizeItem).filter(Boolean);
-    return { added, updated };
+    return { items: merged.map(normalizeItem).filter(Boolean), added, updated };
   }
 
   function importItems(file) {
@@ -407,7 +430,7 @@
         const items = parseItemsPayload(parsed);
         if (!items.length) throw new Error('No valid items found.');
         const result = mergeImportedItems(items);
-        await saveItems();
+        if (!await saveItems(result.items)) return;
         resetForm();
         render();
         notify(`Imported ${result.added} new, updated ${result.updated}.`);
@@ -428,8 +451,8 @@
       });
       return;
     }
-    state.items = sampleItems.map(item => normalizeItem({ ...item, id: uid(), createdAt: now(), updatedAt: now() }));
-    await saveItems();
+    const items = sampleItems.map(item => normalizeItem({ ...item, id: uid(), createdAt: now(), updatedAt: now() }));
+    if (!await saveItems(items)) return;
     resetForm();
     closeConfirm();
     render();

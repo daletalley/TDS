@@ -162,7 +162,13 @@
       reset({ announce: false });
       status.textContent = 'Sample changed. Edit the inquiry or run the example.';
     }, options);
-    inquiry.addEventListener('input', clearError, options);
+    inquiry.addEventListener('input', () => {
+      clearError();
+      if (state === 'completed') {
+        reset({ restoreSample: false, announce: false });
+        status.textContent = 'Inquiry edited. Run the example to see the updated result.';
+      }
+    }, options);
     reducedMotion.addEventListener('change', () => {
       if (reducedMotion.matches && state === 'running') finish();
     }, options);

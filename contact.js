@@ -12,6 +12,7 @@
     let pending = false;
     form.noValidate = true;
     const clearError = field => {
+      field.setCustomValidity('');
       field.removeAttribute('aria-invalid');
       const errorId = `${field.id}-error`;
       document.getElementById(errorId)?.remove();

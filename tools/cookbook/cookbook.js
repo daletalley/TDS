@@ -197,20 +197,28 @@
     }
   }
 
-  async function saveRecipes() {
-    let saved = false;
-    if (window.TDSStorage) {
-      saved = await window.TDSStorage.set(STORE_KEY, state.recipes);
-    } else {
-      try {
-        localStorage.setItem(STORE_KEY, JSON.stringify(state.recipes));
-        saved = true;
-      } catch {
-        saved = false;
-      }
+  let writePending = false;
+  async function saveRecipes(recipes) {
+    if (writePending) {
+      notify('A save is in progress. Try again when it finishes.');
+      return false;
     }
-    if (saved === false) notify('Unable to save recipes on this device.');
-    return saved;
+    writePending = true;
+    try {
+      if (window.TDSStorage) {
+        if (await window.TDSStorage.set(STORE_KEY, recipes) !== true) throw new Error('Storage unavailable');
+      } else {
+        localStorage.setItem(STORE_KEY, JSON.stringify(recipes));
+      }
+      // Publish the new collection only after the device accepts the write.
+      state.recipes = recipes;
+      return true;
+    } catch {
+      notify('Unable to save recipes on this device. Your previous library is unchanged.');
+      return false;
+    } finally {
+      writePending = false;
+    }
   }
 
   const recipeMeta = recipe => [
@@ -275,6 +283,7 @@
   }
 
   function openEditor(recipe) {
+    if (writePending) return;
     state.editingId = recipe?.id || '';
     els.editorTitle.textContent = recipe ? 'Edit Recipe' : 'New Recipe';
     els.formStatus.textContent = '';
@@ -295,6 +304,7 @@
   }
 
   function closeEditor() {
+    if (writePending) return;
     window.TDSModal.close(els.editorModal);
     els.editorModal.classList.remove('open');
     els.editorModal.setAttribute('aria-hidden', 'true');
@@ -302,6 +312,7 @@
   }
 
   function openConfirm(id) {
+    if (writePending) return;
     state.deletingId = id;
     els.confirmModal.classList.add('open');
     els.confirmModal.setAttribute('aria-hidden', 'false');
@@ -309,6 +320,7 @@
   }
 
   function closeConfirm() {
+    if (writePending) return;
     state.deletingId = '';
     window.TDSModal.close(els.confirmModal);
     els.confirmModal.classList.remove('open');
@@ -339,26 +351,41 @@
   }
 
   async function saveFromForm() {
+    if (writePending) return;
+    const controls = [...els.recipeForm.querySelectorAll('button, input, textarea, select')];
+    const disabled = controls.map(control => control.disabled);
     try {
       const recipe = recipeFromForm();
-      const index = state.recipes.findIndex(item => item.id === recipe.id);
-      if (index >= 0) state.recipes.splice(index, 1, recipe);
-      else state.recipes.unshift(recipe);
+      const recipes = [...state.recipes];
+      const index = recipes.findIndex(item => item.id === recipe.id);
+      if (index >= 0) recipes.splice(index, 1, recipe);
+      else recipes.unshift(recipe);
+      controls.forEach(control => { control.disabled = true; });
+      els.recipeForm.setAttribute('aria-busy', 'true');
+      els.formStatus.dataset.kind = 'info';
+      els.formStatus.textContent = 'Saving…';
+      if (!await saveRecipes(recipes)) {
+        els.formStatus.dataset.kind = 'error';
+        els.formStatus.textContent = 'Unable to save on this device. Your entries are kept; try again.';
+        return;
+      }
       state.selectedId = recipe.id;
       state.scale = 1;
-      await saveRecipes();
       closeEditor();
       render();
       notify('Recipe saved.');
     } catch (error) {
+      els.formStatus.dataset.kind = 'error';
       els.formStatus.textContent = error.message || 'Recipe is incomplete.';
+    } finally {
+      controls.forEach((control, index) => { control.disabled = disabled[index]; });
+      els.recipeForm.removeAttribute('aria-busy');
     }
   }
 
   async function deleteRecipe(id) {
-    state.recipes = state.recipes.filter(recipe => recipe.id !== id);
+    if (!await saveRecipes(state.recipes.filter(recipe => recipe.id !== id))) return;
     if (state.selectedId === id) state.selectedId = state.recipes[0]?.id || '';
-    await saveRecipes();
     closeConfirm();
     render();
     notify('Recipe deleted.');
@@ -373,10 +400,9 @@
       createdAt: now(),
       updatedAt: now()
     });
-    state.recipes.unshift(copy);
+    if (!await saveRecipes([copy, ...state.recipes])) return;
     state.selectedId = copy.id;
     state.scale = 1;
-    await saveRecipes();
     render();
     notify('Recipe duplicated.');
   }
@@ -411,8 +437,7 @@
       }
     });
 
-    state.recipes = recipes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    return { added, updated };
+    return { recipes: recipes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), added, updated };
   }
 
   function importRecipes(file) {
@@ -424,8 +449,8 @@
         const recipes = Array.isArray(rawRecipes) ? rawRecipes.map(normalizeRecipe).filter(isUsableRecipe) : [];
         if (!recipes.length) throw new Error('No valid recipes found.');
         const result = mergeImportedRecipes(recipes);
+        if (!await saveRecipes(result.recipes)) return;
         state.selectedId = state.recipes.find(recipe => normalizeKey(recipe.title) === normalizeKey(recipes[0]?.title))?.id || state.recipes[0]?.id || '';
-        await saveRecipes();
         render();
         notify(`Import complete: ${result.added} added, ${result.updated} updated.`);
       } catch (error) {
@@ -442,10 +467,9 @@
       createdAt: now(),
       updatedAt: now()
     }));
-    state.recipes = recipes;
+    if (!await saveRecipes(recipes)) return;
     state.selectedId = recipes[0]?.id || '';
     state.scale = 1;
-    await saveRecipes();
     render();
     notify('Sample recipes loaded.');
   }
@@ -456,8 +480,12 @@
       <div class="edit-row" draggable="true" data-type="${type}" data-id="${row.id}">
         <span class="drag-handle" aria-hidden="true">::</span>
         <input aria-label="${type === 'ingredients' ? 'Ingredient' : 'Step'} ${index + 1}" value="${escapeHtml(row.value)}" placeholder="${type === 'ingredients' ? 'Ingredient' : `Step ${index + 1}`}" data-row-input>
-        <button class="icon-btn" type="button" data-row-action="duplicate" aria-label="Duplicate row">+</button>
-        <button class="icon-btn" type="button" data-row-action="delete" aria-label="Delete row">x</button>
+        <div class="row-actions">
+          <button class="icon-btn" type="button" data-row-action="up" aria-label="Move ${type === 'ingredients' ? 'ingredient' : 'step'} ${index + 1} up" ${index === 0 ? 'disabled' : ''}>↑</button>
+          <button class="icon-btn" type="button" data-row-action="down" aria-label="Move ${type === 'ingredients' ? 'ingredient' : 'step'} ${index + 1} down" ${index === draftRows[type].length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="icon-btn" type="button" data-row-action="duplicate" aria-label="Duplicate row">+</button>
+          <button class="icon-btn" type="button" data-row-action="delete" aria-label="Delete row">x</button>
+        </div>
       </div>
     `).join('');
   }
@@ -501,7 +529,7 @@
     if (row) addRow(type, row.value, id);
   }
 
-  function moveRow(type, fromId, toId) {
+  function moveRow(type, fromId, toId, focusAction = '') {
     if (!fromId || !toId || fromId === toId) return;
     const rows = draftRows[type];
     const from = rows.findIndex(row => row.id === fromId);
@@ -510,6 +538,13 @@
     const [row] = rows.splice(from, 1);
     rows.splice(to, 0, row);
     renderRowEditor(type);
+    if (focusAction) {
+      const movedRow = document.querySelector(`.edit-row[data-id="${fromId}"]`);
+      const control = movedRow?.querySelector(`[data-row-action="${focusAction}"]:not([disabled])`) || movedRow?.querySelector('[data-row-input]');
+      control?.focus();
+    }
+    els.formStatus.dataset.kind = 'info';
+    els.formStatus.textContent = `${type === 'ingredients' ? 'Ingredient' : 'Step'} moved to position ${to + 1} of ${rows.length}.`;
   }
 
   function renderCategoryFilter() {
@@ -897,6 +932,13 @@
     if (target.dataset.rowAction === 'duplicate') {
       const row = target.closest('.edit-row');
       duplicateRow(row.dataset.type, row.dataset.id);
+    }
+    if (target.dataset.rowAction === 'up' || target.dataset.rowAction === 'down') {
+      const row = target.closest('.edit-row');
+      const rows = draftRows[row.dataset.type];
+      const index = rows.findIndex(item => item.id === row.dataset.id);
+      const destination = rows[index + (target.dataset.rowAction === 'up' ? -1 : 1)];
+      if (destination) moveRow(row.dataset.type, row.dataset.id, destination.id, target.dataset.rowAction);
     }
     if (target.dataset.confirm === 'cancel') closeConfirm();
     if (target.dataset.confirm === 'delete') deleteRecipe(state.deletingId);
