@@ -1,0 +1,40 @@
+const fs = require('node:fs');
+const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const out = process.env.TDS_OUTPUT_DIR || 'output/polish/current';
+const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const browser = await playwright.chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 }, reducedMotion: 'reduce' });
+    await page.goto(base);
+    await page.locator('#menu').click();
+    await page.screenshot({ path: `${out}/navigation-open.png` });
+    await page.locator('#menu').click();
+    await page.locator('[data-contact-form] [type="submit"]').click();
+    await page.locator('[data-contact-form]').screenshot({ path: `${out}/contact-validation.png` });
+    await page.locator('[name="name"]').fill('Morgan Taylor');
+    await page.locator('[name="email"]').fill('morgan@example.com');
+    await page.locator('[name="interest"]').selectOption('website');
+    await page.locator('[name="message"]').fill('I run a small repair shop and need a clearer website with a way for customers to request an appointment.');
+    await page.locator('[data-contact-form] [type="submit"]').click();
+    await page.screenshot({ path: `${out}/contact-after-prepare.png` });
+    await page.locator('.contact-draft').screenshot({ path: `${out}/contact-draft.png` });
+    await page.goto(`${base}/tools/cookbook/`);
+    await page.screenshot({ path: `${out}/cookbook-empty.png` });
+    await page.getByRole('button', { name: 'Load sample', exact: true }).first().click();
+    await page.waitForTimeout(2200);
+    await page.locator('[data-action="cook"]').click();
+    await page.locator('#recipeDetail').screenshot({ path: `${out}/cookbook-cooking.png` });
+    await page.goto(`${base}/tools/exporter/`);
+    await page.locator('#sourceInput').fill('name,name,name_2\nMorgan,Taylor,Studio');
+    await page.waitForTimeout(300);
+    await page.locator('[data-output="json"]').click();
+    await page.locator('.output-panel').screenshot({ path: `${out}/exporter-collisions.png` });
+    await page.locator('#sampleBtn').click();
+    await page.locator('.source-panel').screenshot({ path: `${out}/exporter-undo.png` });
+    await page.locator('#undoSource').click();
+    await page.locator('#clearBtn').click();
+    await page.screenshot({ path: `${out}/exporter-empty-undo.png` });
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exit(1); });

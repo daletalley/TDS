@@ -6,6 +6,7 @@
     editingId: '',
     deletingId: '',
     confirmAction: '',
+    pendingImport: null,
     lastFocus: null,
     query: '',
     status: 'all',
@@ -43,6 +44,7 @@
     unitOptions: $('#unitOptions'),
     confirmModal: $('#confirmModal'),
     confirmTitle: $('#confirmTitle'),
+    confirmStatus: $('#confirmStatus'),
     toast: $('#toast')
   };
 
@@ -342,6 +344,8 @@
     els.confirmTitle.textContent = title;
     els.confirmModal.querySelector('p:not(.eyebrow)').textContent = message;
     els.confirmModal.querySelector('[data-confirm="delete"]').textContent = confirmLabel;
+    els.confirmStatus.textContent = '';
+    els.confirmStatus.dataset.kind = '';
     els.confirmModal.classList.add('open');
     els.confirmModal.setAttribute('aria-hidden', 'false');
     window.TDSModal.open(els.confirmModal, { focus: els.confirmModal.querySelector('[data-confirm="cancel"]'), onClose: closeConfirm });
@@ -351,6 +355,7 @@
     if (writePending) return;
     state.deletingId = '';
     state.confirmAction = '';
+    state.pendingImport = null;
     window.TDSModal.close(els.confirmModal);
     els.confirmModal.classList.remove('open');
     els.confirmModal.setAttribute('aria-hidden', 'true');
@@ -360,11 +365,12 @@
     if (state.confirmAction === 'delete') await deleteItem();
     if (state.confirmAction === 'clear') await clearItems();
     if (state.confirmAction === 'sample') await loadSample(true);
+    if (state.confirmAction === 'import' && state.pendingImport) await commitImport(state.pendingImport);
   }
 
   async function deleteItem() {
     const id = state.deletingId;
-    if (!await saveItems(state.items.filter(item => item.id !== id))) return;
+    if (!await saveConfirmedItems(state.items.filter(item => item.id !== id))) return;
     if (state.editingId === id) resetForm();
     closeConfirm();
     render();
@@ -408,7 +414,7 @@
   }
 
   async function clearItems() {
-    if (!await saveItems([])) return;
+    if (!await saveConfirmedItems([])) return;
     resetForm();
     closeConfirm();
     render();
@@ -419,11 +425,15 @@
     const merged = [...state.items];
     let added = 0;
     let updated = 0;
-    importedItems.forEach(imported => {
+    // An exported ID is the stable identity, even after a rename or SKU change.
+    // If a file repeats an ID, its last record wins before any merging occurs.
+    const importedById = new Map(importedItems.map(item => [item.id, item]));
+    importedById.forEach(imported => {
       const key = imported.sku
         ? current => current.sku && current.sku.toLowerCase() === imported.sku.toLowerCase()
         : current => current.name.toLowerCase() === imported.name.toLowerCase() && current.location.toLowerCase() === imported.location.toLowerCase();
-      const index = merged.findIndex(key);
+      const byId = merged.findIndex(current => current.id === imported.id);
+      const index = byId >= 0 ? byId : merged.findIndex(key);
       if (index >= 0) {
         merged[index] = { ...imported, id: merged[index].id, createdAt: merged[index].createdAt, updatedAt: now() };
         updated += 1;
@@ -432,21 +442,69 @@
         added += 1;
       }
     });
-    return { items: merged.map(normalizeItem).filter(Boolean), added, updated };
+    const items = merged.map(normalizeItem).filter(Boolean);
+    const content = ({ id, createdAt, updatedAt, ...item }) => JSON.stringify(item);
+    const overwritten = state.items.filter(original => {
+      const replacement = items.find(item => item.id === original.id);
+      return replacement && content(replacement) !== content(original);
+    }).length;
+    return { items, added, updated, overwritten };
+  }
+
+  async function saveConfirmedItems(items) {
+    if (writePending) return false;
+    const confirming = els.confirmModal.classList.contains('open');
+    const controls = confirming ? [...els.confirmModal.querySelectorAll('button')] : [];
+    const disabled = controls.map(control => control.disabled);
+    const previousFocus = document.activeElement;
+    if (confirming) {
+      els.confirmStatus.dataset.kind = 'info';
+      els.confirmStatus.textContent = state.confirmAction === 'import' ? 'Importing…' : 'Saving…';
+      els.confirmModal.setAttribute('aria-busy', 'true');
+      controls.forEach(control => { control.disabled = true; });
+    }
+    try {
+      const saved = await saveItems(items);
+      if (confirming && !saved) {
+        els.confirmStatus.dataset.kind = 'error';
+        els.confirmStatus.textContent = 'Unable to save on this device. Your inventory is unchanged. Try again.';
+      }
+      return saved;
+    } finally {
+      if (confirming) {
+        controls.forEach((control, index) => { control.disabled = disabled[index]; });
+        els.confirmModal.removeAttribute('aria-busy');
+        if (els.confirmModal.contains(previousFocus)) previousFocus.focus();
+      }
+    }
+  }
+
+  async function commitImport(result) {
+    if (!await saveConfirmedItems(result.items)) return;
+    resetForm();
+    closeConfirm();
+    render();
+    notify(`Imported ${result.added} new, updated ${result.updated}.`);
   }
 
   function importItems(file) {
     const reader = new FileReader();
     reader.addEventListener('load', async () => {
       try {
+        if (writePending) { notify('A save is in progress. Import again when it finishes.'); return; }
         const parsed = JSON.parse(String(reader.result || '[]'));
         const items = parseItemsPayload(parsed);
         if (!items.length) throw new Error('No valid items found.');
         const result = mergeImportedItems(items);
-        if (!await saveItems(result.items)) return;
-        resetForm();
-        render();
-        notify(`Imported ${result.added} new, updated ${result.updated}.`);
+        if (result.overwritten) {
+          state.pendingImport = result;
+          openConfirm({
+            action: 'import',
+            title: 'Replace matching items?',
+            message: `${result.overwritten} existing item${result.overwritten === 1 ? '' : 's'} will be replaced with imported details. ${result.added} new item${result.added === 1 ? '' : 's'} will be added. Other items stay unchanged.`,
+            confirmLabel: 'Import and replace'
+          });
+        } else await commitImport(result);
       } catch (error) {
         notify(error.message || 'Import failed.');
       }
@@ -465,7 +523,7 @@
       return;
     }
     const items = sampleItems.map(item => normalizeItem({ ...item, id: uid(), createdAt: now(), updatedAt: now() }));
-    if (!await saveItems(items)) return;
+    if (!await saveConfirmedItems(items)) return;
     resetForm();
     closeConfirm();
     render();
@@ -487,9 +545,15 @@
   }
 
   function renderStats() {
-    els.itemCount.textContent = String(state.items.length);
-    els.lowCount.textContent = String(state.items.filter(needsReorder).length);
-    els.unitCount.textContent = String(state.items.reduce((total, item) => total + item.quantity, 0));
+    const itemCount = state.items.length;
+    const lowCount = state.items.filter(needsReorder).length;
+    const unitCount = state.items.reduce((total, item) => total + item.quantity, 0);
+    els.itemCount.textContent = String(itemCount);
+    els.itemCount.nextSibling.textContent = itemCount === 1 ? ' item' : ' items';
+    els.lowCount.textContent = String(lowCount);
+    els.lowCount.nextSibling.textContent = lowCount === 1 ? ' needs attention' : ' need attention';
+    els.unitCount.textContent = String(unitCount);
+    els.unitCount.nextSibling.textContent = unitCount === 1 ? ' unit' : ' units';
     els.valueCount.textContent = money(state.items.reduce((total, item) => total + itemValue(item), 0));
   }
 
@@ -532,10 +596,22 @@
   }
 
   function renderTable() {
+    const active = els.tableWrap.contains(document.activeElement) ? document.activeElement : null;
+    const focusIdentity = active ? { ...active.dataset } : null;
+    const restoreFocus = () => {
+      if (!focusIdentity) return;
+      const controls = [...els.tableWrap.querySelectorAll('button:not([disabled])')];
+      const replacement = controls.find(control => Object.entries(focusIdentity).every(([key, value]) => control.dataset[key] === value))
+        || controls.find(control => control.dataset.id === focusIdentity.id)
+        || controls.find(control => control.dataset.action === focusIdentity.action && control.dataset.delta === focusIdentity.delta)
+        || els.searchInput;
+      replacement.focus({ preventScroll: true });
+    };
     const items = filteredItems();
-    els.listSummary.textContent = `${items.length} of ${state.items.length} items shown`;
+    els.listSummary.textContent = `${items.length} of ${state.items.length} item${state.items.length === 1 ? '' : 's'} shown`;
     if (!items.length) {
       els.tableWrap.innerHTML = `<div class="empty">${state.items.length ? 'No items match the current filters.' : 'No stock yet. Add your first item or load the sample inventory.'}</div>`;
+      restoreFocus();
       return;
     }
 
@@ -556,7 +632,7 @@
               <div class="card-body">
                 <section class="stock-block" aria-label="Quantity for ${escapeHtml(item.name)}">
                   <div class="qty-cell">
-                    <button class="mini-btn icon-btn" type="button" data-action="adjust" data-delta="-1" data-id="${escapeHtml(item.id)}" aria-label="Decrease ${escapeHtml(item.name)}">-</button>
+                    <button class="mini-btn icon-btn" type="button" data-action="adjust" data-delta="-1" data-id="${escapeHtml(item.id)}" aria-label="Decrease ${escapeHtml(item.name)}" ${item.quantity === 0 ? 'disabled' : ''}>-</button>
                     <strong class="qty">${item.quantity}</strong>
                     <button class="mini-btn icon-btn" type="button" data-action="adjust" data-delta="1" data-id="${escapeHtml(item.id)}" aria-label="Increase ${escapeHtml(item.name)}">+</button>
                   </div>
@@ -594,7 +670,7 @@
                 </div>
                 <div class="row-actions" aria-label="Item actions">
                   <button class="action-link" type="button" data-action="edit" data-id="${escapeHtml(item.id)}">Edit</button>
-                  <button class="action-link" type="button" data-action="duplicate" data-id="${escapeHtml(item.id)}">Copy</button>
+                  <button class="action-link" type="button" data-action="duplicate" data-id="${escapeHtml(item.id)}">Duplicate</button>
                   <button class="action-link danger" type="button" data-action="delete" data-id="${escapeHtml(item.id)}">Delete</button>
                 </div>
               </footer>
@@ -603,6 +679,7 @@
         }).join('')}
       </div>
     `;
+    restoreFocus();
   }
 
   function render() {

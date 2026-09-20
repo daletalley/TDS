@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cookbook | Talley Digital Studio</title>
-  <meta name="description" content="Cookbook by Talley Digital Studio. Manual local-first recipe library.">
+  <title>Cookbook · Talley Digital Studio</title>
+  <meta name="description" content="Cookbook by Talley Digital Studio. Keep, organize, and cook your recipes. Saved in your browser.">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../shared.css?v=20260919b">
-  <link rel="stylesheet" href="../tool-ui.css?v=20260919b">
-  <link rel="stylesheet" href="cookbook.css?v=20260919b">
-  <script src="../../tds-storage.js?v=20260616a" defer></script>
+  <link rel="stylesheet" href="../../shared.css?v=20260919g">
+  <link rel="stylesheet" href="../tool-ui.css?v=20260919g">
+  <link rel="stylesheet" href="cookbook.css?v=20260919g">
+  <script src="../../tds-storage.js?v=20260919g" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
@@ -41,7 +41,7 @@
             </label>
           </div>
         </details>
-        <button class="btn primary" id="newRecipe" type="button">New Recipe</button>
+        <button class="btn primary" id="newRecipe" type="button">New recipe</button>
       </div>
     </header>
 
@@ -97,7 +97,7 @@
         <div class="empty">
           <p class="eyebrow">No recipe selected</p>
           <h3>Keep the recipes you’ll come back to.</h3>
-          <button class="btn primary" type="button" data-action="new">New Recipe</button>
+          <button class="btn primary" type="button" data-action="new">New recipe</button>
         </div>
       </article>
     </section>
@@ -110,9 +110,9 @@
         <div class="modal-head">
           <div>
             <p class="eyebrow">Recipe</p>
-            <h2 id="editorTitle">New Recipe</h2>
+            <h2 id="editorTitle">New recipe</h2>
           </div>
-          <button class="icon-btn" type="button" data-action="close" aria-label="Close editor">x</button>
+          <button class="icon-btn" type="button" data-action="close" aria-label="Close editor">×</button>
         </div>
 
         <div class="form-grid">
@@ -143,12 +143,12 @@
           <div class="field-group span-2">
             <span>Ingredients</span>
             <div class="row-editor" id="ingredientRows" data-type="ingredients"></div>
-            <button class="btn compact" id="addIngredient" type="button">Add Ingredient</button>
+            <button class="btn compact" id="addIngredient" type="button">Add ingredient</button>
           </div>
           <div class="field-group span-2">
             <span>Steps</span>
             <div class="row-editor" id="stepRows" data-type="steps"></div>
-            <button class="btn compact" id="addStep" type="button">Add Step</button>
+            <button class="btn compact" id="addStep" type="button">Add step</button>
           </div>
           <label class="span-2">
             <span>Notes</span>
@@ -160,7 +160,7 @@
           <p id="formStatus" role="status"></p>
           <div>
             <button class="btn" type="button" data-action="close">Cancel</button>
-            <button class="btn primary" type="submit">Save Recipe</button>
+            <button class="btn primary" type="submit">Save recipe</button>
           </div>
         </div>
       </form>
@@ -174,6 +174,7 @@
         <h2 id="confirmTitle">Delete this recipe?</h2>
       </div>
       <p class="confirm-message">This removes it from this browser's local library.</p>
+      <p class="confirm-status" id="confirmStatus" role="status"></p>
       <div class="confirm-actions">
         <button class="btn" type="button" data-confirm="cancel">Cancel</button>
         <button class="btn danger" type="button" data-confirm="delete">Delete</button>
@@ -182,8 +183,8 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="../tool-ui.js?v=20260919b" defer></script>
-  <script src="cookbook.js?v=20260919b" defer></script>
-  <script src="../../motion.js?v=20260919b" defer></script>
+  <script src="../tool-ui.js?v=20260919g" defer></script>
+  <script src="cookbook.js?v=20260919g" defer></script>
+  <script src="../../motion.js?v=20260919g" defer></script>
 </body>
 </html>

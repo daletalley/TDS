@@ -117,8 +117,11 @@
 .snake-close span { font-size: 24px; font-weight: 400; line-height: 1; }
 .snake-exit-hint { margin-left: auto; color: var(--tds-muted, #667286); font-size: 12px; }
 .snake-direction-pad { display: none; }
+.snake-touch-instructions { display: none; }
 .snake-dialog [hidden] { display: none; }
 @media (max-width: 600px), (pointer: coarse) {
+  .snake-keyboard-instructions { display: none; }
+  .snake-touch-instructions { display: inline; }
   .snake-direction-pad { display: grid; grid-template-columns: repeat(3, 48px); gap: 4px; justify-content: center; margin: 12px 0; }
   .snake-direction-pad [data-snake-direction="up"] { grid-column: 2; }
   .snake-direction-pad [data-snake-direction="left"] { grid-column: 1; }
@@ -182,4 +185,10 @@
   .snake-expanded .snake-stage { grid-column: 1; }
   .snake-expanded .snake-direction-pad { grid-column: 2; grid-row: 2; align-self: center; }
   .snake-expanded .snake-status { grid-column: 1 / -1; grid-row: 3; }
+}
+
+/* Reserve a quiet strip for the ambient game below the mobile hero actions. */
+@media (max-width: 760px) {
+  .nav-ready .home-hero .hero-ambient { position: relative; order: 1; width: 100%; height: 96px; flex: none; }
+  .nav-ready .home-hero .hero-note { order: 2; margin-top: 0; }
 }

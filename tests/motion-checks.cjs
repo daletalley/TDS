@@ -14,7 +14,7 @@ const out = process.env.TDS_OUTPUT_DIR || 'output/motion';
   try {
     for (const [name, route] of [['home', '/'], ['automate', '/automate/'], ['spaces', '/spaces/'], ['cookbook', '/tools/cookbook/'], ['inventory', '/tools/inventory/'], ['exporter', '/tools/exporter/']]) {
       await page.goto(base + route);
-      if (name === 'cookbook') await page.getByRole('button', { name: 'Load Sample', exact: true }).first().click();
+      if (name === 'cookbook') await page.getByRole('button', { name: 'Load sample', exact: true }).first().click();
       if (name === 'inventory' || name === 'exporter') await page.locator('#sampleBtn').click();
       await page.waitForTimeout(500);
       const nav = page.locator('.scroll-nav');

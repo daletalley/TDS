@@ -9,8 +9,8 @@
 .library:not([open]) > summary { border-bottom: 0; }
 .library-heading { min-width: 0; }
 #selectedRecipeLabel { display: none; }
-.library-chevron { margin-left: auto; font-size: 17px; }
-.library[open] .library-chevron { transform: rotate(180deg); }
+.library > summary .library-chevron { margin-left: auto; width: 20px; font-size: 20px; line-height: 1; text-align: center; }
+.library[open] > summary .library-chevron { transform: rotate(180deg); }
 .recipe-list { max-height: 620px; overflow: auto; overscroll-behavior: contain; }
 .recipe-card { width: 100%; display: grid; gap: 10px; padding: 18px 20px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .recipe-card:hover { background: var(--panel-2); }
@@ -23,6 +23,7 @@
 .status-dot.ready { color: var(--success); background: var(--success-soft); }
 .status-dot.warn { color: var(--warning); background: var(--warning-soft); }
 .detail { padding: 28px; min-height: 480px; }
+.detail:has(> .empty) { min-height: 0; }
 .detail-head { display: grid; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
 .title-stack { display: grid; gap: 8px; min-width: 0; }
 .detail h2 { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.15; letter-spacing: -.035em; font-weight: 600; overflow-wrap: anywhere; }
@@ -34,6 +35,7 @@
 .meta-grid strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .detail-tools { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
 .tag-row, .quality, .scale-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.scale-controls .mini-btn:not(.active):hover { color: var(--ink); background: var(--tds-disabled); border-color: var(--line-strong); }
 .tag, .quality span { padding: 6px 10px; border-radius: 8px; background: var(--panel-2); color: var(--muted); font-size: 12px; line-height: 1.4; }
 .quality { margin-bottom: 24px; }
 .quality span { color: var(--warning); background: var(--warning-soft); }
@@ -52,10 +54,10 @@
 .block li { margin-bottom: 12px; font-size: 15px; line-height: 1.65; }
 .notes { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
 .notes p { margin-top: 12px; font-size: 15px; color: var(--muted); line-height: 1.65; white-space: pre-wrap; }
-.empty { display: grid; place-content: center; gap: 20px; min-height: 320px; text-align: center; }
+.empty { display: grid; place-content: center; gap: 20px; min-height: 240px; text-align: center; }
 .empty h3 { max-width: 500px; font-size: 28px; font-weight: 600; line-height: 1.3; color: var(--ink); letter-spacing: -.025em; }
 .empty-actions { justify-content: center; }
-.small-empty { min-height: 240px; }
+.small-empty { min-height: 180px; }
 .small-empty h3 { font-size: 22px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 24px; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .row-editor { display: grid; gap: 8px; }

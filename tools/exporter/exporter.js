@@ -19,6 +19,7 @@
     fileInput: $('#fileInput'),
     clearBtn: $('#clearBtn'),
     sampleBtn: $('#sampleBtn'),
+    undoSource: $('#undoSource'),
     sourceInput: $('#sourceInput'),
     statusText: $('#statusText'),
     rowCount: $('#rowCount'),
@@ -73,23 +74,76 @@ Exporter,live,data handoff,Talley Digital Studio`;
 
   const byteSize = text => new Blob([text]).size;
 
-  const uniqueHeaders = headers => {
-    const seen = new Map();
-    return headers.map((header, index) => {
-      const fallback = `field_${index + 1}`;
-      const base = String(header || '').replace(/^\uFEFF/, '').trim() || fallback;
-      const key = fieldKey(base);
-      const count = seen.get(key) || 0;
-      seen.set(key, count + 1);
-      return count ? `${base}_${count + 1}` : base;
+  // Reserve original names before generating suffixes, so an existing "name_2"
+  // remains its own column even when an earlier "name" appears more than once.
+  function uniqueNames(names) {
+    const reserved = new Set(names);
+    const used = new Set();
+    return names.map(base => {
+      let name = base;
+      let suffix = 2;
+      while (used.has(name)) {
+        do { name = `${base}_${suffix++}`; } while (reserved.has(name));
+      }
+      used.add(name);
+      return name;
     });
-  };
+  }
+
+  const uniqueHeaders = headers => uniqueNames(headers.map((header, index) => (
+    String(header || '').replace(/^\uFEFF/, '').trim() || `field_${index + 1}`
+  )));
 
   function notify(message) {
     els.toast.textContent = message;
     els.toast.classList.add('show');
     window.clearTimeout(notify.timer);
     notify.timer = window.setTimeout(() => els.toast.classList.remove('show'), 1800);
+  }
+
+  let sourceUndo = null;
+
+  function discardSourceUndo() {
+    sourceUndo = null;
+    els.undoSource.hidden = true;
+  }
+
+  function replaceSource(source, format = state.inputFormat) {
+    if (source === els.sourceInput.value && format === state.inputFormat) return;
+    sourceUndo = {
+      source: els.sourceInput.value,
+      inputFormat: state.inputFormat,
+      filename: els.filenameInput.value,
+      fieldQuery: state.fieldQuery,
+      columnPrefs: [...state.columnPrefs].map(([key, preference]) => [key, { ...preference }])
+    };
+    els.sourceInput.value = source;
+    state.inputFormat = format;
+    state.fieldQuery = '';
+    els.fieldSearch.value = '';
+    updateFromInput();
+    els.undoSource.hidden = false;
+    els.statusText.textContent += ' Undo replacement is available.';
+  }
+
+  function undoSourceReplacement() {
+    if (!sourceUndo) return;
+    const previous = sourceUndo;
+    discardSourceUndo();
+    els.sourceInput.value = previous.source;
+    els.filenameInput.value = previous.filename;
+    state.inputFormat = previous.inputFormat;
+    state.fieldQuery = previous.fieldQuery;
+    els.fieldSearch.value = previous.fieldQuery;
+    state.columnPrefs = new Map(previous.columnPrefs);
+    // Do not carry the replacement's column choices into the restored source.
+    state.fields = [];
+    state.columns = [];
+    state.selectedFields.clear();
+    updateFromInput();
+    saveColumnPrefs();
+    els.statusText.textContent += ' Previous source restored.';
+    els.sourceInput.focus({ preventScroll: true });
   }
 
   function detectFormat(text) {
@@ -174,28 +228,45 @@ Exporter,live,data handoff,Talley Digital Studio`;
       : rowKey
         ? parsed[rowKey]
         : [parsed];
-    return rowSource.map(normalizeJsonRow).filter(Boolean);
+    const leavesByRow = rowSource.map(normalizeJsonRow).filter(Boolean);
+    const paths = new Map();
+    leavesByRow.forEach(leaves => leaves.forEach(({ path }) => {
+      const identity = JSON.stringify(path);
+      if (!paths.has(identity)) paths.set(identity, path.join('.'));
+    }));
+    // Resolve names once for the whole source. Path segments distinguish a
+    // literal "a.b" key from the nested path ["a", "b"], independent of row
+    // property order. Sorting identities also keeps column preferences stable.
+    const identities = [...paths.keys()].sort();
+    const names = uniqueNames(identities.map(identity => paths.get(identity)));
+    const namesByPath = new Map(identities.map((identity, index) => [identity, names[index]]));
+    return {
+      rows: leavesByRow.map(leaves => Object.fromEntries(leaves.map(({ path, value }) => [
+        namesByPath.get(JSON.stringify(path)), value
+      ]))),
+      pathsRenamed: names.some((name, index) => name !== paths.get(identities[index]))
+    };
   }
 
   function normalizeJsonRow(row) {
     if (row === null || row === undefined) return null;
-    if (typeof row !== 'object') return { value: row };
-    if (Array.isArray(row)) return { value: row };
+    if (typeof row !== 'object' || Array.isArray(row)) return [{ path: ['value'], value: row }];
     return flattenObject(row);
   }
 
-  function flattenObject(source, prefix = '', output = {}) {
+  function flattenObject(source, prefix = [], output = []) {
     Object.entries(source).forEach(([key, value]) => {
-      const path = prefix ? `${prefix}.${key}` : key;
+      const path = [...prefix, key];
       if (
         value &&
         typeof value === 'object' &&
         !Array.isArray(value) &&
-        !(value instanceof Date)
+        !(value instanceof Date) &&
+        Object.keys(value).length
       ) {
         flattenObject(value, path, output);
       } else {
-        output[path] = value;
+        output.push({ path, value });
       }
     });
     return output;
@@ -262,12 +333,12 @@ Exporter,live,data handoff,Talley Digital Studio`;
     const text = els.sourceInput.value;
     const format = detectFormat(text);
     if (format === 'empty') return { rows: [], message: 'Waiting for data.' };
-    const rows = format === 'json'
-      ? parseJson(text)
-      : format === 'md'
-        ? parseMarkdown(text)
-        : parseDelimited(text, format === 'tsv' ? '\t' : ',');
-    return { format, rows, message: `Parsed ${rows.length} row${rows.length === 1 ? '' : 's'} as ${format.toUpperCase()}.` };
+    const parsed = format === 'json' ? parseJson(text) : {
+      rows: format === 'md' ? parseMarkdown(text) : parseDelimited(text, format === 'tsv' ? '\t' : ',')
+    };
+    const { rows } = parsed;
+    const pathNote = parsed.pathsRenamed ? ' Similar JSON paths were numbered to keep every column.' : '';
+    return { format, rows, message: `Parsed ${rows.length} row${rows.length === 1 ? '' : 's'} as ${format.toUpperCase()}.${pathNote}` };
   }
 
   function collectFields(rows) {
@@ -284,7 +355,9 @@ Exporter,live,data handoff,Talley Digital Studio`;
   }
 
   function fieldKey(field) {
-    return String(field || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    // JSON keys are case- and whitespace-sensitive. Preferences must not merge
+    // distinct source columns such as "Name" and "name".
+    return String(field ?? '');
   }
 
   function rememberColumn(field, updates = {}) {
@@ -342,15 +415,9 @@ Exporter,live,data handoff,Talley Digital Studio`;
   }
 
   function selectedColumns() {
-    const seen = new Map();
-    return state.fields
-      .filter(field => state.selectedFields.has(field))
-      .map(field => {
-        const label = columnLabel(field);
-        const count = seen.get(label) || 0;
-        seen.set(label, count + 1);
-        return { field, label: count ? `${label}_${count + 1}` : label };
-      });
+    const fields = state.fields.filter(field => state.selectedFields.has(field));
+    const labels = uniqueNames(fields.map(columnLabel));
+    return fields.map((field, index) => ({ field, label: labels[index] }));
   }
 
   function syncFields(nextFields) {
@@ -441,13 +508,36 @@ Exporter,live,data handoff,Talley Digital Studio`;
     });
   }
 
+  function syncResolvedNameHints() {
+    const resolved = new Map(selectedColumns().map(column => [column.field, column.label]));
+    els.fieldList.querySelectorAll('.field-item').forEach(row => {
+      const field = row.dataset.field;
+      const input = row.querySelector('[data-rename]');
+      const hint = row.querySelector('.field-name-hint');
+      const outputName = resolved.get(field);
+      const hasCollision = outputName !== undefined && outputName !== columnLabel(field);
+      hint.hidden = !hasCollision;
+      hint.textContent = hasCollision ? `Exports as “${outputName}” to keep names unique.` : '';
+      if (hasCollision) input.setAttribute('aria-describedby', hint.id);
+      else input.removeAttribute('aria-describedby');
+    });
+  }
+
   function renderFields() {
+    const focused = document.activeElement;
+    const focusedRow = focused?.closest('.field-item');
+    const focusedField = focusedRow && els.fieldList.contains(focusedRow) ? focusedRow.dataset.field : null;
+    const focusedControl = focused?.matches('input[type="checkbox"]') ? 'input[type="checkbox"]'
+      : focused?.matches('[data-rename]') ? '[data-rename]' : '.drag-handle';
+    const selection = focused?.matches('[data-rename]')
+      ? [focused.selectionStart, focused.selectionEnd, focused.selectionDirection] : null;
     if (!state.fields.length) {
       els.fieldList.innerHTML = '<div class="empty">Paste data to choose fields.</div>';
       els.fieldSearch.disabled = true;
       els.selectAllFields.disabled = true;
       els.selectNoneFields.disabled = true;
       els.resetFields.disabled = true;
+      if (focusedField !== null) els.sourceInput.focus({ preventScroll: true });
       return;
     }
 
@@ -459,6 +549,7 @@ Exporter,live,data handoff,Talley Digital Studio`;
     const fields = visibleFields();
     if (!fields.length) {
       els.fieldList.innerHTML = '<div class="empty">No matching columns.</div>';
+      if (focusedField !== null) els.fieldSearch.focus({ preventScroll: true });
       return;
     }
 
@@ -469,9 +560,21 @@ Exporter,live,data handoff,Talley Digital Studio`;
         <label>
           <span>${escapeHtml(field)}</span>
           <input type="text" value="${escapeHtml(columnLabel(field))}" data-rename="${escapeHtml(field)}" aria-label="Export name for ${escapeHtml(field)}">
+          <span class="field-name-hint" id="export-name-hint-${state.fields.indexOf(field)}" hidden></span>
         </label>
       </div>
     `).join('');
+    syncResolvedNameHints();
+    if (focusedField !== null) {
+      const row = [...els.fieldList.querySelectorAll('.field-item')].find(item => item.dataset.field === focusedField);
+      const control = row?.querySelector(focusedControl);
+      if (control) {
+        control.focus({ preventScroll: true });
+        if (selection) control.setSelectionRange(...selection);
+      } else {
+        els.fieldSearch.focus({ preventScroll: true });
+      }
+    }
   }
 
   function renderPreview() {
@@ -509,7 +612,9 @@ Exporter,live,data handoff,Talley Digital Studio`;
 
   function render() {
     els.rowCount.textContent = String(state.rows.length);
+    els.rowCount.nextSibling.textContent = state.rows.length === 1 ? ' row' : ' rows';
     els.fieldCount.textContent = String(state.fields.length);
+    els.fieldCount.nextSibling.textContent = state.fields.length === 1 ? ' field' : ' fields';
     renderFields();
     renderPreview();
     renderOutput();
@@ -521,7 +626,6 @@ Exporter,live,data handoff,Talley Digital Studio`;
       state.rows = parsed.rows;
       syncFields(collectFields(state.rows));
       els.statusText.textContent = parsed.message;
-      setActiveButton('[data-format]', 'format', state.inputFormat);
     } catch (error) {
       state.rows = [];
       state.fields = [];
@@ -529,6 +633,7 @@ Exporter,live,data handoff,Talley Digital Studio`;
       state.selectedFields.clear();
       els.statusText.textContent = error.message || 'Could not parse input.';
     }
+    setActiveButton('[data-format]', 'format', state.inputFormat);
     render();
   }
 
@@ -634,24 +739,28 @@ Exporter,live,data handoff,Talley Digital Studio`;
     }
   }
 
-  els.sourceInput.addEventListener('input', updateFromInput);
-  els.sampleBtn.addEventListener('click', () => {
-    els.sourceInput.value = sample;
-    state.inputFormat = 'auto';
-    setActiveButton('[data-format]', 'format', state.inputFormat);
+  els.sourceInput.addEventListener('input', () => {
+    discardSourceUndo();
     updateFromInput();
+  });
+  els.sampleBtn.addEventListener('click', () => {
+    replaceSource(sample, 'auto');
   });
   els.clearBtn.addEventListener('click', () => {
-    els.sourceInput.value = '';
-    updateFromInput();
+    replaceSource('');
   });
+  els.undoSource.addEventListener('click', undoSourceReplacement);
   els.fileInput.addEventListener('change', event => {
     const file = event.target.files?.[0];
     if (!file) return;
+    discardSourceUndo();
     const reader = new FileReader();
     reader.addEventListener('load', () => {
       els.sourceInput.value = String(reader.result || '');
       els.filenameInput.value = file.name.replace(/\.[^.]+$/, '') || 'tds-export';
+      state.inputFormat = 'auto';
+      state.fieldQuery = '';
+      els.fieldSearch.value = '';
       updateFromInput();
     });
     reader.readAsText(file);
@@ -687,6 +796,7 @@ Exporter,live,data handoff,Talley Digital Studio`;
     rememberColumn(input.dataset.rename, { label: input.value });
     saveColumnPrefs();
     if (!state.columns.some(item => item.field === column.field)) state.columns.push(column);
+    syncResolvedNameHints();
     renderPreview();
     renderOutput();
   });

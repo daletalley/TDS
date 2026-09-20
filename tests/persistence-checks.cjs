@@ -73,7 +73,7 @@ async function checkOverlappingForm(page, key, formSelector, action) {
 
 async function cookbookChecks(page, mode) {
   const recipeKey = 'tds:cookbook:recipes:v1';
-  const sample = () => page.getByRole('button', { name: 'Load Sample', exact: true }).first().click();
+  const sample = () => page.getByRole('button', { name: 'Load sample', exact: true }).first().click();
   await rejectedWrite(page, recipeKey, mode, sample);
   assert.equal(await page.locator('#recipeCount').innerText(), '0');
   await successfulWrite(page, sample);
@@ -84,7 +84,7 @@ async function cookbookChecks(page, mode) {
   await page.locator('#titleInput').fill('Persistence soup');
   await page.getByLabel('Ingredient 1', { exact: true }).fill('2 cups water');
   await page.getByLabel('Step 1', { exact: true }).fill('Bring the water to a simmer.');
-  const save = () => page.getByRole('button', { name: 'Save Recipe', exact: true }).click();
+  const save = () => page.getByRole('button', { name: 'Save recipe', exact: true }).click();
   await rejectedWrite(page, recipeKey, mode, save, '#recipeForm');
   assert.equal(await page.locator('#editorModal').isVisible(), true);
   assert.equal(await page.locator('#titleInput').inputValue(), 'Persistence soup');
@@ -222,7 +222,7 @@ async function reorderChecks(page) {
   const overflow = await page.locator('.form-grid').evaluate(node => node.scrollWidth - node.clientWidth);
   assert.ok(overflow <= 1, `Reorder editor overflows by ${overflow}px at 320px`);
   await page.screenshot({ path: `${output}/cookbook-reorder-320.png` });
-  await page.getByRole('button', { name: 'Save Recipe', exact: true }).click();
+  await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
   await page.locator('#editorModal').waitFor({ state: 'hidden' });
   await page.reload();
   await reveal(page.locator('.recipe-card').filter({ hasText: 'Keyboard order' }));

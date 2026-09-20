@@ -14,7 +14,7 @@ const out = process.env.TDS_OUTPUT_DIR || 'output/design/qa';
       for (const route of ['inventory', 'cookbook']) {
         await page.goto(`${base}/tools/${route}/`);
         if (route === 'inventory') await page.locator('#sampleBtn').click();
-        else await page.getByRole('button', { name: 'Load Sample', exact: true }).first().click();
+        else await page.getByRole('button', { name: 'Load sample', exact: true }).first().click();
         await page.locator('[data-filter-disclosure] > summary').click();
         await page.locator('#categoryFilter').selectOption({ index: 1 });
         const options = await page.locator('#categoryFilter').inputValue();
@@ -32,7 +32,7 @@ const out = process.env.TDS_OUTPUT_DIR || 'output/design/qa';
     const context = await browser.newContext({ viewport: { width: 390, height: 850 } });
     const page = await context.newPage();
     await page.goto(`${base}/tools/cookbook/`);
-    await page.getByRole('button', { name: 'Load Sample', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Load sample', exact: true }).first().click();
     await page.locator('#recipeLibrary > summary').click();
     await page.locator('#recipeList button').filter({ hasText: 'Saturday Pancakes' }).click();
     assert.equal(await page.locator('#recipeLibrary').evaluate(el => el.open), false);

@@ -23,7 +23,11 @@
     form.addEventListener('input', event => {
       if (event.target.matches('input,select,textarea')) clearError(event.target);
       // A prepared draft is a snapshot; editing the form requires preparing it again.
-      if (draft) draft.hidden = true;
+      if (draft) {
+        draft.hidden = true;
+        submit.innerHTML = initialLabel;
+        submit.classList.replace('button-secondary', 'button-primary');
+      }
       if (!pending) status.textContent = '';
     });
     form.addEventListener('submit', async event => {
@@ -97,7 +101,9 @@
       if (!draft) {
         draft = document.createElement('div');
         draft.className = 'contact-draft';
-        draft.innerHTML = `<p>Your draft is ready to review. It has not been sent.</p><label for="email-draft-${index}">Email draft</label><textarea id="email-draft-${index}" readonly></textarea><div class="hero-actions"><a class="button button-primary" data-open-email>Open email app <span aria-hidden="true">↗</span></a><button class="button button-secondary" type="button" data-copy-email>Copy draft</button></div>`;
+        draft.setAttribute('role', 'region');
+        draft.setAttribute('aria-labelledby', `email-draft-heading-${index}`);
+        draft.innerHTML = `<h3 id="email-draft-heading-${index}" tabindex="-1">Review your email draft</h3><p>Open it in your email app when you’re ready to send.</p><label for="email-draft-${index}">Email draft</label><textarea id="email-draft-${index}" rows="10" readonly></textarea><div class="hero-actions"><a class="button button-primary" data-open-email>Open email app <span aria-hidden="true">↗</span></a><button class="button button-secondary" type="button" data-copy-email>Copy draft</button></div>`;
         form.append(draft);
         draft.querySelector('[data-copy-email]').addEventListener('click', async () => {
           try {
@@ -113,7 +119,11 @@
       draft.hidden = false;
       draft.querySelector('textarea').value = `To: ${recipient}\nSubject: ${subject}\n\n${body}`;
       draft.querySelector('[data-open-email]').href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      status.textContent = 'Draft prepared below. No message has been sent.';
+      submit.textContent = 'Update email draft';
+      submit.classList.replace('button-primary', 'button-secondary');
+      status.textContent = 'Draft prepared. No message has been sent.';
+      draft.querySelector('h3').focus({ preventScroll: true });
+      draft.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
   });
   window.addEventListener('pagehide', () => controllers.forEach(controller => controller.abort()));

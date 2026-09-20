@@ -45,7 +45,7 @@
   --tds-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   --tds-primary-gradient: linear-gradient(135deg,#2a7af5,#1062e4);
   /* A subtle tint brings the lightest gradient stop above 4.5:1 for white text. */
-  --tds-primary-background: linear-gradient(rgba(0,25,68,.1),rgba(0,25,68,.1)), var(--tds-primary-gradient);
+  --tds-primary-background: linear-gradient(rgba(0,25,68,.1),rgba(0,25,68,.1)), var(--tds-primary-gradient), var(--tds-accent-strong);
   --tds-grid-bg: radial-gradient(ellipse 90% 850px at 0 0,rgba(200,220,245,.72),transparent 75%), radial-gradient(ellipse 75% 1100px at 100% 70%,rgba(232,220,244,.64),transparent 80%), var(--tds-paper);
   --tds-space-1: 4px;
   --tds-space-2: 8px;
@@ -103,7 +103,7 @@ h1,h2 { letter-spacing: -.025em; }
 .icon { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .surface { background: var(--tds-paper-strong); border: 1px solid rgba(255,255,255,.9); border-radius: var(--tds-radius-card); box-shadow: var(--tds-shadow); }
 .badge { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 10px; border-radius: 7px; font-size: 12px; font-weight: 500; color: var(--tds-accent-strong); background: var(--tds-accent-soft); }
-@media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; } }
 @media (prefers-reduced-transparency: reduce) { :root { --tds-paper-soft: #f8faff; --tds-paper-strong: #fff; } * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; } }
 @media (forced-colors: active) { .button,.surface { border: 1px solid ButtonText; } .button-primary { color: ButtonText; } }
 /* Native disclosure keeps keyboard and no-JavaScript behavior intact. */

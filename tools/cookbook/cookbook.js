@@ -7,6 +7,10 @@
     selectedId: '',
     editingId: '',
     deletingId: '',
+    confirmAction: '',
+    pendingImport: null,
+    cookOpen: false,
+    cookStep: 0,
     query: '',
     category: '',
     tag: '',
@@ -115,6 +119,7 @@
     editorTitle: $('#editorTitle'),
     formStatus: $('#formStatus'),
     confirmModal: $('#confirmModal'),
+    confirmStatus: $('#confirmStatus'),
     toast: $('#toast')
   };
 
@@ -248,16 +253,30 @@
     const issues = [];
     const normalizedIngredients = recipe.ingredients.map(item => item.toLowerCase());
     const duplicates = normalizedIngredients.filter((item, index) => normalizedIngredients.indexOf(item) !== index);
-    if (!recipe.category) issues.push('Missing category');
-    if (!recipe.servings) issues.push('Missing servings');
-    if (!recipe.prepTime && !recipe.cookTime) issues.push('No timing');
-    if (!recipe.tags.length) issues.push('No tags');
-    if (recipe.steps.some(step => step.length < 12)) issues.push('Short steps');
+    if (!hasContent(recipe.ingredients)) issues.push('Add ingredients before cooking');
+    if (!hasContent(recipe.steps)) issues.push('Add a cooking step');
     if (duplicates.length) issues.push('Duplicate ingredients');
     return issues;
   }
 
-  const readiness = recipe => qualityChecks(recipe).length;
+  const hasContent = rows => rows.some(row => /[\p{L}\p{N}]/u.test(row));
+  const readiness = recipe => Number(!hasContent(recipe.ingredients)) + Number(!hasContent(recipe.steps));
+
+  function rememberFocus(container) {
+    const active = document.activeElement;
+    if (!container.contains(active)) return () => {};
+    const elementId = active.id;
+    const identity = { ...active.dataset };
+    return () => {
+      const controls = [...container.querySelectorAll('button, input, select, textarea, a')].filter(control => !control.disabled);
+      const replacement = controls.find(control => control.id === elementId &&
+        Object.entries(identity).every(([key, value]) => control.dataset[key] === value)
+      ) || controls.find(control => identity.action && control.dataset.action === identity.action)
+        || controls.find(control => control.classList.contains('recipe-card') && control.dataset.id === state.selectedId)
+        || els.newRecipe;
+      replacement?.focus({ preventScroll: true });
+    };
+  }
 
   function filteredRecipes() {
     const query = state.query.trim().toLowerCase();
@@ -292,6 +311,8 @@
   function selectRecipe(id) {
     state.selectedId = id;
     state.scale = 1;
+    state.cookOpen = false;
+    state.cookStep = 0;
     render();
     if (mobileLibrary.matches) {
       els.recipeLibrary.open = false;
@@ -302,7 +323,7 @@
   function openEditor(recipe) {
     if (writePending) return;
     state.editingId = recipe?.id || '';
-    els.editorTitle.textContent = recipe ? 'Edit Recipe' : 'New Recipe';
+    els.editorTitle.textContent = recipe ? 'Edit recipe' : 'New recipe';
     els.formStatus.textContent = '';
     fields.title.value = recipe?.title || '';
     fields.category.value = recipe?.category || '';
@@ -328,9 +349,15 @@
     state.editingId = '';
   }
 
-  function openConfirm(id) {
+  function openConfirm({ action = 'delete', id = '', title = 'Delete this recipe?', message = "This removes it from this browser's local library.", confirmLabel = 'Delete' }) {
     if (writePending) return;
     state.deletingId = id;
+    state.confirmAction = action;
+    $('#confirmTitle').textContent = title;
+    els.confirmModal.querySelector('.confirm-message').textContent = message;
+    els.confirmModal.querySelector('[data-confirm="delete"]').textContent = confirmLabel;
+    els.confirmStatus.textContent = '';
+    els.confirmStatus.dataset.kind = '';
     els.confirmModal.classList.add('open');
     els.confirmModal.setAttribute('aria-hidden', 'false');
     window.TDSModal.open(els.confirmModal, { focus: els.confirmModal.querySelector('[data-confirm="cancel"]'), onClose: closeConfirm });
@@ -339,6 +366,8 @@
   function closeConfirm() {
     if (writePending) return;
     state.deletingId = '';
+    state.confirmAction = '';
+    state.pendingImport = null;
     window.TDSModal.close(els.confirmModal);
     els.confirmModal.classList.remove('open');
     els.confirmModal.setAttribute('aria-hidden', 'true');
@@ -388,6 +417,8 @@
       }
       state.selectedId = recipe.id;
       state.scale = 1;
+      state.cookOpen = false;
+      state.cookStep = 0;
       closeEditor();
       render();
       notify('Recipe saved.');
@@ -401,8 +432,12 @@
   }
 
   async function deleteRecipe(id) {
-    if (!await saveRecipes(state.recipes.filter(recipe => recipe.id !== id))) return;
-    if (state.selectedId === id) state.selectedId = state.recipes[0]?.id || '';
+    if (!await saveConfirmedRecipes(state.recipes.filter(recipe => recipe.id !== id))) return;
+    if (state.selectedId === id) {
+      state.selectedId = state.recipes[0]?.id || '';
+      state.cookOpen = false;
+      state.cookStep = 0;
+    }
     closeConfirm();
     render();
     notify('Recipe deleted.');
@@ -413,13 +448,15 @@
     const copy = normalizeRecipe({
       ...recipe,
       id: uid(),
-      title: `${recipe.title} Copy`,
+      title: `${recipe.title} copy`,
       createdAt: now(),
       updatedAt: now()
     });
     if (!await saveRecipes([copy, ...state.recipes])) return;
     state.selectedId = copy.id;
     state.scale = 1;
+    state.cookOpen = false;
+    state.cookStep = 0;
     render();
     notify('Recipe duplicated.');
   }
@@ -454,22 +491,73 @@
       }
     });
 
-    return { recipes: recipes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), added, updated };
+    const content = ({ id, createdAt, updatedAt, ...recipe }) => JSON.stringify(recipe);
+    const overwritten = state.recipes.filter(original => {
+      const replacement = recipes.find(recipe => recipe.id === original.id);
+      return replacement && content(replacement) !== content(original);
+    }).length;
+    return { recipes: recipes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), added, updated, overwritten };
+  }
+
+  async function saveConfirmedRecipes(recipes) {
+    if (writePending) return false;
+    const confirming = els.confirmModal.classList.contains('open');
+    const controls = confirming ? [...els.confirmModal.querySelectorAll('button')] : [];
+    const disabled = controls.map(control => control.disabled);
+    const previousFocus = document.activeElement;
+    if (confirming) {
+      els.confirmStatus.dataset.kind = 'info';
+      els.confirmStatus.textContent = state.confirmAction === 'import' ? 'Importing…' : 'Saving…';
+      els.confirmModal.setAttribute('aria-busy', 'true');
+      controls.forEach(control => { control.disabled = true; });
+    }
+    try {
+      const saved = await saveRecipes(recipes);
+      if (confirming && !saved) {
+        els.confirmStatus.dataset.kind = 'error';
+        els.confirmStatus.textContent = 'Unable to save on this device. Your library is unchanged. Try again.';
+      }
+      return saved;
+    } finally {
+      if (confirming) {
+        controls.forEach((control, index) => { control.disabled = disabled[index]; });
+        els.confirmModal.removeAttribute('aria-busy');
+        if (els.confirmModal.contains(previousFocus)) previousFocus.focus();
+      }
+    }
+  }
+
+  async function commitImport(result) {
+    if (!await saveConfirmedRecipes(result.recipes)) return;
+    state.selectedId = result.selectedId;
+    state.scale = 1;
+    state.cookOpen = false;
+    state.cookStep = 0;
+    closeConfirm();
+    render();
+    notify(`Import complete: ${result.added} added, ${result.updated} updated.`);
   }
 
   function importRecipes(file) {
     const reader = new FileReader();
     reader.addEventListener('load', async () => {
       try {
+        if (writePending) { notify('A save is in progress. Import again when it finishes.'); return; }
         const parsed = JSON.parse(String(reader.result || '[]'));
         const rawRecipes = Array.isArray(parsed) ? parsed : parsed.recipes;
         const recipes = Array.isArray(rawRecipes) ? rawRecipes.map(normalizeRecipe).filter(isUsableRecipe) : [];
         if (!recipes.length) throw new Error('No valid recipes found.');
         const result = mergeImportedRecipes(recipes);
-        if (!await saveRecipes(result.recipes)) return;
-        state.selectedId = state.recipes.find(recipe => normalizeKey(recipe.title) === normalizeKey(recipes[0]?.title))?.id || state.recipes[0]?.id || '';
-        render();
-        notify(`Import complete: ${result.added} added, ${result.updated} updated.`);
+        result.selectedId = result.recipes.find(recipe => normalizeKey(recipe.title) === normalizeKey(recipes[0]?.title))?.id || result.recipes[0]?.id || '';
+        if (result.overwritten) {
+          state.pendingImport = result;
+          openConfirm({
+            action: 'import',
+            title: 'Replace matching recipes?',
+            message: `${result.overwritten} existing recipe${result.overwritten === 1 ? '' : 's'} will be replaced with imported details. ${result.added} new recipe${result.added === 1 ? '' : 's'} will be added. Other recipes stay unchanged.`,
+            confirmLabel: 'Import and replace'
+          });
+        } else await commitImport(result);
       } catch (error) {
         notify(error.message || 'Import failed.');
       }
@@ -536,9 +624,13 @@
   }
 
   function deleteRow(type, id) {
+    const index = draftRows[type].findIndex(row => row.id === id);
     draftRows[type] = draftRows[type].filter(row => row.id !== id);
     if (!draftRows[type].length) draftRows[type].push({ id: rowId(), value: '' });
     renderRowEditor(type);
+    const target = type === 'ingredients' ? fields.ingredientRows : fields.stepRows;
+    const inputs = target.querySelectorAll('[data-row-input]');
+    inputs[Math.max(0, Math.min(index, inputs.length - 1))]?.focus();
   }
 
   function duplicateRow(type, id) {
@@ -572,7 +664,7 @@
       .join('');
     els.categoryFilter.value = categories.includes(current) ? current : '';
     state.category = els.categoryFilter.value;
-    els.categoryCount.textContent = String(categories.length);
+    setCount(els.categoryCount, categories.length, 'category', 'categories');
   }
 
   function renderTagFilter() {
@@ -583,22 +675,28 @@
       .join('');
     els.tagFilter.value = tags.includes(current) ? current : '';
     state.tag = els.tagFilter.value;
-    els.tagCount.textContent = String(tags.length);
+    setCount(els.tagCount, tags.length, 'tag');
+  }
+
+  function setCount(element, count, singular, plural = `${singular}s`) {
+    element.textContent = String(count);
+    element.nextSibling.textContent = ` ${count === 1 ? singular : plural}`;
   }
 
   function renderStats() {
-    els.recipeCount.textContent = String(state.recipes.length);
+    setCount(els.recipeCount, state.recipes.length, 'recipe');
     els.readyCount.textContent = String(state.recipes.filter(recipe => readiness(recipe) === 0).length);
   }
 
   function renderList(recipes) {
+    const restoreFocus = rememberFocus(els.recipeList);
     els.visibleCount.textContent = `${recipes.length} shown`;
     if (!recipes.length) {
       const emptyTitle = state.recipes.length ? 'No recipes match.' : 'No recipes yet.';
-      const emptyLabel = state.recipes.length ? 'Filtered out' : 'Your library';
+      const emptyLabel = state.recipes.length ? 'Search results' : 'Your library';
       const action = state.recipes.length
-        ? '<button class="btn compact" type="button" data-action="clear-filters">Clear Filters</button>'
-        : '<button class="btn compact" type="button" data-action="load-sample">Load Sample</button>';
+        ? '<button class="btn compact" type="button" data-action="clear-filters">Clear filters</button>'
+        : '<button class="btn compact" type="button" data-action="load-sample">Load sample</button>';
       els.recipeList.innerHTML = `
         <div class="empty small-empty">
           <p class="eyebrow">${emptyLabel}</p>
@@ -612,19 +710,20 @@
     els.recipeList.innerHTML = recipes.map(recipe => {
       const issueCount = readiness(recipe);
       return `
-        <button class="recipe-card ${recipe.id === state.selectedId ? 'active' : ''}" type="button" data-id="${recipe.id}">
+        <button class="recipe-card ${recipe.id === state.selectedId ? 'active' : ''}" type="button" aria-pressed="${recipe.id === state.selectedId}" data-id="${escapeHtml(recipe.id)}">
           <span class="recipe-card-top">
             <strong>${escapeHtml(recipe.title)}</strong>
-            <span class="status-dot ${issueCount ? 'warn' : 'ready'}">${issueCount ? `${issueCount}` : 'OK'}</span>
+            <span class="status-dot ${issueCount ? 'warn' : 'ready'}">${issueCount ? 'Incomplete' : 'Ready'}</span>
           </span>
           <span class="recipe-card-meta">${escapeHtml(recipeMeta(recipe) || 'Manual recipe')}</span>
           <span class="recipe-card-foot">
-            <span>${recipe.ingredients.length} ingredients</span>
-            <span>${recipe.steps.length} steps</span>
+            <span>${recipe.ingredients.length} ingredient${recipe.ingredients.length === 1 ? '' : 's'}</span>
+            <span>${recipe.steps.length} step${recipe.steps.length === 1 ? '' : 's'}</span>
           </span>
         </button>
       `;
     }).join('');
+    restoreFocus();
   }
 
   function formatQuantity(value) {
@@ -687,22 +786,24 @@
 
   function renderQuality(recipe) {
     const issues = qualityChecks(recipe);
-    if (!issues.length) return '<div class="quality clean"><span>Checks clean</span></div>';
+    if (!issues.length) return '<div class="quality clean"><span>Ready to cook</span></div>';
     return `<div class="quality">${issues.map(issue => `<span>${escapeHtml(issue)}</span>`).join('')}</div>`;
   }
 
   function renderDetail(recipe) {
+    const restoreFocus = rememberFocus(els.recipeDetail);
     if (!recipe) {
       const action = state.recipes.length
-        ? '<button class="btn primary" type="button" data-action="clear-filters">Clear Filters</button>'
-        : '<button class="btn primary" type="button" data-action="new">New Recipe</button><button class="btn" type="button" data-action="load-sample">Load Sample</button>';
+        ? '<button class="btn primary" type="button" data-action="clear-filters">Clear filters</button>'
+        : '<button class="btn primary" type="button" data-action="new">New recipe</button><button class="btn" type="button" data-action="load-sample">Load sample</button>';
       els.recipeDetail.innerHTML = `
         <div class="empty">
-          <p class="eyebrow">No recipe selected</p>
+          <p class="eyebrow">${state.recipes.length ? 'No recipe selected' : 'No recipes yet'}</p>
           <h3>${state.recipes.length ? 'Clear the filters or pick another recipe.' : 'Keep the recipes you’ll come back to.'}</h3>
           <div class="empty-actions">${action}</div>
         </div>
       `;
+      restoreFocus();
       return;
     }
 
@@ -714,12 +815,12 @@
           <h2>${escapeHtml(recipe.title)}</h2>
         </div>
         <div class="detail-actions">
-          <button class="btn primary" type="button" data-action="cook" data-id="${recipe.id}">Cook</button>
-          <button class="btn" type="button" data-action="copy-list" data-id="${recipe.id}">Copy List</button>
-          <button class="btn" type="button" data-action="edit" data-id="${recipe.id}">Edit</button>
-          <button class="btn ghost" type="button" data-action="print" data-id="${recipe.id}">Print</button>
-          <button class="btn ghost" type="button" data-action="duplicate" data-id="${recipe.id}">Duplicate</button>
-          <button class="btn danger subtle" type="button" data-action="delete" data-id="${recipe.id}">Delete</button>
+          <button class="btn primary" type="button" data-action="cook" data-id="${escapeHtml(recipe.id)}" aria-expanded="${state.cookOpen}" aria-controls="cookPanel" ${readiness(recipe) ? 'disabled' : ''}>${state.cookOpen ? 'Exit cook mode' : 'Cook'}</button>
+          <button class="btn" type="button" data-action="copy-list" data-id="${escapeHtml(recipe.id)}">Copy list</button>
+          <button class="btn" type="button" data-action="edit" data-id="${escapeHtml(recipe.id)}">Edit</button>
+          <button class="btn ghost" type="button" data-action="print" data-id="${escapeHtml(recipe.id)}">Print</button>
+          <button class="btn ghost" type="button" data-action="duplicate" data-id="${escapeHtml(recipe.id)}">Duplicate</button>
+          <button class="btn danger subtle" type="button" data-action="delete" data-id="${escapeHtml(recipe.id)}">Delete</button>
         </div>
       </div>
 
@@ -736,12 +837,14 @@
       </div>
       ${renderQuality(recipe)}
 
-      <section class="cook-panel" id="cookPanel" data-step="0">
-        <strong>Cook Mode</strong>
-        <p id="cookStep">${escapeHtml(recipe.steps[0] || 'No steps yet.')}</p>
+      <section class="cook-panel ${state.cookOpen ? 'open' : ''}" id="cookPanel" data-step="${state.cookStep}" aria-label="Cook mode">
+        <strong>Cook mode</strong>
+        <div aria-live="polite" aria-atomic="true">
+          <p id="cookStep"></p>
+          <span class="meta" id="cookCount"></span>
+        </div>
         <div class="cook-actions">
           <button class="btn" type="button" data-action="cook-prev">Previous</button>
-          <span class="meta" id="cookCount">1 / ${recipe.steps.length || 1}</span>
           <button class="btn primary" type="button" data-action="cook-next">Next</button>
         </div>
       </section>
@@ -762,6 +865,8 @@
 
       ${recipe.notes ? `<section class="notes"><h3>Notes</h3><p>${escapeHtml(recipe.notes)}</p></section>` : ''}
     `;
+    updateCookPanel(0);
+    restoreFocus();
   }
 
   function updateCookPanel(delta) {
@@ -769,10 +874,17 @@
     const panel = $('#cookPanel');
     if (!recipe || !panel) return;
     const max = Math.max(0, recipe.steps.length - 1);
-    const next = Math.min(max, Math.max(0, Number(panel.dataset.step || 0) + delta));
+    const next = Math.min(max, Math.max(0, state.cookStep + delta));
+    state.cookStep = next;
     panel.dataset.step = String(next);
     $('#cookStep').textContent = recipe.steps[next] || 'No steps yet.';
-    $('#cookCount').textContent = `${next + 1} / ${recipe.steps.length || 1}`;
+    $('#cookCount').textContent = `Step ${next + 1} of ${recipe.steps.length || 1}${next === max ? ' · Final step' : ''}`;
+    const previous = panel.querySelector('[data-action="cook-prev"]');
+    const following = panel.querySelector('[data-action="cook-next"]');
+    const active = document.activeElement;
+    previous.disabled = next === 0;
+    following.textContent = next === max ? 'Finish cooking' : 'Next';
+    if (active === previous && previous.disabled) following.focus();
   }
 
   function shoppingListText(recipe) {
@@ -829,6 +941,8 @@
     if (recipes.length && (!state.selectedId || !selectedVisible)) {
       state.selectedId = recipes[0].id;
       state.scale = 1;
+      state.cookOpen = false;
+      state.cookStep = 0;
     } else if (!recipes.length && hasActiveFilters) {
       state.selectedId = '';
     } else if (!state.selectedId && state.recipes.length) {
@@ -934,14 +1048,28 @@
     if (action === 'duplicate') duplicateRecipe(state.recipes.find(recipe => recipe.id === id));
     if (action === 'copy-list') copyShoppingList(state.recipes.find(recipe => recipe.id === id));
     if (action === 'print') window.print();
-    if (action === 'cook') $('#cookPanel')?.classList.toggle('open');
+    if (action === 'cook') {
+      state.cookOpen = !state.cookOpen;
+      $('#cookPanel')?.classList.toggle('open', state.cookOpen);
+      target.setAttribute('aria-expanded', String(state.cookOpen));
+      target.textContent = state.cookOpen ? 'Exit cook mode' : 'Cook';
+    }
     if (action === 'cook-prev') updateCookPanel(-1);
-    if (action === 'cook-next') updateCookPanel(1);
+    if (action === 'cook-next') {
+      const recipe = selectedRecipe();
+      if (recipe && state.cookStep >= recipe.steps.length - 1) {
+        state.cookOpen = false;
+        state.cookStep = 0;
+        renderDetail(recipe);
+        els.recipeDetail.querySelector('[data-action="cook"]')?.focus();
+        notify('All steps complete. Enjoy your meal!');
+      } else updateCookPanel(1);
+    }
     if (action === 'scale') {
       state.scale = Number(target.dataset.scale) || 1;
       renderDetail(selectedRecipe());
     }
-    if (action === 'delete') openConfirm(id);
+    if (action === 'delete') openConfirm({ id });
     if (action === 'close') closeEditor();
     if (target.dataset.rowAction === 'delete') {
       const row = target.closest('.edit-row');
@@ -959,7 +1087,10 @@
       if (destination) moveRow(row.dataset.type, row.dataset.id, destination.id, target.dataset.rowAction);
     }
     if (target.dataset.confirm === 'cancel') closeConfirm();
-    if (target.dataset.confirm === 'delete') deleteRecipe(state.deletingId);
+    if (target.dataset.confirm === 'delete') {
+      if (state.confirmAction === 'import' && state.pendingImport) commitImport(state.pendingImport);
+      else deleteRecipe(state.deletingId);
+    }
   });
 
   document.addEventListener('click', event => {

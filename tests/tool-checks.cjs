@@ -22,7 +22,7 @@ require('node:fs').mkdirSync(out, { recursive: true });
   if(opener) assert.equal(await page.evaluate(()=>document.activeElement.id),opener);
  }
  await go('tools/cookbook');
- await page.getByRole('button',{name:'Load Sample',exact:true}).first().click();
+ await page.getByRole('button',{name:'Load sample',exact:true}).first().click();
  await page.waitForTimeout(150);
  assert.ok(Number(await page.locator('#recipeCount').innerText())>0);
  await page.locator('#newRecipe').click();
@@ -31,7 +31,7 @@ require('node:fs').mkdirSync(out, { recursive: true });
  await page.getByLabel('Title',{exact:true}).fill('QA soup');
  await page.getByLabel('Ingredient 1',{exact:true}).fill('2 cups water');
  await page.getByLabel('Step 1',{exact:true}).fill('Bring water to a simmer.');
- await page.getByRole('button',{name:'Save Recipe',exact:true}).click();
+ await page.getByRole('button',{name:'Save recipe',exact:true}).click();
  await page.waitForTimeout(150);
  assert.equal(await page.locator('#recipeDetail h2').innerText(),'QA soup');
  await page.reload(); await page.waitForTimeout(150);

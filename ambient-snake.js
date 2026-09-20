@@ -71,7 +71,7 @@
       <div class="snake-stage" tabindex="0" role="group" aria-label="Snake play area" aria-describedby="snake-instructions">
         <div class="snake-stage-message" hidden></div>
       </div>
-      <p class="snake-instructions" id="snake-instructions">Arrows or WASD to move. Space to pause. Collect dots, avoid your tail. Edges wrap around. Hourglass: slower movement. Shield: protects one collision.</p>
+      <p class="snake-instructions" id="snake-instructions"><span class="snake-keyboard-instructions">Arrows or WASD to move. Space to pause.</span><span class="snake-touch-instructions">Swipe or use the arrow buttons to move. Use Pause below.</span> Collect dots, avoid your tail. Edges wrap around. Hourglass: slower movement. Shield: protects one collision.</p>
       <div class="snake-direction-pad" aria-label="Direction controls">
         <button class="snake-button" type="button" data-snake-direction="up" aria-label="Move up">↑</button>
         <button class="snake-button" type="button" data-snake-direction="left" aria-label="Move left">←</button>

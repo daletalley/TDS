@@ -431,14 +431,14 @@
   }
 
   function formatLastOpened(value) {
-    if (!value) return "never opened";
+    if (!value) return "Never opened";
     const diff = now() - value;
     const minute = 60 * 1000;
     const day = 24 * 60 * 60 * 1000;
-    if (diff < minute) return "opened just now";
-    if (diff < day) return "opened today";
-    if (diff < day * 7) return `opened ${Math.max(1, Math.floor(diff / day))}d ago`;
-    return `opened ${Math.max(1, Math.floor(diff / (day * 7)))}w ago`;
+    if (diff < minute) return "Opened just now";
+    if (diff < day) return "Opened today";
+    if (diff < day * 7) return `Opened ${Math.max(1, Math.floor(diff / day))}d ago`;
+    return `Opened ${Math.max(1, Math.floor(diff / (day * 7)))}w ago`;
   }
 
   function spaceHealth(folder) {
@@ -1572,7 +1572,7 @@
     });
     btnRestore.disabled = !backup?.state;
 
-    openModal({ title: "Import / Export", body: wrap, footer: [btnCopy, btnDownload, btnRestore, btnImport] });
+    openModal({ title: "Import / export", body: wrap, footer: [btnCopy, btnDownload, btnRestore, btnImport] });
     setTimeout(() => wrap.querySelector("#io_area").focus(), 30);
   }
 
@@ -1788,7 +1788,7 @@
         <div class="emoji">${escapeHtml(folder.emoji || "📁")}</div>
         <div class="folderText">
           <p class="folderName">${escapeHtml(folder.name || "Untitled")}</p>
-          <div class="folderMeta">${(folder.links || []).length} links</div>
+          <div class="folderMeta">${(folder.links || []).length} ${(folder.links || []).length === 1 ? 'link' : 'links'}</div>
         </div>
       `;
 

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inventory | Talley Digital Studio</title>
+  <title>Inventory · Talley Digital Studio</title>
   <meta name="description" content="Inventory by Talley Digital Studio. Local-first stock control for simple item tracking.">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../shared.css?v=20260919b">
-  <link rel="stylesheet" href="../tool-ui.css?v=20260919b">
-  <link rel="stylesheet" href="inventory.css?v=20260919b">
-  <script src="../../tds-storage.js?v=20260616a" defer></script>
+  <link rel="stylesheet" href="../../shared.css?v=20260919g">
+  <link rel="stylesheet" href="../tool-ui.css?v=20260919g">
+  <link rel="stylesheet" href="inventory.css?v=20260919g">
+  <script src="../../tds-storage.js?v=20260919g" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
@@ -55,7 +55,7 @@
 
     <section class="workspace" aria-label="Inventory workspace">
       <details class="panel form-panel" id="stockEditor" open>
-        <summary class="section-head"><h2 id="formTitle">Add stock</h2><span class="disclosure-icon" aria-hidden="true">+</span></summary>
+        <summary class="section-head"><h2 id="formTitle">Add stock</h2><span class="disclosure-icon" aria-hidden="true">⌄</span></summary>
         <form id="itemForm" class="item-form">
           <label class="span-2">
             <span>Name</span>
@@ -171,6 +171,7 @@
         <h2 id="confirmTitle">Delete item?</h2>
       </div>
       <p class="confirm-message">This removes the item from this browser.</p>
+      <p class="confirm-status" id="confirmStatus" role="status"></p>
       <div class="confirm-actions">
         <button class="btn" type="button" data-confirm="cancel">Cancel</button>
         <button class="btn danger" type="button" data-confirm="delete">Delete</button>
@@ -179,8 +180,8 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="../tool-ui.js?v=20260919b" defer></script>
-  <script src="inventory.js?v=20260919b" defer></script>
-  <script src="../../motion.js?v=20260919b" defer></script>
+  <script src="../tool-ui.js?v=20260919g" defer></script>
+  <script src="inventory.js?v=20260919g" defer></script>
+  <script src="../../motion.js?v=20260919g" defer></script>
 </body>
 </html>

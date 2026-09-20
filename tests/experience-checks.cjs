@@ -38,7 +38,7 @@ fs.mkdirSync(output, { recursive: true });
         await page.setViewportSize({ width, height: 1000 });
         await page.goto(base + route);
         await page.waitForTimeout(150);
-        if (name === 'cookbook' && await page.locator('#recipeCount').innerText() === '0') await page.getByRole('button', { name: 'Load Sample', exact: true }).first().click();
+        if (name === 'cookbook' && await page.locator('#recipeCount').innerText() === '0') await page.getByRole('button', { name: 'Load sample', exact: true }).first().click();
         if (name === 'inventory' && await page.locator('#itemCount').innerText() === '0') await page.locator('#sampleBtn').click();
         if (name === 'exporter') await page.locator('#sampleBtn').click();
         await page.waitForTimeout(200);

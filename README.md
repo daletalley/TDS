@@ -74,6 +74,9 @@ The supplied Apple Materials page exposed only a JavaScript requirement to the w
 
 Additional regression suites:
 
+- `tests/contact-polish-checks.cjs`: desktop/mobile keyboard validation, focused email-draft handoff, exact mailto contents, edit invalidation, and primary-button hover backing. No email is sent.
+- `tests/exporter-polish-checks.cjs`: collision-free data and renamed-column hints, distinct JSON/nested path identities, retained special keys and empty objects, keyboard focus, complete source Undo, invalid-format recovery, and file format detection.
+- `tests/tool-polish-checks.cjs`: recipe readiness/cook boundaries, focus continuity, stable import IDs, replacement disclosure, and held/failed confirmed writes with accessible retry feedback.
 - `tests/asset-path-checks.cjs`: all six pages opened directly from disk, served at an HTTP root, and served under an isolated nested URL; verifies applied CSS, scripts, project images, navigation, Snake, demo, and tool controls. Creates its own temporary local servers.
 - `tests/experience-checks.cjs`: destination focus, no-JavaScript navigation/contact fallback, corrected validation, edited demo results, and 200% text on six populated routes at 390/768/1440px.
 - `tests/persistence-checks.cjs`: Cookbook/Inventory rejected and false writes, retry, retained data, concurrent submissions, and keyboard reordering at 320px.

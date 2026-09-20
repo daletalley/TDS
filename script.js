@@ -6,11 +6,13 @@
     const wasOpen = document.body.classList.contains('menu-open');
     document.body.classList.remove('menu-open');
     menu?.setAttribute('aria-expanded', 'false');
+    if (menu) menu.textContent = 'Menu';
     if (restoreFocus && wasOpen) menu?.focus();
   };
   menu?.addEventListener('click', () => {
     const open = document.body.classList.toggle('menu-open');
     menu.setAttribute('aria-expanded', String(open));
+    menu.textContent = open ? 'Close' : 'Menu';
   });
   nav?.addEventListener('click', event => {
     const link = event.target.closest('a');

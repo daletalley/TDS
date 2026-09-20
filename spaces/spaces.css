@@ -23,7 +23,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .space-manager { overflow: visible; }
 .space-manager > summary { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 16px 20px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 600; }
 .space-manager > summary::-webkit-details-marker { display: none; }
-.space-manager > summary::after { content: '⌄'; margin-left: auto; color: var(--muted); transition: transform var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
+.space-manager > summary::after { content: '⌄'; width: 20px; font-size: 20px; line-height: 1; text-align: center; margin-left: auto; color: var(--muted); transition: transform var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
 .space-manager[open] > summary::after { transform: rotate(180deg); }
 .space-manager .mini { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--tds-surface-muted); color: var(--muted); font-size: 12px; font-weight: 500; }
 .space-management-footer { display: grid; gap: 6px; padding: 4px 20px 20px; }
@@ -142,7 +142,7 @@ input[type="checkbox"] { width: 20px; min-height: 20px; accent-color: var(--acce
 .space-manager[open] > .space-management-footer,
 .openQueue[data-open="true"] { animation: tds-surface-enter var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
 .folder, .card, .more-menu > summary, .paletteItem { transition: color var(--tds-motion-fast, 160ms) ease, background-color var(--tds-motion-ui, 240ms) var(--tds-ease, ease), border-color var(--tds-motion-ui, 240ms) var(--tds-ease, ease), box-shadow var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
-.more-menu > summary > span { transition: transform var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
+.more-menu > summary > span { width: 20px; font-size: 20px; line-height: 1; text-align: center; transition: transform var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
 .more-menu[open] > summary > span { transform: rotate(180deg); }
 .card:focus-within { border-color: var(--tds-accent-line); }
 @media (max-width: 1100px) { .content { grid-template-columns: 236px minmax(0, 1fr); gap: 20px; } .toolbar { flex-wrap: wrap; } .toolbar-field { flex-basis: calc(100% - 210px); } .toolbar-more { margin-left: auto; } }

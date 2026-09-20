@@ -85,6 +85,9 @@ textarea { resize: vertical; }
 .confirm-panel { width: min(480px, 100%); display: flex; flex-direction: column; }
 .confirm-heading, .confirm-actions { flex: 0 0 auto; padding: 20px 24px; }
 .confirm-message { padding: 0 24px 24px; overflow: auto; min-height: 0; color: var(--muted); line-height: 1.6; }
+.confirm-status { padding: 0 24px 20px; color: var(--danger); font-size: 14px; line-height: 1.5; }
+.confirm-status[data-kind="info"] { color: var(--muted); }
+.confirm-status:empty { display: none; }
 .confirm-actions { border-top: 1px solid var(--line); }
 .toast { position: fixed; right: 20px; bottom: 20px; z-index: 120; max-width: min(420px, calc(100vw - 40px)); border: 1px solid rgba(255,255,255,.3); border-radius: 11px; background: var(--ink); color: #fff; padding: 12px 16px; font-size: 14px; line-height: 1.5; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity var(--tds-motion-ui, 240ms) ease, transform var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
 .toast.show { opacity: 1; transform: translateY(0); }
@@ -94,7 +97,7 @@ textarea { resize: vertical; }
 /* Native disclosures keep secondary controls available without crowding the workspace. */
 summary.btn { list-style: none; }
 summary.btn::-webkit-details-marker { display: none; }
-summary.btn::after { content: '⌄'; margin-left: 4px; font-size: 15px; line-height: 1; transition: transform var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
+summary.btn::after { content: '⌄'; margin-left: 4px; width: 20px; font-size: 20px; line-height: 1; text-align: center; transition: transform var(--tds-motion-ui, 240ms) var(--tds-ease, ease); }
 details[open] > summary.btn::after { transform: rotate(180deg); }
 .action-menu { position: relative; }
 .action-menu-content { position: absolute; z-index: 15; top: calc(100% + 8px); right: 0; min-width: 190px; display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--tds-surface-solid); box-shadow: var(--shadow); }
