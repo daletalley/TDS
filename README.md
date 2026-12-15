@@ -14,7 +14,7 @@ All first-party asset and navigation paths are relative to their HTML page. Open
 
 ## Routes and design system
 
-- `/`: studio homepage, contact draft, and the original Snake engine.
+- `/`: studio homepage, contact form, and the original Snake engine (opened from the footer).
 - `/automate`: automation services, local interactive example, FAQ, and workflow inquiry draft.
 - `/spaces/`: local link/workspace organizer.
 - `/tools/cookbook/`: recipe library.
@@ -27,9 +27,11 @@ The requested lightest blue button gradient stop does not meet 4.5:1 against a w
 
 ## Contact behavior and optional receiving endpoint
 
-The repository has **no configured receiving service**. Both inquiry forms therefore prepare a local email draft addressed to the existing public address, `dale@talleydigitalstudio.com`. Visitors review the draft, open their email application, and send it themselves. The UI never describes draft preparation as successful delivery. Copying is also available if no email application is configured. Email and phone links remain available, including without JavaScript.
+Both inquiry forms POST JSON to FormSubmit (`https://formsubmit.co/ajax/<address>`), which emails `dale@talleydigitalstudio.com`. The address must be activated once, from the confirmation email FormSubmit sends after the first live submission. FormSubmit is a third party and its documentation says submissions are kept for 30 days.
 
-`contact.js` is the common form boundary. A future same-origin backend can be connected using `data-endpoint="/api/contact"` on a form. It receives a JSON POST containing `name`, `email`, `interest`, `message`, `source`, and (on automation inquiries) `business` and `tools`. It must return an HTTP success status **and** JSON `{ "ok": true }` only after the receiving service accepts the inquiry. Other responses, malformed JSON, network errors, or a 15-second timeout display a failure and retain field values. No existing backend contract is changed. Configure the server's validation, abuse protection, and delivery before enabling this option; update the submit label and explanatory copy to match the live behavior. Never put service credentials in client files.
+`contact.js` is the common form boundary. The message shows as sent only when the service confirms it. A network error, a 15-second timeout, or any other reply keeps the visitor's details and opens the email draft, so an inquiry is never lost. Removing `data-endpoint` returns a form to draft-only behavior.
+
+`data-endpoint` also accepts a same-origin path such as `/api/contact`. That service must return an HTTP success status **and** JSON `{ "ok": true }`. Other origins are rejected. Never put service credentials in client files.
 
 ## Interactive features
 
@@ -47,7 +49,7 @@ Fullscreen expands the entire game and keeps its modal above the fullscreen docu
 
 `tds-storage.js` and the tools' data keys/formats are unchanged. Portfolio images are actual tool captures with built-in sample data, not client records or fabricated product screens. Studio projects are explicitly labeled. The former external project links lacked evidence for contribution attribution and suitable visuals, so they are not presented as case studies.
 
-All four tools share studio navigation and header structure. Mobile layouts put working content ahead of management: Cookbook uses a recipe disclosure, Inventory opens its editor on request, Exporter follows source → columns → export, and Spaces groups secondary actions in native disclosures. Snake's ambient canvas is contained near the homepage play action; entering play still uses the original engine and canvas.
+All four tools share studio navigation and header structure. Mobile layouts put working content ahead of management: Cookbook uses a recipe disclosure, Inventory opens its editor on request, Exporter follows source → columns → export, and Spaces groups secondary actions in native disclosures. Snake's ambient canvas is contained in the homepage hero; entering play still uses the original engine and canvas.
 
 `motion.js` shares direction-aware navigation across all six pages. Scrolling down hides it, scrolling up restores it, and small movements are ignored. Keyboard focus and an open mobile menu keep navigation available. Motion tokens in `shared.css` coordinate entrances, section reveals, buttons, menus, dialogs, selection, and feedback. Reduced-motion preferences disable animation and immediately reveal pending content; no-JavaScript content remains visible. The copyright year stays at this version’s publication year rather than advancing automatically with the calendar.
 

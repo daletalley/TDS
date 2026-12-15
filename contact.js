@@ -1,8 +1,10 @@
-/* Default: local email draft. Optional receiving endpoint contract is documented in README.md. */
+/* Sends through the form's data-endpoint; falls back to an email draft if delivery is not confirmed. See README.md. */
 (() => {
   const recipient = 'dale@talleydigitalstudio.com';
   const interests = { website: 'Website', automation: 'Business automation', software: 'Custom software', support: 'Existing project support', unsure: 'Help defining a project' };
+  const relayOrigin = 'https://formsubmit.co';
   const controllers = new Set();
+  const subjectFor = payload => payload.source === '/automate' ? 'Automation workflow inquiry' : 'Project inquiry — Talley Digital Studio';
   document.querySelectorAll('[data-contact-form]').forEach((form, index) => {
     const status = form.querySelector('[data-contact-status]');
     const submit = form.querySelector('[type="submit"]');
@@ -66,20 +68,25 @@
         form.setAttribute('aria-busy', 'true');
         const disabledStates = fields.map(field => field.disabled);
         fields.forEach(field => { field.disabled = true; });
+        let sent = false;
+        let failed = false;
         const controller = new AbortController();
         controllers.add(controller);
         const timeout = setTimeout(() => controller.abort(), 15000);
         try {
           const endpoint = new URL(form.dataset.endpoint, location.origin);
-          if (endpoint.origin !== location.origin) throw new Error('Contact endpoint must be same-origin.');
-          const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
+          const relay = endpoint.origin === relayOrigin;
+          if (!relay && endpoint.origin !== location.origin) throw new Error('Contact endpoint is not allowed.');
+          const message = relay ? { ...payload, interest: interests[values.interest] || values.interest, _subject: subjectFor(payload), _template: 'table' } : payload;
+          const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(message), signal: controller.signal });
           const result = await response.json();
-          if (!response.ok || result.ok !== true) throw new Error('Receiving service did not confirm success.');
-          status.textContent = 'Your inquiry was received. Thank you for getting in touch.';
+          const confirmed = relay ? String(result.success) === 'true' : result.ok === true;
+          if (!response.ok || !confirmed) throw new Error('Receiving service did not confirm success.');
+          sent = true;
+          status.textContent = 'Thanks! Your message was sent. I’ll get back to you soon.';
           status.dataset.kind = 'success';
         } catch {
-          status.dataset.kind = 'error';
-          status.textContent = `Your inquiry could not be confirmed. Your details are still here. Please try again or email ${recipient} directly.`;
+          failed = true;
         } finally {
           clearTimeout(timeout);
           controllers.delete(controller);
@@ -89,9 +96,24 @@
           form.removeAttribute('aria-busy');
           fields.forEach((field, fieldIndex) => { field.disabled = disabledStates[fieldIndex]; });
         }
+        if (sent) {
+          form.reset();
+          if (draft) draft.hidden = true;
+        }
+        if (failed) {
+          showDraft(values, payload);
+          status.dataset.kind = 'error';
+          status.textContent = `Your message didn’t go through, but your details are saved below. Send them from your email app, or call 913-940-4441.`;
+        }
         return;
       }
-      const subject = payload.source === '/automate' ? 'Automation workflow inquiry' : 'Project inquiry — Talley Digital Studio';
+      showDraft(values, payload);
+      submit.textContent = 'Update email draft';
+      submit.classList.replace('button-primary', 'button-secondary');
+      status.textContent = 'Draft prepared. No message has been sent.';
+    });
+    function showDraft(values, payload) {
+      const subject = subjectFor(payload);
       const lines = [
         `Name: ${values.name}`, values.business && `Business: ${values.business}`, `Email: ${values.email}`,
         values.interest && `Project interest: ${interests[values.interest] || values.interest}`,
@@ -119,12 +141,9 @@
       draft.hidden = false;
       draft.querySelector('textarea').value = `To: ${recipient}\nSubject: ${subject}\n\n${body}`;
       draft.querySelector('[data-open-email]').href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      submit.textContent = 'Update email draft';
-      submit.classList.replace('button-primary', 'button-secondary');
-      status.textContent = 'Draft prepared. No message has been sent.';
       draft.querySelector('h3').focus({ preventScroll: true });
       draft.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
+    }
   });
   window.addEventListener('pagehide', () => controllers.forEach(controller => controller.abort()));
 })();

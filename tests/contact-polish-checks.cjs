@@ -14,7 +14,9 @@ async function contactCheck(page, route, width) {
   const automation = route === '/automate/';
   await page.setViewportSize({ width, height: width < 600 ? 844 : 1000 });
   await page.goto(base + route);
+  await page.route('https://formsubmit.co/**', route => route.abort());
   const form = page.locator('[data-contact-form]');
+  await form.evaluate(node => { delete node.dataset.endpoint; });
   const name = form.locator('[name="name"]');
   const email = form.locator('[name="email"]');
   const message = form.locator('[name="message"]');

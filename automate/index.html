@@ -12,10 +12,10 @@
   <link rel="canonical" href="https://talleydigitalstudio.com/automate">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../shared.css?v=20260919g">
-  <link rel="stylesheet" href="../style.css?v=20260919g">
+  <link rel="stylesheet" href="../style.css?v=20261215a">
   <link rel="stylesheet" href="automate.css?v=20260919g">
   <script src="../script.js?v=20260919g" defer></script>
-  <script src="../contact.js?v=20260919g" defer></script>
+  <script src="../contact.js?v=20261215a" defer></script>
   <script src="demo.js?v=20260919g" defer></script>
 </head>
 <body class="automation-page">
@@ -191,7 +191,7 @@
           <p>Tell me what happens today and which tools you use. A short description is enough to start the conversation.</p>
           <a class="text-link" href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com <span aria-hidden="true">↗</span></a>
         </div>
-        <form class="surface contact-form" data-contact-form data-source="/automate">
+        <form class="surface contact-form" data-contact-form data-source="/automate" data-endpoint="https://formsubmit.co/ajax/dale@talleydigitalstudio.com">
           <input type="hidden" name="interest" value="Business automation">
           <div class="form-grid">
             <div class="field"><label for="workflow-name">Name</label><input id="workflow-name" name="name" type="text" maxlength="120" autocomplete="name" required></div>
@@ -200,8 +200,8 @@
           <div class="field"><label for="workflow-email">Email</label><input id="workflow-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
           <div class="field"><label for="workflow-message">What would you like to automate?</label><textarea id="workflow-message" name="message" rows="4" maxlength="5000" required></textarea></div>
           <div class="field"><label for="workflow-tools">Current tools <span class="optional">(optional)</span></label><input id="workflow-tools" name="tools" type="text" maxlength="500" aria-describedby="workflow-tools-hint"><p class="field-hint" id="workflow-tools-hint">For example, your booking system, email provider, or website form.</p></div>
-          <p class="form-note">Prepare a draft to open in your email app. Nothing is sent until you send it.</p>
-          <button class="button button-primary" type="submit" disabled>Prepare email draft <span aria-hidden="true">↗</span></button>
+          <p class="form-note">Your message goes straight to Dale through FormSubmit, an email delivery service. Please leave out passwords and payment details.</p>
+          <button class="button button-primary" type="submit" disabled>Send message <span aria-hidden="true">→</span></button>
           <p class="form-status" data-contact-status role="status" aria-live="polite"></p>
           <noscript><p>Please email <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a> to discuss your workflow.</p></noscript>
         </form>

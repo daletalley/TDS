@@ -76,7 +76,7 @@ async function serve(prefix) {
         if (name === 'home') {
           await page.locator('#work').scrollIntoViewIfNeeded();
           await page.waitForFunction(() => [...document.querySelectorAll('#work img')].every(img => img.complete && img.naturalWidth > 0));
-          assert.equal(await page.locator('#work img').count(), 2, 'Both studio project images decoded');
+          assert.equal(await page.locator('#work img').count(), 3, 'All three project images decoded');
           await page.locator('[data-snake-open]').click();
           assert(await page.locator('.snake-dialog').isVisible(), `${mode}: Snake opens`);
           assert.equal(typeof await page.evaluate(() => window.render_game_to_text()), 'string');
