@@ -27,6 +27,8 @@
   <script src="home.js?v=20261216c" defer></script>
   <script src="flip.js?v=20261216i" defer></script>
   <script src="work.js?v=20261216j" defer></script>
+  <link rel="stylesheet" href="snake.css?v=20261216l">
+  <script src="snake.js?v=20261216k" defer></script>
 </head>
 <body class="home" data-look="food">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -126,9 +128,9 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer">
+  <footer class="site-footer"><div class="hero-ambient" aria-hidden="true"><canvas class="snake-field" id="snake-field" aria-hidden="true"></canvas></div>
     <div class="container footer-inner"><div class="footer-identity"><a class="brand" href="./" aria-label="Talley Digital Studio home"><strong>TDS</strong></a><p>Talley Digital Studio<br>Websites, software, and automation.</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="#services">Services</a><a href="#work">Work</a><a href="automate/">Automation</a><a href="kansas-city-web-design/">Kansas City web design</a><a href="auto-shop-websites/">Auto shop websites</a><a href="#contact">Contact</a></nav></div>
-    <div class="container footer-meta"><p>© 2026 Talley Digital Studio · <a href="privacy/">Privacy</a></p><div class="footer-contact"><a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a><a href="tel:19139404441">913-940-4441</a></div></div>
+    <div class="container footer-meta"><p>© 2026 Talley Digital Studio · <a href="privacy/">Privacy</a></p><button class="play-link" type="button" data-snake-open hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h10"/></svg>Play Snake <span aria-hidden="true">↗</span></button><div class="footer-contact"><a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a><a href="tel:19139404441">913-940-4441</a></div></div>
   </footer>
   <script src="motion.js?v=20261216c" defer></script>
 </body>
