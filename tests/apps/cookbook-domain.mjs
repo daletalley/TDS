@@ -9,6 +9,8 @@ import { ingredientDrawing } from '../../cookbook/art/ingredients.js';
 import { clock, ingredientsByStep, pickText, stepTimes } from '../../cookbook/method.js';
 import { addRecipes, combine, dropRecipe, emptyList, normalizeList, toggleChecked } from '../../cookbook/shopping.js';
 import { readRecipe } from '../../cookbook/importer.js';
+import { duration, fromMeal, ingredientLine, linkIn } from '../../cookbook/online.js';
+import { unwrap } from '../../cookbook/photo.js';
 import * as plan from '../../cookbook/plan.js';
 import * as timers from '../../cookbook/timers.js';
 import { drawings, lookup } from '../../cookbook/pantry.js';
@@ -425,4 +427,18 @@ test('a backup carries the plan and the list, and an old one still restores', ()
 });
 test('every food in the pantry has a drawing', () => {
   assert.deepEqual([...drawings, 'tin'].filter(name => !ingredientDrawing(name)), []);
+});
+
+test('recipes found elsewhere are tidied before they reach the form', () => {
+  for (const [measure, name, expected] of [['1 tblsp ', 'Olive Oil', '1 tbsp olive oil'], ['2 cloves chopped', 'Garlic', '2 cloves garlic, chopped'], ['1 finely chopped ', 'Onion', '1 onion, finely chopped'], ['To taste', 'Salt', 'salt, to taste'], ['', 'Basil', 'basil'], ['Pinch', 'Nutmeg', 'pinch nutmeg'], ['1 Stick', 'Celery', '1 stick celery']]) assert.equal(ingredientLine(measure, name), expected);
+  const meal = fromMeal({ strMeal: 'Soup', strCategory: 'Starter', strInstructions: 'step 1\r\nBoil.\r\n2) Serve.\r\n3', strIngredient1: 'Water', strMeasure1: '1 cup' });
+  assert.deepEqual([meal.category, meal.steps, meal.found.steps], ['Starters', 'Boil.\nServe.', 2]);
+  assert.deepEqual(['PT1H20M', 'PT45M', 'P0DT2H', 'PT0M', '', undefined].map(duration), ['1 hr 20 min', '45 min', '2 hr', '', '', '']);
+});
+test('a link is told apart from a dish', () => {
+  assert.equal(linkIn('example.com/a?utm_source=x&id=2#top'), 'https://example.com/a?id=2');
+  for (const text of ['banana bread', 'soup', 'javascript:alert(1)', 'file:///etc/hosts', '1.5 cups']) assert.equal(linkIn(text), '', text);
+});
+test('lines a screenshot broke are put back together', () => {
+  assert.equal(unwrap('o 1 cup cornmeal, medium grind if you\ncan find it\n» 2 eggs\n\n1. Bake until golden all over, for about\n25 minutes.\n2. Cool.'), '- 1 cup cornmeal, medium grind if you can find it\n- 2 eggs\n1. Bake until golden all over, for about 25 minutes.\n2. Cool.');
 });

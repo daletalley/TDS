@@ -68,6 +68,7 @@ async function editing(page) {
   await start(page);
   const dialog = page.locator('dialog');
   await key(page, 'new').click();
+  await key(page, 'by-hand').click();
   await dialog.getByRole('button', { name: 'Save recipe' }).click();
   for (const name of ['title', 'ingredients', 'steps']) {
     const input = dialog.locator(`[name=${name}]`);
@@ -77,14 +78,16 @@ async function editing(page) {
   const [field, foot] = [await dialog.locator('#title-error').boundingBox(), await dialog.locator('.dialog-foot').boundingBox()];
   assert(field.y + field.height <= foot.y, 'The first message is not behind the buttons');
   assert.equal(await page.evaluate(() => document.activeElement.name), 'title');
+  await page.keyboard.press('Escape');
+  await key(page, 'new').click();
   await key(dialog, 'paste').fill('<b>Test</b> toast\nServes 2\nIngredients\n- 2 slices bread\n- 1/2 tsp butter\nMethod\n1. Toast for 2 minutes.\n2. Butter it.');
   await key(dialog, 'paste-read').click();
   assert.match(await dialog.locator('.found').innerText(), /2 ingredients and 2 steps/);
   assert.equal(await dialog.locator('[name=ingredients]').inputValue(), '2 slices bread\n1/2 tsp butter');
-  await page.waitForFunction(() => document.querySelector('.live-cover strong').textContent === '<b>Test</b> toast');
+  await page.waitForFunction(() => document.querySelector('.live-cover strong')?.textContent === '<b>Test</b> toast');
   await dialog.getByRole('button', { name: 'Save recipe' }).click();
   await dialog.waitFor({ state: 'detached' });
-  await page.waitForFunction(() => document.querySelector('h1').textContent === '<b>Test</b> toast');
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent === '<b>Test</b> toast');
   await page.reload();
   assert.equal(await page.locator('h1').innerText(), '<b>Test</b> toast', 'Recipe text is never treated as HTML');
   await key(page, 'edit').click();
@@ -96,7 +99,7 @@ async function editing(page) {
   await key(dialog, 'extras').click();
   await dialog.locator('[name=paper]').selectOption('olive');
   await dialog.getByRole('button', { name: 'Save recipe' }).click();
-  await page.waitForFunction(() => document.querySelector('h1').textContent === 'Test toast');
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Test toast');
   await key(page, 'edit').click();
   await dialog.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -109,12 +112,15 @@ async function nothingLost(page) {
   const dialog = page.locator('dialog');
   const field = name => dialog.locator(`[name=${name}]`);
   await key(page, 'new').click();
+  await key(page, 'by-hand').click();
   await field('title').fill('Half a recipe');
   await field('ingredients').fill('1 egg');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await page.getByText('Your unfinished recipe is kept.').waitFor();
   await page.reload();
   await key(page, 'new').click();
+  await dialog.getByText('You started “Half a recipe”').waitFor();
+  await key(page, 'finish-draft').click();
   assert.deepEqual([await field('title').inputValue(), await field('ingredients').inputValue()], ['Half a recipe', '1 egg']);
   await key(dialog, 'draft-action').click();
   assert.equal(await field('title').inputValue(), '');
@@ -124,6 +130,8 @@ async function nothingLost(page) {
   await dialog.getByRole('button', { name: 'Save recipe' }).click();
   await page.locator('.page h1', { hasText: 'Half a recipe' }).waitFor();
   await key(page, 'new').click();
+  assert.equal(await key(page, 'finish-draft').count(), 0);
+  await key(page, 'by-hand').click();
   assert.equal(await field('title').inputValue(), '', 'A saved recipe leaves no draft');
   await page.keyboard.press('Escape');
   await key(page, 'edit').click();
@@ -143,6 +151,84 @@ async function nothingLost(page) {
   await page.getByRole('button', { name: 'Put back Half a recipe' }).click();
   await page.locator('.entry', { hasText: 'Half a recipe' }).waitFor();
   assert.equal(await key(page, 'deleted').count(), 0);
+}
+
+/** One box takes a dish, a link or a photo. The outside services are played by fixed answers, so this never leaves the machine. */
+async function adding(page) {
+  const meal = (idMeal, strMeal) => ({ idMeal, strMeal, strArea: 'Italian', strCategory: 'Pasta', strSource: 'https://example.com/r', strInstructions: 'STEP 1\r\nBoil the water.\r\n\r\n2. Stir <b>well</b>.', strIngredient1: 'Garlic', strMeasure1: '2 cloves chopped', strIngredient2: 'Olive Oil', strMeasure2: '1 tblsp ', strIngredient3: 'Salt', strMeasure3: 'To taste', strIngredient4: '' });
+  const asked = [];
+  await page.route('https://www.themealdb.com/**', route => {
+    const words = new URL(route.request().url()).searchParams.get('s');
+    if (words === null) return route.fulfill({ status: 404 });
+    asked.push(words);
+    const meals = words === 'lasagne' ? Array.from({ length: 12 }, (_, at) => meal(String(at), `Lasagne ${at + 1}`)) : words === 'pork' ? [meal('40', 'Pork roast')] : null;
+    return words === 'broken' ? route.abort() : route.fulfill({ json: { meals }, headers: { 'access-control-allow-origin': '*' } });
+  });
+  await page.route('https://r.jina.ai/**', route => {
+    if (route.request().url().includes('blocked')) return route.fulfill({ status: 451, body: 'no' });
+    const data = { '@graph': [{ '@type': ['Recipe'], name: 'Link &amp; soup', recipeYield: ['4', '4 bowls'], prepTime: 'PT1H20M', recipeIngredient: ['1 onion', '2 cups stock'], recipeInstructions: [{ '@type': 'HowToSection', name: 'Soup', itemListElement: [{ text: 'Chop the onion.' }, { text: 'Simmer.' }] }] }] };
+    return route.fulfill({ contentType: 'text/html', headers: { 'access-control-allow-origin': '*' }, body: `<html><body><script>window.bad = 1</script><script type="application/ld+json">${JSON.stringify(data)}</script></body></html>` });
+  });
+  await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: 'export default { createWorker: async () => ({ recognize: async () => ({ data: { text: "Corn bread\\nIngredients\\no 1 cup cornmeal, medium grind if you\\ncan find it\\n2 eggs\\nMethod\\n1. Bake until it is golden all over, for\\n25 minutes." } }), terminate: async () => {} }) };' }));
+  await start(page);
+  const value = name => page.locator(`.editor [name=${name}]`).inputValue();
+  const fresh = async () => { await page.keyboard.press('Escape'); await page.locator('dialog').waitFor({ state: 'detached' }); await key(page, 'new').click(); };
+
+  await key(page, 'new').click();
+  await key(page, 'paste').fill('lasagne');
+  assert.equal(await page.locator('.add-row .button').innerText(), 'Search');
+  await page.keyboard.press('Enter');
+  await page.locator('.found-list li').first().waitFor();
+  assert.equal(await page.locator('.found-list li').count(), 8);
+  await key(page, 'more-meals').click();
+  assert.equal(await page.locator('.found-list li').count(), 12);
+  await page.locator('.found-list button').first().click();
+  await page.locator('.editor').waitFor();
+  assert.equal(await value('ingredients'), '2 cloves garlic, chopped\n1 tbsp olive oil\nsalt, to taste');
+  assert.equal(await value('steps'), 'Boil the water.\nStir <b>well</b>.');
+  await key(page, 'results').click();
+  await page.locator('.found-list li').first().waitFor();
+  assert.equal(await key(page, 'finish-draft').count(), 0, 'Looking at a result is not an unfinished recipe');
+  await key(page, 'paste').fill('pulled pork');
+  await key(page, 'paste-read').click();
+  await page.getByText('These are close').waitFor();
+  assert(asked.includes('pork'));
+  await key(page, 'paste').fill('zzz');
+  await key(page, 'paste-read').click();
+  await page.getByText('No recipes found for “zzz”').waitFor();
+  await key(page, 'paste').fill('broken');
+  await key(page, 'paste-read').click();
+  await page.getByText('isn’t answering').waitFor();
+
+  await key(page, 'paste').fill('example.com/blocked');
+  await key(page, 'paste-read').click();
+  await page.getByText('That site won’t share its recipe').waitFor();
+  await key(page, 'paste').fill('https://example.com/soup?utm_source=x#top');
+  assert.equal(await page.locator('.add-row .button').innerText(), 'Get recipe');
+  await key(page, 'paste-read').click();
+  await page.locator('.editor').waitFor();
+  assert.deepEqual([await value('title'), await value('servings'), await value('prepTime'), await value('steps')], ['Link & soup', '4 bowls', '1 hr 20 min', 'Soup: Chop the onion.\nSimmer.']);
+  assert.match(await value('notes'), /https:\/\/example\.com\/soup$/);
+  assert.equal(await page.evaluate(() => window.bad), undefined, 'A fetched page never runs');
+  await page.locator('.editor').getByRole('button', { name: 'Save recipe' }).click();
+  await page.locator('.page h1', { hasText: 'Link & soup' }).waitFor();
+
+  await key(page, 'new').click();
+  const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await page.locator('#photo').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: photo });
+  await page.locator('.editor').waitFor();
+  assert.equal(await value('ingredients'), '1 cup cornmeal, medium grind if you can find it\n2 eggs');
+  assert.equal(await value('steps'), 'Bake until it is golden all over, for 25 minutes.');
+  await fresh();
+  await page.getByText('You started “Corn bread”').waitFor();
+  await page.locator('#photo').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await page.getByText('We couldn’t read a recipe in that').waitFor();
+  await page.keyboard.press('Escape');
+
+  await open(page, '');
+  await page.getByPlaceholder('Search recipes').fill('lasagne');
+  await key(page, 'search-online').click();
+  await page.locator('.found-list li').first().waitFor();
 }
 
 /** A first-time tester's own recipes, pasted the way she did it. Every ingredient has to be in reach while cooking. */
@@ -385,13 +471,13 @@ async function firstVisit(page) {
   });
   await task('Paste a recipe', async () => {
     await tap('Add recipe');
-    await page.getByText('Paste a recipe here').waitFor();
+    await page.getByText('What do you want to make?').waitFor();
     await page.evaluate(text => { // The box is already focused, so this is just the paste itself.
       document.activeElement.dispatchEvent(new ClipboardEvent('paste', { bubbles: true }));
       document.execCommand('insertText', false, text);
     }, 'Corn bread\nServes 8\n1 cup cornmeal\n2 eggs\nMethod\nHeat the oven to 400°F.\nBake for 25 minutes.');
     await page.getByText('Found 2 ingredients and 2 steps.').waitFor();
-    assert(!await key(page, 'paste-read').isVisible(), 'Nothing more to press after a paste');
+    assert(!await key(page, 'paste-read').count(), 'Nothing more to press after a paste');
     await tap('Save recipe');
     await page.locator('h1', { hasText: 'Corn bread' }).waitFor();
   });
@@ -423,6 +509,7 @@ async function refusedSave(page) {
   await start(page);
   await page.evaluate(() => { window.TDSStorage.set = async () => { throw new Error('blocked'); }; });
   await key(page, 'new').click();
+  await key(page, 'by-hand').click();
   const dialog = page.locator('dialog');
   for (const [name, value] of [['title', 'Keep me'], ['ingredients', '1 egg'], ['steps', 'Boil it.']]) await dialog.locator(`[name=${name}]`).fill(value);
   await dialog.getByRole('button', { name: 'Save recipe' }).click();
@@ -461,13 +548,13 @@ async function layout(page, size) {
   const browser = await playwright[process.env.TDS_BROWSER || 'chromium'].launch({ headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) });
   let failed = 0;
   for (const [size, viewport] of [['desktop', { width: 1280, height: 860 }], ['phone', { width: 390, height: 844 }]]) {
-    for (const run of [contents, recipe, editing, nothingLost, herRecipes, cooking, outOfTheWay, swiping, shoppingAndWeek, crowdedSteps, backup, leadPicture, firstVisit, oldData, refusedSave, layout]) {
+    for (const run of [contents, recipe, editing, adding, nothingLost, herRecipes, cooking, outOfTheWay, swiping, shoppingAndWeek, crowdedSteps, backup, leadPicture, firstVisit, oldData, refusedSave, layout]) {
       const context = await browser.newContext({ viewport, hasTouch: true, reducedMotion: run === contents ? 'no-preference' : 'reduce' });
       const page = await context.newPage();
       page.setDefaultTimeout(6000);
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      page.on('request', request => { if (!request.url().startsWith(new URL(base).origin) && !/^(blob|data):/.test(request.url())) errors.push(`Outside request: ${request.url()}`); });
+      page.on('request', request => { if (!request.url().startsWith(new URL(base).origin) && !/^(blob|data):/.test(request.url()) && !(run === adding && /^https:\/\/(www\.themealdb\.com|r\.jina\.ai|cdn\.jsdelivr\.net)\//.test(request.url()))) errors.push(`Outside request: ${request.url()}`); });
       try { await run(page, size); assert.deepEqual(errors, []); console.log(`PASS ${run.name} on ${size}`); }
       catch (error) { failed++; console.log(`FAIL ${run.name} on ${size}: ${error.message.split('\n').slice(0, 12).join(' | ')} ${(error.stack.match(/cookbook\.cjs:\d+/g) || []).join(' ')} ${errors.join('; ')}`); }
       await context.close();

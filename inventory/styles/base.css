@@ -118,3 +118,8 @@ summary { display: flex; align-items: center; min-height: 44px; cursor: pointer;
 @media (max-width: 420px) { .form-grid, .dialog-body.form-grid { grid-template-columns: minmax(0, 1fr); } }
 .made { display: inline-flex; flex-wrap: wrap; gap: 0 16px; }
 .made a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Small arrow beside the logo, back to the studio site. */
+.brand-row { display: inline-flex; align-items: center; min-width: 0; }
+.home-arrow { display: grid; place-items: center; flex: none; position: relative; z-index: 1; width: 44px; height: 44px; margin: 0 -6px 0 -14px; color: inherit; opacity: .75; }
+.home-arrow:hover, .home-arrow:focus-visible { opacity: 1; }

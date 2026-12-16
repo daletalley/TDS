@@ -4,7 +4,7 @@ import { coverRecipe } from '../plan.js';
 import { findRecipes, inOrder, isSample, totalTime, yieldText } from '../domain.js';
 import { bringBack, deleted, deleteRecipes, plan, recipes, view } from '../state.js';
 import { linkButton, picture, timingOf } from './parts.js';
-import { openEditor } from './editor.js';
+import { openAdd } from './add.js';
 
 function cover() {
   const { recipe, planned } = coverRecipe(inOrder(recipes.data), plan.data, new Date());
@@ -38,7 +38,7 @@ const deletedLink = () => deleted.data.length > 0 && h('p', { class: 'samples' }
 
 export function contentsView({ update }) {
   if (!recipes.data.length) {
-    return [h('section', { class: 'blank' }, h('h1', {}, 'Your cookbook is empty'), h('p', {}, 'Paste a recipe you already have, or type one in. The cover is drawn from its ingredients.'), button('Add recipe', () => openEditor(), { kind: 'primary', icon: 'plus', key: 'first' }), deletedLink())];
+    return [h('section', { class: 'blank' }, h('h1', {}, 'Your cookbook is empty'), h('p', {}, 'Look one up, paste a link, or use a photo. The cover is drawn from its ingredients.'), button('Add recipe', () => openAdd(), { kind: 'primary', icon: 'plus', key: 'first' }), deletedLink())];
   }
   const all = inOrder(recipes.data);
   const categories = [...new Set(all.map(recipe => recipe.category).filter(Boolean))].sort();
@@ -54,7 +54,7 @@ export function contentsView({ update }) {
         categories.length > 1 && h('div', { class: 'sections', role: 'group', 'aria-label': 'Show a section' }, ['', ...categories].map(category => h('button', { type: 'button', key: `section-${category}`, 'aria-pressed': String(view.category === category), onclick: () => pick(category) }, category || 'All')))),
       h('p', { class: 'sr-only', role: 'status' }, `${plural(shown.length, 'recipe')} shown`),
       shown.length ? h('nav', { class: 'recipe-list', 'aria-label': 'Recipes' }, h('ul', {}, shown.map((recipe, index) => entry(recipe, all.indexOf(recipe) + 1, index === 0 && shown.length > 4))))
-        : h('p', { class: 'none' }, `Nothing matches “${view.query}”. `, linkButton('Show every recipe', () => { view.query = ''; pick(''); }, 'clear-search')),
+        : h('p', { class: 'none' }, `Nothing in your cookbook matches “${view.query}”. `, view.query.trim() && linkButton('Look for it online', () => openAdd({ query: view.query.trim() }), 'search-online'), ' ', linkButton('Show every recipe', () => { view.query = ''; pick(''); }, 'clear-search')),
       all.some(isSample) && h('p', { class: 'samples' }, 'These are sample recipes. ', linkButton('Remove them', () => deleteRecipes(recipes.data.filter(isSample), 'Sample recipes removed.'), 'remove-samples')),
       deletedLink())
   ];

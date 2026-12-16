@@ -139,6 +139,7 @@ export function appMenu(anchor, { getData, change, dialogs, backup }) {
       h('div', { class: 'menu-rows' },
         row('Recently deleted', then(dialogs.deleted), { icon: 'undo', key: 'deleted' }),
         row('Backup and restore', then(backup), { icon: 'download', key: 'backup', id: 'backup' }),
+        window.TDSShell?.canInstall() && row('Install app', then(() => window.TDSShell.install()), { icon: 'plus', key: 'install' }),
         row('Keyboard shortcuts', then(dialogs.shortcuts), { icon: 'columns', kind: 'keys-row', key: 'shortcuts' }))
     ];
   });

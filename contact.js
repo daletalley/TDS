@@ -64,7 +64,11 @@
         pending = true;
         submit.disabled = true;
         submit.style.minWidth = `${submit.offsetWidth}px`;
-        submit.textContent = 'Sending…';
+        submit.innerHTML = '<span class="spinner" aria-hidden="true"></span> Sending…';
+        submit.classList.add('is-sending');
+        delete status.dataset.kind;
+        status.textContent = 'Sending your message. This can take a few seconds.';
+        if (draft) draft.hidden = true;
         form.setAttribute('aria-busy', 'true');
         const disabledStates = fields.map(field => field.disabled);
         fields.forEach(field => { field.disabled = true; });
@@ -81,11 +85,12 @@
           const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(message), signal: controller.signal });
           const result = await response.json();
           const confirmed = relay ? String(result.success) === 'true' : result.ok === true;
-          if (!response.ok || !confirmed) throw new Error('Receiving service did not confirm success.');
+          if (!response.ok || !confirmed) throw new Error(`Not confirmed (${response.status}): ${result.message || 'no reason given'}`);
           sent = true;
           status.textContent = 'Thanks! Your message was sent. I’ll get back to you soon.';
           status.dataset.kind = 'success';
-        } catch {
+        } catch (error) {
+          console.warn('Contact form:', error.name === 'AbortError' ? 'timed out' : error.message);
           failed = true;
         } finally {
           clearTimeout(timeout);
@@ -93,6 +98,7 @@
           pending = false;
           submit.disabled = false;
           submit.innerHTML = initialLabel;
+          submit.classList.remove('is-sending');
           form.removeAttribute('aria-busy');
           fields.forEach((field, fieldIndex) => { field.disabled = disabledStates[fieldIndex]; });
         }

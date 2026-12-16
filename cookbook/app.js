@@ -11,7 +11,7 @@ import { recipeView } from './views/recipe.js';
 import { shoppingView } from './views/shopping.js';
 import { weekView } from './views/week.js';
 import { openCook } from './views/cook.js';
-import { openEditor } from './views/editor.js';
+import { openAdd } from './views/add.js';
 
 const main = document.querySelector('#main');
 const nav = document.querySelector('#nav');
@@ -84,7 +84,7 @@ kitchen.on({
   unsaved: () => toast('This browser isn’t saving, so timers will be lost if the page reloads.')
 });
 
-document.querySelector('#new').append(button('Add recipe', () => openEditor(), { icon: 'plus', key: 'new' }));
+document.querySelector('#new').append(button('Add recipe', () => openAdd(), { icon: 'plus', key: 'new' }));
 document.querySelector('#backup').addEventListener('click', () => backupDialog({
   name: 'TDS Cookbook', data: packBackup(recipes.data, plan.data, shopping.data),
   read: file => {

@@ -1,7 +1,6 @@
 import { h, button, openDialog, dialogHeader, plural, toast } from '../../app-kit/ui.js';
 import { DISH_LABELS, PAPERS, paperFor, recipeArt } from '../art/scene.js';
 import { problemsIn, saveRecipe, TITLE_LIMIT } from '../domain.js';
-import { readRecipe } from '../importer.js';
 import { draftOf, dropDraft, keepDraft } from '../drafts.js';
 import { recipes, view, change, deleteRecipes } from '../state.js';
 import { linkButton } from './parts.js';
@@ -27,25 +26,8 @@ function foundText({ ingredients, steps, notes, skipped }, title) {
   return `${read}${rest} ${title ? 'Check the form below, then save.' : 'Give it a title below, then save.'}`;
 }
 
-/** Pasting fills in the form below straight away, and nothing is saved until the cook has looked it over. */
-function pasteBox(onread) {
-  const found = h('p', { role: 'status', class: 'found' });
-  const input = h('textarea', { id: 'paste', key: 'paste', rows: 5, autofocus: true, placeholder: 'Corn bread\nServes 8\n\n1 cup cornmeal\n2 eggs\n\n1. Heat the oven to 400°F.' });
-  const read = () => {
-    if (!input.value.trim()) { input.focus(); return; }
-    const result = readRecipe(input.value);
-    found.textContent = foundText(result.found, result.title);
-    fillIn.hidden = true;
-    onread(result);
-  };
-  // Pasting fills in the form by itself. Only text typed here by hand needs a button.
-  const fillIn = button('Fill in the form', read, { key: 'paste-read', hidden: true });
-  input.addEventListener('input', event => { if (event.inputType !== 'insertFromPaste') fillIn.hidden = !input.value.trim(); });
-  input.addEventListener('paste', () => setTimeout(read)); // Once the text has landed.
-  return h('div', { class: 'paste wide' }, h('label', { for: 'paste' }, 'Paste a recipe here'), input, fillIn, found);
-}
-
-export function openEditor(recipe) {
+/** `found` is a recipe read from somewhere else. It fills the form, and nothing is saved until the cook has looked it over. */
+export function openEditor(recipe, found) {
   const id = recipe?.id ?? crypto.randomUUID();
   const place = recipe?.id ?? 'new';
   let leave = () => {};
@@ -108,16 +90,16 @@ export function openEditor(recipe) {
       keepSoon();
     };
     // What is typed is kept as it goes, so Cancel, a stray tap or a reload loses nothing.
-    const values = () => ({ ...Object.fromEntries(new FormData(form)), paste: form.querySelector('#paste')?.value ?? '' });
-    const put = saved => { for (const [name, value] of Object.entries(saved)) { const input = name === 'paste' ? form.querySelector('#paste') : form.elements[name]; if (input) input.value = value; } drawCover(); };
+    const values = () => ({ ...Object.fromEntries(new FormData(form)), });
+    const put = saved => { for (const [name, value] of Object.entries(saved)) { const input = form.elements[name]; if (input) input.value = value; } drawCover(); };
     const changed = () => JSON.stringify(values()) !== original;
     let original = '';
     let keeping = 0;
-    const keepSoon = () => { clearTimeout(keeping); keeping = setTimeout(() => (changed() ? keepDraft(place, values()) : dropDraft(place)), 300); };
+    const keepSoon = () => { clearTimeout(keeping); keeping = setTimeout(() => (changed() ? keepDraft(place, values()) : found || dropDraft(place)), 300); };
     const finish = () => { leave = () => clearTimeout(keeping); dropDraft(place); close(); };
     leave = async () => {
       clearTimeout(keeping);
-      if (!changed()) { dropDraft(place); return; }
+      if (!changed()) { if (!found) dropDraft(place); return; }
       const kept = await keepDraft(place, values());
       const where = recipe ? 'Your changes are kept, but not saved yet. Choose Edit to go back to them.' : 'Your unfinished recipe is kept. Choose Add recipe to go back to it.';
       toast(kept ? where : 'This browser isn’t saving, so this will be lost if the page reloads.');
@@ -134,7 +116,6 @@ export function openEditor(recipe) {
     form.append(
       dialogHeader(recipe ? 'Edit recipe' : 'Add a recipe', null, close),
       h('div', { class: 'editor-body' }, h('div', { class: 'cover-side' }, cover), h('div', { class: 'dialog-body form-grid' },
-        !recipe && pasteBox(fill),
         field(recipe, 'title', 'Title', { wide: true }), field(recipe, 'servings', 'Serves or makes', { wide: true, max: 80, placeholder: '4 servings' }),
         field(recipe, 'ingredients', 'Ingredients, one per line', { wide: true, rows: 7 }), field(recipe, 'steps', 'Steps, one per line', { wide: true, rows: 7 }),
         h('details', { class: 'extras wide' }, h('summary', { key: 'extras' }, 'More: times, notes, section and cover'), h('div', { class: 'form-grid' },
@@ -145,7 +126,14 @@ export function openEditor(recipe) {
     form.querySelector('[name=title]').after(counter);
     original = JSON.stringify(values());
     const draft = draftOf(place);
-    if (draft) form.querySelector('.form-grid').prepend(draftNote(draft));
+    if (found) {
+      const note = h('p', { class: 'found wide', role: 'status' }, h('span', {}, `${found.from ? `From ${found.from}. ` : ''}${foundText(found.recipe.found, found.recipe.title)}`),
+        found.back && linkButton('Back to the results', () => { close(); element.remove(); found.back(); }, 'results'),
+        draft && linkButton(`Go back to ${draft.title ? `“${draft.title}”` : 'the one you started'}`, () => { note.replaceWith(draftNote(draft)); }, 'earlier-draft'));
+      form.querySelector('.form-grid').prepend(note);
+      fill(found.recipe);
+      if (!found.own) { clearTimeout(keeping); original = JSON.stringify(values()); }
+    } else if (draft) form.querySelector('.form-grid').prepend(draftNote(draft));
     drawCover();
     return [form];
   } });

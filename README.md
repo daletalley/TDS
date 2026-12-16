@@ -30,6 +30,7 @@ Open http://localhost:4174. The apps are ES modules, which browsers only load ov
 - `shared.css` has the marketing tokens and base components. `style.css` has the marketing layouts.
 - `app-kit/` is shared by the apps: `ui.js` (rendering, dialogs, messages), `store.js` (saving and undo), `csv.js`, `backup.js`, and `app.css`.
 - Each app keeps its rules in files with no page code (starting from `domain.js` or `engine.js`), and its screens start from `app.js`.
+- `app-kit/shell.js` makes each app installable, shows a message if it breaks, and registers the app's `sw.js`. `app-kit/offline.js` is the service worker they share: new files always win, and the kept copy is used only when there's no internet or it's very slow.
 - `tds-storage.js` saves to the browser. A change appears only after the save succeeds.
 
 Saved data keys, all in the visitor's browser:
@@ -43,6 +44,14 @@ Don't rename these without a migration, because people's data lives under them.
 
 When you change a marketing CSS or JS file, update its `?v=` in the pages that use it.
 
+## Outside services in Cookbook
+
+Used only when someone asks for them, from `cookbook/online.js` and `cookbook/photo.js`:
+
+- TheMealDB finds recipes by name. The site uses its free test key, `1`, which is for development and educational use. An app store release needs a paid key.
+- Jina Reader fetches a linked page, at up to 20 requests a minute per visitor. Some recipe sites refuse it, and the app then explains how to paste or photograph the recipe instead.
+- Tesseract.js, from jsDelivr, reads photos on the visitor's device.
+
 ## Contact forms
 
 Both forms post to FormSubmit, which emails the studio. FormSubmit sends a confirmation email after the first live submission, and nothing is delivered until that link is clicked.
@@ -52,6 +61,9 @@ A message shows as sent only when the service confirms it. Otherwise the visitor
 ## Tests
 
 ```sh
+# Installing, offline use and the error message, for all four apps. Needs Playwright but no preview server.
+node tests/app-shell-checks.cjs
+
 node --test tests/domain-checks.mjs
 
 # Browser checks need the preview server running and an installed Playwright.

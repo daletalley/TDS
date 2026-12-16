@@ -14,6 +14,10 @@
   <meta property="og:image" content="https://talleydigitalstudio.com/assets/cookbook.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="Cookbook">
+  <script src="../app-kit/shell.js" data-name="TDS Cookbook" data-kept="Your saved recipes are still here."></script>
   <link rel="stylesheet" href="../app-kit/app.css">
   <link rel="stylesheet" href="cookbook.css">
   <link rel="stylesheet" href="cook.css">
@@ -24,12 +28,12 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead">
-    <a class="logo" href="#"><img src="logo.svg" width="34" height="34" alt="">TDS Cookbook</a>
+    <div class="brand-row"><a class="home-arrow" href="../" aria-label="Back to Talley Digital Studio" title="Back to Talley Digital Studio"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></a><a class="logo" href="#"><img src="logo.svg" width="34" height="34" alt="">TDS Cookbook</a></div>
     <nav id="nav" aria-label="Cookbook"></nav>
     <div id="new"></div>
   </header>
   <main class="main" id="main" tabindex="-1"><noscript>TDS Cookbook needs JavaScript to run.</noscript></main>
-  <footer class="colophon"><span>Saved on this device.</span><button class="link" id="backup" type="button">Backup and restore</button><a class="link" href="../#work">By Talley Digital Studio</a></footer>
+  <footer class="colophon"><span>Saved on this device.</span><button class="link" id="backup" type="button">Backup and restore</button><button type="button" data-install hidden>Install app</button><a class="link" href="../#work">By Talley Digital Studio</a></footer>
   <aside id="dock" aria-label="Cooking now" hidden></aside>
 </body>
 </html>

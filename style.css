@@ -173,3 +173,6 @@ main, .site-footer { position: relative; z-index: 2; }
 .project-details h2 { margin-bottom: 12px; }
 .service-links { margin: 36px 0 0; color: var(--tds-muted); }
 @media (max-width: 760px) { .questions { grid-template-columns: minmax(0,1fr); gap: 28px; } }
+.button.is-sending:disabled { color: white; background: var(--tds-accent-strong); border-color: transparent; cursor: progress; }
+.spinner { width: 18px; height: 18px; flex: none; border: 2.5px solid rgba(255,255,255,.4); border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
