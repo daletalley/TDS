@@ -167,3 +167,15 @@ html .topbar .nav .nav-apps a.nav-apps-all:hover { background: #2a3140; } .nav-a
 @media (hover: hover) and (min-width: 761px) and (max-width: 1180px) { .nav-group:hover .nav-apps { translate: 0 0; } }
 /* Just above phone width there isn't room for every link and the button on one line; Contact is already in the menu. */
 @media (min-width: 761px) and (max-width: 800px) { .header-cta { display: none; } }
+/* Automation drop-down: the four things it does, in order, in the Apps panel's style but one column. */
+.nav-auto { grid-template-columns: 1fr; width: 360px; } @media (max-width: 760px) { .nav-auto { width: auto; } }
+.nav-auto-lead { margin: 4px 10px 6px; color: var(--tds-muted, #5c6472); font-size: 13px; }
+.nav-auto-icon { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #10141c; transition: scale .3s var(--tds-ease), background-color .3s; } .nav-auto-icon svg { width: 24px; height: 24px; }
+.nav-auto-step:hover .nav-auto-icon { scale: 1.06; background: #ff5a36; }
+html .topbar .nav .nav-auto a.nav-apps-all { grid-column: auto; }
+.nav-group.is-open .nav-auto .nav-auto-step { animation: nav-auto-in .5s var(--tds-ease) backwards; } .nav-auto-step:nth-of-type(2) { animation-delay: .04s !important; } .nav-auto-step:nth-of-type(3) { animation-delay: .08s !important; } .nav-auto-step:nth-of-type(4) { animation-delay: .12s !important; }
+@keyframes nav-auto-in { from { opacity: 0; translate: 0 6px; } }
+@media (hover: hover) and (min-width: 761px) { .nav-group-auto:hover .nav-auto-step { animation: nav-auto-in .5s var(--tds-ease) backwards; } }
+@media (prefers-reduced-motion: reduce) { .nav-auto-step { animation: none !important; } }
+/* Without JavaScript the drop-down can't open, so a plain link takes its place. */
+.nav-ready .nav-plain { display: none !important; } body:not(.nav-ready) .nav-group-auto { display: none !important; }

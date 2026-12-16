@@ -216,21 +216,39 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
 .sample-home { --alt: #fdf3df; --alt-fg: #0b3d42; --alt-act: #0f5f66; --alt-act-ink: #fdf3df; }
 .sample-other { --alt: #fff; --alt-fg: #1d1780; --alt-act: #3a31d8; --alt-act-ink: #fff; }
 /* The frames themselves: a hint to try it, and on touch screens a tap first so the page still scrolls past. */
-.try-browser { position: relative; } .try-screen { cursor: default; }
-.try-tip { position: absolute; z-index: 3; left: 50%; bottom: 18px; translate: -50% 0; padding: 9px 16px; border-radius: 99px; background: rgb(16 20 28 / .82); color: #fff; font: 600 13px/1 var(--sans); pointer-events: none; backdrop-filter: blur(8px); transition: opacity .4s, translate .4s var(--tds-ease); animation: tip-in .6s 3.2s var(--tds-ease) backwards; } @keyframes tip-in { from { opacity: 0; translate: -50% 10px; } }
-.is-tried .try-tip { opacity: 0; translate: -50% 10px; }
-.try-done { position: absolute; z-index: 4; top: -14px; right: 7%; display: none; padding: 9px 18px; border-radius: 99px; background: var(--ink); color: #fff; font: 600 14px/1 var(--sans); cursor: pointer; box-shadow: 0 8px 20px rgb(16 20 28 / .3); }
-@media (pointer: coarse) {
-  .try-stage:not(.is-live) .s-scroll { overflow-y: hidden; }
-  .try-stage.is-live .try-done { display: block; animation: tip-in .4s var(--tds-ease) both; }
-  .try-stage.is-live .try-browser, .try-stage.is-live .try-phone { touch-action: pan-y; }
-}
-@media (prefers-reduced-motion: reduce) { .s-pin.is-dropping, .s-card, .s-sheet, .s-check, .s-ring, .s-open.is-open::before, .try-tip { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .s-pin.is-dropping, .s-card, .s-sheet, .s-check, .s-ring, .s-open.is-open::before { animation: none; } }
 
 /* On a computer the card sits in the middle of the frame; on narrow frames it rises from the bottom. */
 .s-sheet { align-items: center; } .s-card { margin-bottom: 0; }
 @container (max-width: 520px) { .s-sheet { align-items: flex-end; } .s-card { margin-bottom: calc(var(--u) * 2); } }
 /* On a computer the phone covers the browser's right edge, so the lower sections keep their content clear of it. */
 @container (min-width: 521px) { .s-sec > *, .s-foot > * { max-width: 64cqw; } .s-rows, .s-map, .s-quotes, .s-people, .s-gallery { width: 64cqw; } .s-gallery { width: 48cqw; } }
-.try-phone { isolation: isolate; } .try-tip.is-phone-tip { display: none; }
-@media (max-width: 620px) { .try-tip.is-phone-tip { display: block; bottom: 14px; } .try-done { right: 8px; top: -16px; } }
+
+/* The cue: what you can do with the sample. Mouse: a quiet line in the browser bar that fades once you've tried. Touch: a button. */
+.try-browser { position: relative; } .try-screen { cursor: default; }
+.try-cue { position: absolute; right: 12px; top: 50%; translate: 0 -50%; display: inline-grid; padding: 6px 12px; border-radius: 99px; background: #eef0f4; color: #3c4656; font: 600 12px/1 var(--sans); white-space: nowrap; transition: opacity .4s, background-color .25s, color .25s; animation: cue-in .6s 3s var(--tds-ease) backwards; }
+.try-cue > span { grid-area: 1 / 1; transition: opacity .25s; } .try-cue .is-on { opacity: 0; }
+@keyframes cue-in { from { opacity: 0; } }
+.is-tried .try-cue { opacity: 0; }
+.try-cue.is-below { display: none; }
+@media (pointer: coarse) {
+  .try-cue { cursor: pointer; background: var(--ink); color: #fff; } .is-tried .try-cue { opacity: 1; }
+  .is-live .try-cue { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgb(16 20 28 / .18); } .is-live .try-cue .is-off { opacity: 0; } .is-live .try-cue .is-on { opacity: 1; }
+  .try-stage:not(.is-live) .s-scroll { overflow-y: hidden; }
+  .try-stage.is-live .try-browser, .try-stage.is-live .try-phone { touch-action: pan-y; }
+}
+@media (max-width: 620px) {
+  .try-chrome .try-cue { display: none; }
+  .try-cue.is-below { position: static; display: inline-grid; translate: none; margin-top: 18px; padding: 11px 20px; font-size: 14px; }
+}
+/* Short screens (a phone on its side, a small laptop): the browser shrinks so the whole sample fits on screen. */
+@media (min-width: 621px) { .try-stage { max-width: max(420px, calc((100svh - 150px) * 1.702 / .93)); margin-left: max(var(--tds-gutter), calc((100% - var(--tds-content)) / 2)); } }
+@media (prefers-reduced-motion: reduce) { .try-cue { animation: none; } }
+/* Watches and other tiny, short screens: the phone shrinks to fit the screen's height, so the whole sample is visible at once. */
+@media (max-width: 620px) and (max-height: 560px) {
+  .try-phone { width: max(118px, min(78vw, calc((100svh - 64px) / 2.06))); border-width: 5px; border-radius: 22px; } .try-phone .try-screen { border-radius: 17px; }
+  .try-cue.is-below { margin-top: 10px; }
+}
+/* The frames clip but can never be scrolled themselves; only the page inside them scrolls. */
+.try-phone { isolation: isolate; } .try-phone, .try-browser, .try-screen { overflow: clip; }
+@media (max-width: 620px) { .try-phone { align-self: start; height: max-content; } }

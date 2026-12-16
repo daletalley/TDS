@@ -23,19 +23,19 @@
         layers: [['badge', .5], ['photo', .6], [['eyebrow', 'title', 'lede'], .7, [136, 100, 610, 304, 18]], ['directions', .78], ['header', .88], ['call', 1]] },
       p: { size: [390, 844],
         pieces: { eyebrow: [16, 94, 310, 29.5], title: [17.5, 145.5, 292, 84], lede: [17.5, 261.5, 330, 41.5], badge: [16, 330, 246, 44], directions: [16, 521, 358, 56], header: [0, 0, 390, 61], call: [16, 453, 358, 56] },
-        layers: [['badge', .5], [['eyebrow', 'title', 'lede'], .7, [4, 80, 382, 236, 16]], ['directions', .78], ['header', .88], ['call', 1]] } },
+        layers: [['badge', .5], [['eyebrow', 'title', 'lede'], .7, [4, 80, 382, 236, 16]], ['directions', .78], ['header', .88], ['call', 1]], need: 512 } },
     cms: { room: '#0675be', press: 'cta',
       d: { size: [1440, 900], focus: [150, 812],
         pieces: { bar: [0, 0, 1440, 53.4], logo: [57.6, 80.2, 220.2, 65.4], nav: [351, 102.6, 357.6, 16.2], cta: [1182.6, 83, 199.8, 58.2], title: [60, 267.2, 587.4, 116.4], text: [54.6, 434.6, 663, 228.6], more: [57.6, 708, 193.8, 58.2], photo: [775, 257.6, 607.2, 550.8] },
         layers: [['photo', .56], [['logo', 'nav'], .62, [36, 66, 696, 94, 14]], [['title', 'text'], .72, [34, 240, 708, 448, 18]], ['cta', .82], ['bar', .9], ['more', 1]] },
       p: { size: [390, 844],
         pieces: { bar: [0, 0, 390, 75], logo: [23, 100.5, 224, 65.5], burger: [326, 120.5, 35, 24], photo: [0, 190, 390, 288], title: [23.5, 508, 329.5, 127] },
-        layers: [['photo', .55], [['logo', 'burger'], .62, [0, 75, 390, 113, 0]], [['title'], .8, [8, 494, 374, 154, 14]], ['bar', .9]] } },
+        layers: [['photo', .55], [['logo', 'burger'], .62, [0, 75, 390, 113, 0]], [['title'], .8, [8, 494, 374, 154, 14]], ['bar', .9]], need: 652 } },
     nicole: { room: '#a31f3b', press: 'start',
       d: { size: [1440, 900], focus: [36, 792],
         pieces: { logo: [82.2, 43.8, 312.6, 63], nav: [877.8, 67.2, 325.2, 24], first: [249.8, 283.4, 942, 144], second: [249.8, 471.4, 940.8, 182.4], start: [631, 716, 178.2, 67.2] },
         layers: [['nav', .4, null, true], [['first', 'second'], .55, [181, 211, 1078, 611, 50]], [['logo'], .7, [62, 26, 352, 100, 16]], ['start', 1]] },
-      p: { size: [390, 844], focus: [0, 507],
+      p: { size: [390, 844], need: 509,
         pieces: { logo: [80.5, 37, 229, 45], burger: [326, 49.5, 35, 21], first: [48, 171, 294, 316] },
         layers: [[['logo', 'burger'], .6, [0, 14, 390, 90, 0]], [['first'], .8, [23, 121, 344, 384, 40]]] } }
   };
@@ -130,16 +130,19 @@
         left = Math.max(edge, W - cw * k * .95); top = floor - to * k - (W < H ? Math.max(0, floor - 72 - (to - from) * k) / 2 : 0); fade = to * k;
       } else {
         // On a phone the page runs edge to edge and is cut where nothing is, never through a piece.
-        k = W / cw; left = 0; top = 76;
-        crop = Math.min(ch, focus ? focus[1] : ch, Math.max(H * .3, floor - top) / k);
-        for (const layer of site.layers) if (!layer.plate && layer.y < crop && layer.y + layer.h > crop && layer.y > crop * .6) crop = layer.y - 4;
+        // A phone page shrinks just enough to show its important rows, and sits centred like a phone held up.
+        // It is never cut through a piece: the cut moves up to just above it, so the page has no empty holes.
+        top = 76; const room = Math.max(H * .3, floor - top), need = site.info.p.need || ch;
+        k = clamp(room / need, .62, 1) * W / cw; left = (W - cw * k) / 2;
+        crop = Math.min(ch, need, room / k);
+        for (let again = true; again;) { again = false; for (const layer of site.layers) if (!layer.plate && layer.y < crop - 1 && layer.y + layer.h > crop + 1) { crop = layer.y - 4; again = true; } }
         fade = crop * k;
       }
       const fw = cw * k, fh = crop * k;
       site.vx = left + fw / 2; site.vy = (Math.max(top, 0) + Math.min(top + fh, floor)) / 2;
       site.layers.forEach(layer => {
         const r = layer.plate ? { x: left, y: top, w: fw, h: fh } : { x: left + layer.x * k, y: top + layer.y * k, w: layer.w * k, h: layer.h * k };
-        layer.cut = !layer.plate && layer.y + layer.h > crop;
+        layer.cut = !layer.plate && layer.y + layer.h > crop + 1;
         layer.ox = r.x + r.w / 2; layer.oy = r.y + r.h / 2;
         layer.dir = Math.abs(layer.ox - site.vx) > r.w * .2 ? Math.sign(layer.ox - site.vx) : (layer.index % 2 ? 1 : -1);
         layer.up = Math.sign(layer.oy - site.vy) || -1;
@@ -168,11 +171,27 @@
     return 3;
   }
   // How far a site is from its resting moment: -1 still ahead, 0 at rest, 1 passed. The scroll sets the pace, so this is a plain S-curve.
+  // The camera follows the scroll closely, but eases, and never moves faster than about one site a second.
+  // Wheel steps, flicks and the glide between sites all become one smooth flight.
+  const FASTEST = 1.1;
+  let cam = NaN, pace = 0, before = 0;
+  function follow(now) {
+    const passed = Math.min(50, now - before || 16), goal = camera(scrolled());
+    before = now;
+    if (!near || Number.isNaN(cam) || goal <= -1 || goal >= 3) { cam = goal; pace = 0; return cam; }
+    const want = clamp((goal - cam) / .14, -FASTEST, FASTEST);
+    pace += (want - pace) * (1 - Math.exp(-passed / 90));
+    const step = pace * passed / 1000;
+    if (Math.abs(goal - cam) < .0005 || Math.sign(goal - cam) !== Math.sign(goal - cam - step)) { cam = goal; pace = 0; } else cam += step;
+    return cam;
+  }
   const away = (c, i) => c <= i - 1 ? -1 : c < i ? smooth(i - 1, i, c) - 1 : c <= i ? 0 : c < i + 1 ? smooth(i, i + 1, c) : 1;
 
   function draw(now) {
-    const c = camera(scrolled()), { w: W, h: H, p: P } = size, t = now / 1000;
-    mouse.x += (mouse.toX - mouse.x) * .06; mouse.y += (mouse.toY - mouse.y) * .06;
+    const lag = 1 - Math.exp(-Math.min(50, now - (mouse.at || now - 16)) / 260); mouse.at = now;
+    const c = follow(now), { w: W, h: H, p: P } = size, t = now / 1000;
+    mouse.x += (mouse.toX - mouse.x) * lag; mouse.y += (mouse.toY - mouse.y) * lag;
+    mark(c);
     const room = c < 1 ? mix(SITES.dale.room, SITES.cms.room, smooth(.25, .75, c)) : c < 2 ? mix(SITES.cms.room, SITES.nicole.room, smooth(1.25, 1.75, c)) : mix(SITES.nicole.room, '#ffffff', smooth(2.05, 2.35, c));
     if (room !== painted) { painted = room; section.style.setProperty('--now', room); cards.forEach(card => card.style.setProperty('--bg', room)); }
     // One soft light in the room: it waits high on the left at rest and sweeps across as the pieces pass.
@@ -201,6 +220,8 @@
           if (layer.fade) alpha *= 1 - smooth(.03, .18, d);
           // A large piece of page would fill the whole screen as it passes, so it melts away first.
           if (layer.words && layer.w * layer.h > cw * ch * .2) alpha *= 1 - smooth(.1, .32, d);
+          // After the last site the page turns white for what comes next, so nothing may still be flying then.
+          if (i === sites.length - 1) alpha *= 1 - smooth(.06, .28, d);
         } else if (d < 0) {
           // Arriving: already large behind the last pieces, settling as it comes into focus.
           z = d * P * (layer.plate ? 1.1 : 1.1 - .3 * s);
@@ -231,6 +252,17 @@
         }
       }
     });
+  }
+  // Where you are: one, two or three, with a line for each site that fills as you go. Each line takes you there.
+  let marker, marks = [], markShown = '';
+  function mark(c) {
+    if (!marker) return;
+    const at = clamp(Math.round(c), 0, 2), fill = sites.map((_, i) => clamp(c - i + 1));
+    const key = at + fill.map(v => v.toFixed(2)).join() + (c > -.6 && c < 2.4);
+    if (key === markShown) return; markShown = key;
+    marker.classList.toggle('is-shown', c > -.6 && c < 2.4);
+    marker.querySelector('b').textContent = at + 1;
+    marks.forEach((line, i) => { line.style.setProperty('--fill', Math.min(fill[i], 1).toFixed(3)); line.classList.toggle('is-here', i === at); });
   }
   const loop = now => { draw(now); frame = near && !document.hidden ? requestAnimationFrame(loop) : 0; };
   const wake = () => { if (live && near && !frame) frame = requestAnimationFrame(loop); };
@@ -268,6 +300,10 @@
     const signal = (stop = new AbortController()).signal;
     section.classList.add('is-live');
     light = document.createElement('div'); light.className = 'work-light'; stage.prepend(light);
+    marker = document.createElement('div'); marker.className = 'work-marker'; marker.setAttribute('aria-hidden', 'true');
+    marker.innerHTML = '<span class="work-count"><b>1</b>/3</span>';
+    marks = sites.map((site, i) => { const line = document.createElement('button'); line.type = 'button'; line.tabIndex = -1; line.className = 'work-mark'; line.title = site.card.querySelector('h3 a').firstChild.textContent; line.addEventListener('click', () => travel((RESTS[i][0] + RESTS[i][1]) / 2)); marker.append(line); return line; });
+    stage.append(marker);
     build(); layout();
     new IntersectionObserver((entries, watcher) => {
       if (!live) return watcher.disconnect();
@@ -290,7 +326,7 @@
     if (!live) return;
     live = near = false; stop.abort(); release(); cancelAnimationFrame(frame); frame = 0;
     section.classList.remove('is-live', 'is-near'); section.removeAttribute('style'); painted = '';
-    light.remove();
+    light.remove(); marker.remove(); marker = null; marks = []; markShown = ''; cam = NaN;
     sites.forEach(site => { site.scene?.remove(); site.scene = null; site.say.removeAttribute('style'); site.card.removeAttribute('style'); site.card.classList.remove('is-on', 'is-rest'); });
     form = '';
     rooms(true);

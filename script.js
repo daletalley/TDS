@@ -2,9 +2,10 @@
   const menu = document.getElementById('menu');
   const nav = document.getElementById('nav');
   const mobile = window.matchMedia('(max-width: 760px)');
-  const group = document.querySelector('.nav-group'), more = group?.querySelector('.nav-more');
-  const showApps = open => { group?.classList.toggle('is-open', open); more?.setAttribute('aria-expanded', String(open)); };
-  more?.addEventListener('click', () => showApps(more.getAttribute('aria-expanded') !== 'true'));
+  // Drop-downs in the bar (Apps, Automation). One is open at a time.
+  const groups = [...document.querySelectorAll('.nav-group')];
+  const showApps = (open, only) => groups.forEach(group => { const on = open && group === only; group.classList.toggle('is-open', on); group.querySelector('.nav-more').setAttribute('aria-expanded', String(on)); });
+  groups.forEach(group => { const button = group.querySelector('.nav-more'); button.addEventListener('click', () => showApps(button.getAttribute('aria-expanded') !== 'true', group)); });
   const closeMenu = (restoreFocus = false) => {
     showApps(false);
     const wasOpen = document.body.classList.contains('menu-open');
@@ -33,7 +34,8 @@
     }
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && more?.getAttribute('aria-expanded') === 'true' && !document.body.classList.contains('menu-open')) { showApps(false); more.focus(); return; }
+    const more = document.querySelector('.nav-more[aria-expanded=true]');
+    if (event.key === 'Escape' && more && !document.body.classList.contains('menu-open')) { showApps(false); more.focus(); return; }
     if (event.key === 'Escape') closeMenu(true);
   });
   document.addEventListener('click', event => {

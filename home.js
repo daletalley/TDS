@@ -318,12 +318,17 @@
     new ResizeObserver(() => { name(input.value); point(); }).observe(stage);
     // Mouse and trackpad scroll the samples right away. On a touch screen a tap turns them on, so the page itself still scrolls past.
     const coarse = matchMedia('(pointer: coarse)');
-    const hint = el('span', 'try-tip', coarse.matches ? 'Tap to try it' : 'Scroll it, click it'); hint.setAttribute('aria-hidden', 'true');
-    const finished = el('span', 'try-done', 'Done'); finished.setAttribute('aria-hidden', 'true');
-    const hint2 = hint.cloneNode(true); hint2.classList.add('is-phone-tip'); document.querySelector('.try-browser').append(hint); document.querySelector('.try-phone').append(hint2); stage.append(finished);
+    // One small cue, in the browser's bar on wide screens and under the phone on narrow ones. It never covers the sample.
+    // With a mouse it just says what you can do. On touch it turns the sample on, then becomes Done to turn it off.
+    const cue = () => { const node = el('span', 'try-cue'); node.append(el('span', 'is-off', coarse.matches ? 'Tap to try it' : 'Scroll it, click it'), el('span', 'is-on', 'Done')); node.setAttribute('aria-hidden', 'true'); return node; };
+    const cues = [cue(), cue()]; cues[1].classList.add('is-below');
+    document.querySelector('.try-chrome').append(cues[0]); stage.append(cues[1]);
+    cues.forEach(node => {
+      node.addEventListener('pointerdown', event => event.stopPropagation());
+      node.addEventListener('click', event => { event.stopPropagation(); if (!coarse.matches) return; take(); tried(); stage.classList.toggle('is-live'); });
+    });
     stage.addEventListener('pointerdown', () => { take(); stage.classList.add('is-live'); tried(); });
     stage.addEventListener('wheel', () => { take(); tried(); }, { passive: true });
-    finished.addEventListener('click', event => { event.stopPropagation(); stage.classList.remove('is-live'); });
     document.addEventListener('pointerdown', event => { if (!stage.contains(event.target)) stage.classList.remove('is-live'); });
     if (!still.matches && !early) show();
     still.addEventListener('change', take);
