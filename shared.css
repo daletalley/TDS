@@ -1,6 +1,8 @@
 /* Talley Digital Studio — shared material, type, and interaction system. */
+/* Saying "light dark" on the root keeps Safari's Adaptive Dark Mode from repainting the page; the body keeps every control light. */
+body { color-scheme: light; }
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --tds-paper: #ecf1f8;
   --tds-ambient-blue: #c8dcf5;
   --tds-ambient-lavender: #e8dcf4;

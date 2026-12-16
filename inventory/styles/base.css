@@ -1,8 +1,10 @@
 /* Shop floor: steel on black, safety yellow for what needs a person, condensed lettering. Large, quiet, easy to hit. */
 /* For devices with no condensed face: an ordinary one already installed, drawn smaller so names still fit. */
 @font-face { font-family: "Compact fallback"; src: local("Roboto Bold"), local("Roboto-Bold"), local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("DejaVu Sans Bold"); font-weight: 700; size-adjust: 80%; }
+/* Saying "light dark" on the root keeps Safari's Adaptive Dark Mode from repainting the page; the body keeps every control light. */
+body { color-scheme: dark; }
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
   --yellow: #ffc21a; --on-yellow: #17130a; --red: #ff6b5c; --red-text: #ff8f83;
   --ink: #f4f5f6; --muted: #aab2bb; --floor: #0f1113; --plate: #191c20; --raised: #262b31; --line: #2c3137; --edge: #69737e; --stock: #93a0ae;
   --display: "DIN Condensed", "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", "sans-serif-condensed", "Compact fallback", sans-serif;

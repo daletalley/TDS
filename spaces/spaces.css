@@ -10,7 +10,7 @@
   --text-small: 12.800px; --text: 16px; --text-lead: 20px; --text-title: 25px; --text-big: 32px; --text-huge: 46px;
 }
 @supports (transition-timing-function: linear(0, 1)) { :root { --settle: linear(0, .049, .166, .313, .466, .608, .731, .831, .907, .962, .998, 1.021, 1.032, 1.036, 1.034, 1.029, 1.023, 1.017, 1.012, 1.007, 1.004, 1.002, 1, 1); } }
-:root.dark { color-scheme: dark; }
+:root.dark, :root.dark body { color-scheme: dark; }
 :root { background: var(--world, #5440dc); }
 body { overflow: hidden; font-size: var(--text); }
 button { -webkit-tap-highlight-color: transparent; }

@@ -1,6 +1,8 @@
 /* Shared structure for the studio apps. Each app sets its own colors, type, corners, and layout. */
+/* Saying "light dark" on the root keeps Safari's Adaptive Dark Mode from repainting the page; the body keeps every control light. */
+body { color-scheme: light; }
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --brand: #14614a; --brand-dark: #0e4a38; --brand-soft: #e7f1ed;
   --ink: #1b1f1d; --muted: #616863; --line: #e3e6e3; --line-strong: #858d88; --page: #f6f7f5; --surface: #fff;
   --red: #a3302a; --red-soft: #fbeceb; --amber: #7d5200; --amber-soft: #fdf2da; --green: #1c6846; --green-soft: #e6f3ec;

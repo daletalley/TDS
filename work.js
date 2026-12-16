@@ -116,11 +116,13 @@
 
   function layout() {
     if ((innerWidth < 700 ? 'p' : 'd') !== form) build();
-    const W = stage.clientWidth, H = stage.clientHeight, box = stage.getBoundingClientRect();
+    const W = stage.clientWidth, H = stage.clientHeight;
     Object.assign(size, { w: W, h: H, p: Math.max(W, H) * .9, dpr: devicePixelRatio || 1 });
     sites.forEach(site => {
-      const { size: [cw, ch], focus } = site.info[form], say = site.say.getBoundingClientRect(), edge = say.left - box.left;
-      const floor = say.top - box.top - clamp(H * .035, 16, 32);
+      // Where the words rest, read from layout rather than from the screen: draw() slides them while a site arrives,
+      // and Safari often runs this before it has jumped to #work, so a screen reading caught them mid-slide.
+      const { size: [cw, ch], focus } = site.info[form], edge = site.card.offsetLeft + site.say.offsetLeft;
+      const floor = site.card.offsetTop + site.say.offsetTop - clamp(H * .035, 16, 32);
       let k, left, top, crop = ch, fade;
       if (form === 'd') {
         // The site fills the room: most of the width, running off the right edge, its key rows ending just above the words.
@@ -133,7 +135,8 @@
         // A phone page shrinks just enough to show its important rows, and sits centred like a phone held up.
         // It is never cut through a piece: the cut moves up to just above it, so the page has no empty holes.
         top = 76; const room = Math.max(H * .3, floor - top), need = site.info.p.need || ch;
-        k = clamp(room / need, .62, 1) * W / cw; left = (W - cw * k) / 2;
+        // Phones wider than the 390px capture must not scale it up past the room, or its last important rows get cut off.
+        k = clamp(room / need, .62 * W / cw, W / cw); left = (W - cw * k) / 2;
         crop = Math.min(ch, need, room / k);
         for (let again = true; again;) { again = false; for (const layer of site.layers) if (!layer.plate && layer.y < crop - 1 && layer.y + layer.h > crop + 1) { crop = layer.y - 4; again = true; } }
         fade = crop * k;
@@ -155,7 +158,7 @@
           for (const { img, at: [x, y, w, h] } of layer.words) Object.assign(img.style, { left: (x - layer.x) * k + 'px', top: (y - layer.y) * k + 'px', width: w * k + 'px', height: h * k + 'px' });
         }
         // The page fades out below its key rows, so the words below sit on calm color, never on the site's own text.
-        if (layer.plate) layer.el.style.maskImage = fade < fh - 1 ? `linear-gradient(#000 ${fade - 40}px,transparent ${fade + 12}px)` : '';
+        if (layer.plate) layer.el.style.webkitMaskImage = layer.el.style.maskImage = fade < fh - 1 ? `linear-gradient(#000 ${fade - 40}px,transparent ${fade + 12}px)` : '';
         layer.last = '';
       });
     });
@@ -313,6 +316,14 @@
     addEventListener('scroll', () => { wake(); if (!glide) { clearTimeout(idle); idle = setTimeout(settle, 170); } }, { passive: true, signal });
     for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, release, { passive: true, capture: true, signal });
     addEventListener('resize', layout, { signal });
+    // Safari settles the stage's height (svh, toolbars) and the words' wrapping after this first measure without
+    // always firing a resize, which left each site sized for a screen that never was. Measure again whenever they change.
+    let again = 0;
+    const relayout = () => { if (!again) again = requestAnimationFrame(() => { again = 0; if (live) layout(); }); };
+    if (window.ResizeObserver) { const watch = new ResizeObserver(relayout); watch.observe(stage); sites.forEach(site => watch.observe(site.say)); signal.addEventListener('abort', () => { watch.disconnect(); cancelAnimationFrame(again); }); }
+    document.fonts?.ready.then(relayout);
+    addEventListener('load', relayout, { once: true, signal });
+    addEventListener('pageshow', relayout, { signal });
     document.addEventListener('visibilitychange', wake, { signal });
     stage.addEventListener('pointermove', event => { if (event.pointerType !== 'mouse') return; const box = stage.getBoundingClientRect(); mouse.toX = (event.clientX - box.left) / box.width * 2 - 1; mouse.toY = (event.clientY - box.top) / box.height * 2 - 1; }, { signal });
     stage.addEventListener('pointerleave', () => { mouse.toX = mouse.toY = 0; }, { signal });
