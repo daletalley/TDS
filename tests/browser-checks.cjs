@@ -80,6 +80,8 @@ fs.mkdirSync(output, { recursive: true });
   await page.route('**/api/test-contact', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
   await form.locator('[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('[data-contact-status]').dataset.kind === 'success');
+  await form.getByRole('button', { name: 'Send another message' }).click();
+  assert.equal(await form.locator('[name="name"]').evaluate(node => node === document.activeElement), true);
   await page.unroute('**/api/test-contact');
   // The live relay, always intercepted: an unconfirmed send keeps the details as a draft; a confirmed one clears the form.
   await form.evaluate(node => { node.dataset.endpoint = node.dataset.savedEndpoint; });
@@ -101,6 +103,9 @@ fs.mkdirSync(output, { recursive: true });
   assert.deepEqual([sentBody.interest, sentBody.email, sentBody.name, sentBody.message, sentBody.source], ['Website', 'sample@example.test', 'Sample Visitor', 'Relay check.', '/']);
   assert(sentBody.subject && !('botcheck' in sentBody), 'A person never trips the spam trap');
   await page.waitForFunction(() => document.querySelector('[data-contact-status]').dataset.kind === 'success');
+  assert.equal(await form.locator('.contact-sent h3').evaluate(node => node === document.activeElement), true, 'The confirmation is announced');
+  assert.match(await form.locator('.contact-sent').innerText(), /Message sent[\s\S]*Thanks, Sample\.[\s\S]*sample@example\.test/);
+  assert.equal(await form.locator('[type="submit"]').isVisible(), false);
   assert.equal(await form.locator('[name="message"]').inputValue(), '');
   assert.equal(await form.locator('.contact-draft').isVisible(), false);
   console.log('PASS contact validation, draft, failure, unconfirmed and confirmed receiving responses (mocked)');

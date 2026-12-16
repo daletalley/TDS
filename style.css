@@ -176,3 +176,9 @@ main, .site-footer { position: relative; z-index: 2; }
 .button.is-sending:disabled { color: white; background: var(--tds-accent-strong); border-color: transparent; cursor: progress; }
 .spinner { width: 18px; height: 18px; flex: none; border: 2.5px solid rgba(255,255,255,.4); border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.contact-form.is-sent > :not(.contact-sent) { display: none; }
+.contact-sent { display: grid; justify-items: center; gap: 14px; padding: 40px 8px; text-align: center; }
+.contact-sent h3 { margin: 4px 0 0; font-size: 28px; outline: 0; } .contact-sent p { max-width: 40ch; margin: 0; overflow-wrap: anywhere; } .contact-sent .button { margin-top: 10px; }
+.sent-mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #17794a; color: white; animation: sent .35s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes sent { from { transform: scale(.5); opacity: 0; } }
+.contact-sent a { white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }

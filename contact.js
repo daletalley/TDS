@@ -112,6 +112,7 @@
         if (sent) {
           form.reset();
           if (draft) draft.hidden = true;
+          showSent(values);
         }
         if (failed) {
           showDraft(values, payload);
@@ -125,6 +126,24 @@
       submit.classList.replace('button-primary', 'button-secondary');
       status.textContent = 'Draft prepared. No message has been sent.';
     });
+    /** Takes the form's place, so nobody has to wonder whether it went through. */
+    function showSent({ name, email }) {
+      const panel = document.createElement('div');
+      panel.className = 'contact-sent';
+      panel.innerHTML = '<span class="sent-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h3 tabindex="-1">Message sent</h3><p data-sent-to></p><p>Need to talk sooner? Call <a href="tel:19139404441">913-940-4441</a>.</p><button class="button button-secondary" type="button">Send another message</button>';
+      panel.querySelector('[data-sent-to]').textContent = `Thanks, ${name.trim().split(/\s+/)[0]}. Your message is on its way to Dale, who will reply to ${email.trim()}.`;
+      panel.querySelector('button').addEventListener('click', () => {
+        panel.remove();
+        form.classList.remove('is-sent');
+        status.textContent = '';
+        delete status.dataset.kind;
+        form.querySelector('[name="name"]').focus();
+      });
+      form.classList.add('is-sent');
+      form.append(panel);
+      panel.scrollIntoView({ block: 'center' });
+      panel.querySelector('h3').focus({ preventScroll: true });
+    }
     function showDraft(values, payload) {
       const subject = subjectFor(payload);
       const lines = [
