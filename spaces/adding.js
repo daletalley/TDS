@@ -39,7 +39,7 @@ export function createAdding({ getData, change, say, currentId, revealTile, boar
 
   /** Handle a page sent here by the bookmark, then remove it from the address so a reload doesn't repeat it. */
   async function receiveCapture() {
-    const params = new URLSearchParams(location.search);
+    const params = new URLSearchParams(location.hash.includes('addUrl=') ? location.hash.slice(1) : location.search);
     if (!params.has('addUrl')) return;
     history.replaceState(null, '', location.pathname);
     const wanted = getData().folders.find(folder => folder.id === params.get('space'))?.id ?? currentId();

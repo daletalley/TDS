@@ -124,19 +124,36 @@ export function createDialogs({ getData, change, isDark, revealTile, addTile, ad
       const when = at => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(at);
       openDialog({ label: 'Recently deleted', build: ({ close, refresh }) => {
         const entries = getData().deleted ?? [];
+        // The samples go together, so a pile of them never hides something of your own.
+        const isSample = entry => Boolean(entry.tile?.sample);
+        const samples = entries.filter(isSample).length > 3 ? entries.filter(isSample) : [];
+        const own = samples.length ? entries.filter(entry => !isSample(entry)) : entries;
+        const row = entry => {
+          const entryId = spaces.deletedId(entry);
+          const name = entry.folder?.name ?? spaces.titleOf(entry.tile);
+          return h('li', {}, h('div', {}, h('strong', { class: 'truncate' }, name), h('span', { class: 'muted' }, `${entry.folder ? `Space with ${plural(entry.folder.links.length, 'tile')}` : `From ${entry.folderName || 'a space'}`}, ${when(entry.at)}`)),
+            button('Put back', async () => {
+              if (!await change(data => spaces.restoreDeleted(data, entryId), `${name} is back.`)) return;
+              close();
+              if (entry.tile) revealTile(entryId);
+            }, { key: `restore-${entryId}`, 'aria-label': `Put back ${name}` }));
+        };
         return [dialogHeader('Recently deleted', entries.length ? null : 'Deleted tiles and spaces wait here in case you want them back.', close),
-          h('ul', { class: 'deleted' }, entries.map(entry => {
-            const entryId = spaces.deletedId(entry);
-            const name = entry.folder?.name ?? spaces.titleOf(entry.tile);
-            return h('li', {}, h('div', {}, h('strong', { class: 'truncate' }, name), h('span', { class: 'muted' }, `${entry.folder ? `Space with ${plural(entry.folder.links.length, 'tile')}` : `From ${entry.folderName || 'a space'}`}, ${when(entry.at)}`)),
-              button('Put back', async () => {
-                if (!await change(data => spaces.restoreDeleted(data, entryId), `${name} is back.`)) return;
-                close();
-                if (entry.tile) revealTile(entryId);
-              }, { key: `restore-${entryId}`, 'aria-label': `Put back ${name}` }));
-          })),
+          own.length > 0 && h('ul', { class: 'deleted' }, own.map(row)),
+          samples.length > 0 && h('details', { class: 'deleted-samples' }, h('summary', { key: 'deleted-samples' }, `Sample tiles (${samples.length})`),
+            button('Put them all back', async () => { if (await change(data => samples.reduce((next, entry) => spaces.restoreDeleted(next, spaces.deletedId(entry)), data), 'Sample tiles are back.')) close(); }, { key: 'restore-samples' }),
+            h('ul', { class: 'deleted' }, samples.map(row))),
           h('footer', { class: 'dialog-foot' }, entries.length > 0 && button('Clear this list', async () => { if (await change(spaces.forgetDeleted, 'List cleared.')) refresh(); }, { kind: 'quiet push', key: 'clear-deleted' }), button('Close', close, { key: 'deleted-close' }))];
       } });
+    },
+    /** A button for the browser's own bookmarks bar. The page goes in the part of the address that is never sent to a server. */
+    savePages() {
+      const home = new URL('./', location.href).href;
+      const code = `javascript:void open(${JSON.stringify(home)}+'#'+new URLSearchParams({addUrl:location.href,addTitle:document.title}))`;
+      openDialog({ label: 'Save pages as you browse', build: ({ close }) => [dialogHeader('Save pages as you browse', null, close), h('div', { class: 'dialog-body save-pages' },
+        h('p', {}, 'Drag this button to your bookmarks bar. Then click it on any page to save that page here.'),
+        h('a', { class: 'button primary', href: code, key: 'bookmark', draggable: 'true', onclick: event => event.preventDefault() }, 'Save to Spaces'),
+        h('p', { class: 'muted' }, `No bookmarks bar? Press ${/Mac/.test(navigator.platform) ? '⇧⌘B' : 'Ctrl Shift B'} to show it.`)), h('footer', { class: 'dialog-foot' }, button('Close', close, { key: 'save-pages-close' }))] });
     },
     shortcuts() {
       const command = /Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl ';

@@ -78,3 +78,4 @@ textarea.address { field-sizing: content; min-height: 46px; max-height: 8em; res
   @keyframes open-launcher { from { opacity: 0; translate: 0 -14px; } }
 }
 @media (max-width: 800px) and (prefers-reduced-motion: no-preference) { .menu:popover-open { animation-name: rise-menu; } @keyframes rise-menu { from { translate: 0 60px; opacity: 0; } } }
+.deleted-samples { padding: 4px 20px 12px; } .deleted-samples summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; } .deleted-samples summary::before { content: "›"; margin-right: 10px; transition: transform .15s; } .deleted-samples[open] summary::before { transform: rotate(90deg); } .deleted-samples .deleted { padding-inline: 0; }

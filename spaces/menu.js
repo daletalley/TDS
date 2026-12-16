@@ -140,6 +140,7 @@ export function appMenu(anchor, { getData, change, dialogs, backup }) {
         row('Recently deleted', then(dialogs.deleted), { icon: 'undo', key: 'deleted' }),
         row('Backup and restore', then(backup), { icon: 'download', key: 'backup', id: 'backup' }),
         window.TDSShell?.canInstall() && row('Install app', then(() => window.TDSShell.install()), { icon: 'plus', key: 'install' }),
+        matchMedia('(hover: hover) and (min-width: 801px)').matches && row('Save pages as you browse', then(dialogs.savePages), { icon: 'link', key: 'save-pages' }),
         row('Keyboard shortcuts', then(dialogs.shortcuts), { icon: 'columns', kind: 'keys-row', key: 'shortcuts' }))
     ];
   });

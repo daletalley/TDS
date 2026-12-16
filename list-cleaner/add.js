@@ -5,7 +5,7 @@ const FILE_TYPES = '.xlsx,.csv,.tsv,.txt,.json,application/vnd.openxmlformats-of
 
 export function addScreen(app) {
   const { view } = app;
-  const file = h('input', { type: 'file', class: 'sr-only', tabindex: -1, 'aria-hidden': 'true', accept: FILE_TYPES, onchange: event => app.openFile(event.target.files[0]) });
+  const file = h('input', { type: 'file', hidden: true, accept: FILE_TYPES, onchange: event => app.openFile(event.target.files[0]) });
   const pasted = h('textarea', { key: 'pasted', rows: 6, spellcheck: 'false', 'aria-label': 'Your rows', placeholder: 'Click here and paste your rows' });
   // A paste is the whole answer, so there is no need to press anything after it.
   pasted.addEventListener('paste', event => { event.preventDefault(); app.openText(event.clipboardData.getData('text/plain')); });

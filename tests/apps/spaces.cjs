@@ -316,6 +316,7 @@ async function ownTilesOutliveSamples(page) {
   assert.deepEqual(await order(page), ['Canva'], 'A sample moved to another space is kept');
   await key(page, 'settings').click();
   await key(page, 'deleted').click();
+  await key(page, 'deleted-samples').click();
   await page.getByRole('button', { name: 'Put back Calendar' }).waitFor();
 }
 async function unsavedWriting(page) {
@@ -405,6 +406,17 @@ async function everyAddIsSeen(page) {
   await page.goto(`${url}?capture=1&addUrl=${encodeURIComponent('https://example.com/bookmark')}&addTitle=Bookmarked`);
   await here(page).getByRole('link', { name: 'Bookmarked' }).waitFor();
   await check('Bookmarked', 'capture');
+  if (await page.evaluate(() => matchMedia('(hover: hover) and (min-width: 801px)').matches)) {
+    await key(page, 'settings').click();
+    await key(page, 'save-pages').click();
+    const code = await key(page, 'bookmark').getAttribute('href');
+    const opened = await page.evaluate(script => { let address; window.open = to => { address = to; }; document.title = 'A & B'; (0, eval)(script.replace('javascript:', '')); return address; }, code);
+    assert(!new URL(opened).search && opened.includes('#addUrl='), 'The saved page stays out of server logs');
+    await page.goto('about:blank');
+    await page.goto(opened);
+    await here(page).getByRole('link', { name: 'A & B' }).waitFor();
+    assert.equal(new URL(page.url()).hash, '');
+  }
 }
 async function recentlyDeleted(page) {
   await open(page);
@@ -433,6 +445,14 @@ async function recentlyDeleted(page) {
   assert.equal(await page.locator('.tab').count(), 4);
   assert((await order(page)).includes('Drive'));
   assert.equal((await saved(page)).deleted, undefined);
+  await page.getByRole('button', { name: /Remove all samples/ }).click();
+  await settle(page);
+  await key(page, 'settings').click();
+  await key(page, 'deleted').click();
+  await key(page, 'deleted-samples').click();
+  await key(page, 'restore-samples').click();
+  await page.locator('dialog').waitFor({ state: 'detached' });
+  await tile(page, 'Email').first().waitFor();
 }
 async function namesStayInView(page) {
   await open(page);
