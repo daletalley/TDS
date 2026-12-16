@@ -3,6 +3,10 @@ import { h, icon } from '../app-kit/ui.js';
 import * as spaces from './domain.js';
 import { markShapes } from './marks.js';
 import { keepDraft, dropDraft } from './drafts.js';
+import { play, fadeAway, swapText, BOUNCE, GLIDE } from './springs.js';
+
+/** A few blocks of foam in a space's colors, with room left for one more. Shown where nothing has been added yet. */
+export const blocks = tiles => h('div', { class: 'blocks', 'aria-hidden': 'true' }, [2, 4, 1].map(index => h('i', { style: { background: tiles[index].face } })), h('i', { class: 'room' }));
 
 /* Icons the shared set doesn't have. */
 const GLYPHS = {
@@ -63,8 +67,41 @@ function noteView(tile, { saveNote, say }) {
 }
 export const cutMessage = (length, kept) => `A note holds ${spaces.NOTE_LIMIT.toLocaleString()} characters. The first ${kept.toLocaleString()} of ${length.toLocaleString()} pasted were kept.`;
 
+const countOf = ({ items }) => { const left = items.filter(item => !item.done).length; return items.length ? (left ? `${left} left` : 'All done') : ''; };
+const itemView = (tile, item, toggleItem) => h('label', { class: 'item', 'data-item': item.id },
+  h('input', { type: 'checkbox', checked: item.done, key: `item-${item.id}`, onchange: () => toggleItem(tile.id, item.id) }), h('span', {}, h('span', { class: 'words' }, item.text)));
+
+/** Bring a checklist up to date row by row, so a tick can draw itself and what is being typed is left alone. */
+function patchList(body, tile, { toggleItem }) {
+  const list = body.querySelector('.list-items');
+  const rows = new Map([...list.children].filter(row => !row.inert).map(row => [row.dataset.item, row]));
+  const before = new Map([...rows.values()].map(row => [row, row.offsetTop]));
+  const order = tile.items.map(item => {
+    const row = rows.get(item.id) ?? itemView(tile, item, toggleItem);
+    rows.delete(item.id);
+    row.querySelector('input').checked = item.done;
+    const words = row.querySelector('.words');
+    if (words.textContent !== item.text) { words.textContent = item.text; play(words, { opacity: [0, 1] }, { duration: 260 }); }
+    return row;
+  });
+  for (const row of rows.values()) {
+    Object.assign(row.style, { position: 'absolute', top: `${before.get(row)}px`, left: '6px', right: '6px' });
+    fadeAway(row, { opacity: [1, 0], transform: ['none', 'translateX(-14px)'] });
+  }
+  order.forEach((row, index) => { if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null); });
+  for (const row of order) {
+    if (!before.has(row)) play(row, { opacity: [0, 1], transform: ['translateY(-10px)', 'none'] }, { duration: 380, easing: BOUNCE });
+    else if (before.get(row) !== row.offsetTop) play(row, { transform: [`translateY(${before.get(row) - row.offsetTop}px)`, 'none'] }, { duration: 380, easing: BOUNCE });
+  }
+  const count = body.querySelector('.list-head .tile-meta');
+  const finished = count.textContent !== 'All done' && countOf(tile) === 'All done';
+  swapText(count, countOf(tile));
+  // The last tick runs down the whole list.
+  if (finished) order.forEach((row, index) => play(row, { transform: ['none', 'translateX(7px)', 'none'] }, { duration: 420, delay: 220 + index * 45, easing: 'ease-in-out' }));
+  list.dispatchEvent(new Event('scroll')); // How many rows are further down may have changed.
+}
+
 function listView(tile, { toggleItem, addItem }) {
-  const left = tile.items.filter(item => !item.done).length;
   const field = h('input', { class: 'list-add', type: 'text', 'aria-label': `Add to ${spaces.titleOf(tile)}`, placeholder: 'Add an item', maxlength: 200, key: `add-${tile.id}`, enterkeyhint: 'done' });
   let itemId = crypto.randomUUID();
   // The field is emptied before saving, so the next item can be typed right away.
@@ -85,8 +122,7 @@ function listView(tile, { toggleItem, addItem }) {
   });
   field.addEventListener('blur', () => { if (field.isConnected) submit(); });
   field.addEventListener('leaving', () => { const text = field.value.trim(); if (text) keepDraft(tile.id, { item: { id: itemId, text } }); else dropDraft(tile.id); });
-  const items = h('div', { class: 'list-items', key: `items-${tile.id}` }, tile.items.map(item => h('label', { class: 'item' },
-    h('input', { type: 'checkbox', checked: item.done, key: `item-${item.id}`, onchange: () => toggleItem(tile.id, item.id) }), h('span', {}, item.text))));
+  const items = h('div', { class: 'list-items', key: `items-${tile.id}` }, tile.items.map(item => itemView(tile, item, toggleItem)));
   const more = h('button', { type: 'button', class: 'list-more', hidden: true, onclick: () => { items.scrollTop += items.clientHeight * .8; } });
   /** Show whole rows only, and say how many are further down. */
   const showMore = () => {
@@ -102,7 +138,7 @@ function listView(tile, { toggleItem, addItem }) {
   new ResizeObserver(showMore).observe(items);
   // Pressing Add must not take focus from the field, or a phone would close its keyboard.
   const add = h('button', { type: 'button', class: 'list-save', onmousedown: event => event.preventDefault(), onclick: () => { submit(); field.focus(); } }, 'Add');
-  return [h('div', { class: 'list-head' }, h('h2', { class: 'tile-title' }, spaces.titleOf(tile)), h('span', { class: 'tile-meta' }, tile.items.length ? (left ? `${left} left` : 'All done') : '')),
+  return [h('div', { class: 'list-head' }, h('h2', { class: 'tile-title' }, spaces.titleOf(tile)), h('span', { class: 'tile-meta' }, countOf(tile))),
     items, h('div', { class: 'list-foot' }, field, add, more)];
 }
 
@@ -118,6 +154,7 @@ export function nameField(element, tile, { save, pasted }) {
     const name = field.value.trim();
     field.remove();
     title.hidden = false;
+    play(title, { opacity: [0, 1], transform: ['translateX(6px)', 'none'] }, { duration: 260 });
     if (keep && name && name !== tile.title) save(tile.id, name);
   };
   field.addEventListener('blur', () => finish(true));
@@ -139,6 +176,7 @@ export function nameField(element, tile, { save, pasted }) {
   title.before(field);
   field.focus({ preventScroll: true });
   field.select();
+  play(field, { clipPath: ['inset(0 70% 0 0 round 10px)', 'inset(0 0 0 0 round 10px)'], opacity: [.2, 1] }, { duration: 300 });
 }
 
 /** Focus a note with the cursor where it was pressed, or at the end. */
@@ -160,12 +198,21 @@ function zoneTime(zone, now) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(now).map(part => [part.type, Number(part.value)]));
   return { hour: parts.hour, minute: parts.minute, night: parts.hour < 6 || parts.hour >= 19, otherDay: parts.day !== now.getDate() };
 }
+/** Turn a hand the short way round, also past twelve. A clock that has just been drawn sweeps up to its time. */
+function turnHand(hand, angle) {
+  const from = hand.turned ?? angle - 70;
+  if (hand.turned === angle) return;
+  const to = hand.turned === undefined ? angle : from + ((angle - from) % 360 + 540) % 360 - 180;
+  hand.turned = to;
+  hand.style.transform = `rotate(${to}deg)`;
+  play(hand, { transform: [`rotate(${from}deg)`, `rotate(${to}deg)`] }, { duration: Math.abs(to - from) < 10 ? 520 : 1100, easing: BOUNCE });
+}
 export function setClock(element, tile, now = new Date()) {
   const { hour, minute, night, otherDay } = zoneTime(tile.zone, now);
   element.querySelector('.clock').classList.toggle('night', night);
-  element.querySelector('.hour').setAttribute('transform', `rotate(${(hour % 12) * 30 + minute / 2} 48 48)`);
-  element.querySelector('.minute').setAttribute('transform', `rotate(${minute * 6} 48 48)`);
-  element.querySelector('time').textContent = new Intl.DateTimeFormat(undefined, { timeZone: tile.zone, hour: 'numeric', minute: '2-digit' }).format(now);
+  turnHand(element.querySelector('.hour'), (hour % 12) * 30 + minute / 2);
+  turnHand(element.querySelector('.minute'), minute * 6);
+  swapText(element.querySelector('time'), new Intl.DateTimeFormat(undefined, { timeZone: tile.zone, hour: 'numeric', minute: '2-digit' }).format(now));
   element.querySelector('.day').textContent = otherDay ? ` ${new Intl.DateTimeFormat(undefined, { timeZone: tile.zone, weekday: 'short' }).format(now)}` : '';
 }
 
@@ -175,3 +222,36 @@ export const tileBody = (tile, actions) => [
   h('button', { type: 'button', class: 'tile-menu', key: `menu-${tile.id}`, 'aria-label': `Options for ${spaces.titleOf(tile)}`, 'aria-haspopup': 'dialog', onclick: event => actions.menu(tile.id, event.currentTarget) }, glyph('dots')),
   h('span', { class: 'grip', 'aria-hidden': 'true' })
 ];
+
+/**
+ * Update a tile's inside without drawing it again. Returns false when it has to be drawn anew. `before` is what it
+ * shows now. A new name or picture takes the old one's place in one movement.
+ */
+export function patchBody(body, tile, before, actions) {
+  const kind = spaces.kindOf(tile);
+  if (kind !== spaces.kindOf(before)) return false;
+  const options = body.querySelector('.tile-menu');
+  if (kind === 'list') patchList(body, tile, actions);
+  else if (kind !== 'link') return false;
+  else {
+    const fresh = linkView(tile, actions);
+    const [old, drawn] = [body.querySelector('.mark'), fresh[0]];
+    const [from, to] = [body.querySelector('.caption'), fresh[1]];
+    if (tile.url !== before.url || tile.mark !== before.mark || markShapes(tile) !== markShapes(before)) {
+      old.after(drawn);
+      play(drawn, { opacity: [0, 1], transform: ['scale(.5) rotate(-24deg)', 'none'] }, { duration: 520, easing: BOUNCE });
+      fadeAway(old, { opacity: [1, 0], transform: ['none', 'scale(.6) rotate(16deg)'] });
+    }
+    const link = from.querySelector('.tile-title');
+    for (const name of ['href', 'target']) { const value = to.querySelector('.tile-title').getAttribute(name); if (value === null) link.removeAttribute(name); else link.setAttribute(name, value); }
+    for (const part of ['.tile-title', '.tile-meta']) {
+      const [shown, next] = [from, to].map(side => side.querySelector(part));
+      if (shown.textContent !== next.textContent) { shown.textContent = next.textContent; play(shown, { opacity: [0, 1], transform: ['translateY(35%)', 'none'] }, { duration: 340, easing: GLIDE }); }
+    }
+  }
+  const title = body.querySelector('.list-head .tile-title');
+  if (title && title.textContent !== spaces.titleOf(tile)) swapText(title, spaces.titleOf(tile));
+  options.setAttribute('aria-label', `Options for ${spaces.titleOf(tile)}`);
+  body.querySelector('.list-add')?.setAttribute('aria-label', `Add to ${spaces.titleOf(tile)}`);
+  return true;
+}

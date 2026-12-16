@@ -403,7 +403,7 @@ test('sizes, times and dishes are put in plain words', () => {
   assert.deepEqual(['6', '6 servings', '4 to 6 people', '4 dozen', '1 loaf'].map(text => cookbook.yieldText(text)), ['Serves 6', 'Serves 6', 'Serves 4 to 6', 'Makes 4 dozen', 'Makes 1 loaf']);
   assert.equal(cookbook.totalTime({ prepTime: '15 minutes', cookTime: '1 hour' }), '1 hr 15 min');
   assert.equal(cookbook.totalTime({ prepTime: '', cookTime: 'overnight' }), 'overnight');
-  assert.deepEqual(['taco soup', 'Goulash', 'NANA\'S BISCUITS', 'Molasses Cookies', 'Fish tacos', 'Coffee cake', 'Pasta with meat sauce', 'Aunt May\'s surprise'].map(dishNamed), ['soup', 'stew', 'biscuits', 'cookies', 'tacos', 'other', 'pasta', '']);
+  assert.deepEqual(['taco soup', 'Goulash', 'NANA\'S BISCUITS', 'Molasses Cookies', 'Fish tacos', 'Coffee cake', 'Pasta with meat sauce', 'Aunt May\'s surprise'].map(dishNamed), ['soup', 'stew', 'biscuits', 'cookies', 'tacos', 'cake', 'pasta', '']);
 });
 test('problems are reported by field, and titles are never cut', () => {
   assert.deepEqual(Object.keys(cookbook.problemsIn({ title: '', ingredients: 'For the sauce:', steps: '' })), ['title', 'ingredients', 'steps']);

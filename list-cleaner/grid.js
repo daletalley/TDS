@@ -3,6 +3,7 @@
  * what each cell says comes from `read`, and what an edit means is up to `onCommit`.
  */
 import { h } from '../app-kit/ui.js';
+import { play, writeIn } from './motion.js';
 
 const OVERSCAN = 6;
 const PAD = 25;
@@ -37,6 +38,8 @@ export function createGrid({ label, read, describeRow, canEdit, onSelect, onComm
   let editor = null;
   let edge = 0;
   let firstMovable = 0;
+  /** While a change to the list is being shown: how far the table was scrolled before it. */
+  let movingFrom = null;
 
   const place = row => rows.indexOf(row);
   const activeRow = () => built.get(active.row);
@@ -58,6 +61,12 @@ export function createGrid({ label, read, describeRow, canEdit, onSelect, onComm
     cell.setAttribute('aria-label', [next.value || 'Empty', next.was ? `was ${next.was}` : '', next.note].filter(Boolean).join(', '));
   }
 
+  /** Rows that make room for another, or close up after one, slide there. */
+  function slideRow(entry, top, scrolled, height) {
+    const start = entry.top - movingFrom + scrolled;
+    if (Math.abs(start - top) < height) play(entry.element, { transform: [`translateY(${start}px)`, `translateY(${top}px)`] });
+  }
+
   function draw() {
     const height = sheet.clientHeight - headHeight;
     // After the list gets shorter the browser reports the old scroll position for a moment.
@@ -70,17 +79,19 @@ export function createGrid({ label, read, describeRow, canEdit, onSelect, onComm
     if (!wanted.has(active.row)) { const position = place(active.row); if (position >= 0) wanted.set(active.row, position); }
     for (const [row, entry] of built) if (!wanted.has(row)) { entry.element.remove(); built.delete(row); }
     const fresh = new Set();
+    const rewritten = [];
     for (const [row, position] of wanted) {
       let entry = built.get(row);
-      if (!entry) { entry = buildRow(row); built.set(row, entry); fresh.add(row); }
+      if (!entry) { entry = buildRow(row); built.set(row, entry); fresh.add(row); if (movingFrom !== null) play(entry.element, { opacity: [0, 1] }, { delay: 80 }); }
       const top = position * rowHeight;
-      if (entry.top !== top) { entry.top = top; entry.element.style.transform = `translateY(${top}px)`; entry.element.setAttribute('aria-rowindex', position + 2); }
+      if (entry.top !== top) { if (movingFrom !== null && !fresh.has(row)) slideRow(entry, top, scrolled, height); entry.top = top; entry.element.style.transform = `translateY(${top}px)`; entry.element.setAttribute('aria-rowindex', position + 2); }
       const about = describeRow(row);
       if (entry.number.textContent !== about.number) entry.number.textContent = about.number;
       entry.number.setAttribute('aria-label', about.label);
       entry.element.classList.toggle('gone', about.gone);
       columns.forEach((column, index) => {
         const next = read(row, column.index);
+        if (movingFrom !== null && entry.drawn[index] && entry.drawn[index].value !== next.value) rewritten.push(entry.cells[index].firstChild);
         drawCell(entry.cells[index], entry.drawn[index], next);
         entry.drawn[index] = next;
       });
@@ -92,6 +103,7 @@ export function createGrid({ label, read, describeRow, canEdit, onSelect, onComm
       if (fresh.has(row)) body.insertBefore(element, next);
       next = element;
     }
+    rewritten.slice(0, 80).forEach(text => writeIn(text));
     markActive();
   }
 
@@ -230,9 +242,11 @@ export function createGrid({ label, read, describeRow, canEdit, onSelect, onComm
     root,
     get active() { return active; },
 
-    /** @param nextColumns [{ index, name, width }] with width in characters */
-    show(nextColumns, nextRows) {
+    /** @param nextColumns [{ index, name, width }] with width in characters
+     *  @param lively whether to show what changed since the last time */
+    show(nextColumns, nextRows, lively) {
       const focused = body.contains(document.activeElement);
+      const scrolled = sheet.scrollTop;
       const reshaped = nextColumns.length !== columns.length || nextColumns.some((column, index) => column.index !== columns[index].index);
       const position = Math.max(0, place(active.row));
       columns = nextColumns;
@@ -244,7 +258,9 @@ export function createGrid({ label, read, describeRow, canEdit, onSelect, onComm
       sheet.setAttribute('aria-colcount', columns.length + 1);
       head.replaceChildren(h('div', { class: 'sheet-corner', role: 'columnheader' }, h('span', { class: 'sr-only' }, 'Row')),
         ...columns.map((column, index) => h('div', { class: 'sheet-name', role: 'columnheader', 'aria-colindex': index + 2, title: column.name }, column.name)));
+      movingFrom = lively && !reshaped ? scrolled : null;
       measure();
+      movingFrom = null;
       if (focused) cellAt(active.column)?.focus({ preventScroll: true });
     }
   };

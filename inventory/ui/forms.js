@@ -115,11 +115,11 @@ export const minimumForm = item => amountForm({
 });
 
 /** Ask once before something large. */
-export function confirmChange({ title, detail, submit, run }) {
+export function confirmChange({ title, detail, submit, run, danger }) {
   const dialog = openDialog({
     label: title,
     build: ({ close }) => [dialogHeader(title, null, close), h('div', { class: 'dialog-body' }, h('p', {}, detail)),
-      h('footer', { class: 'dialog-foot' }, button('Cancel', close, { key: 'keep' }), button(submit, () => { close(); run(); }, { kind: 'primary', key: 'confirm' }))]
+      h('footer', { class: 'dialog-foot' }, button('Cancel', close, { key: 'keep' }), button(submit, () => { close(); run(); }, { kind: danger ? 'danger' : 'primary', key: 'confirm' }))]
   });
   dialog.element.querySelector('[data-key=keep]').focus();
 }

@@ -5,11 +5,13 @@ import { change } from './changes.js';
 import { notify, store } from './session.js';
 import { shortDate, signed, unitFor } from './format.js';
 import { backLink, readWhole } from './pieces.js';
+import { draw, moves } from './motion.js';
 
 const KEY = 'tds:inventory:count:v1';
 let count = null;
 let position = 0;
 let loaded = false;
+let shown = -1;
 
 /** A count in progress is kept, so it survives a reload or a customer at the counter. */
 async function keep(next) {
@@ -22,7 +24,10 @@ function paint() {
   const root = document.getElementById('count');
   if (!root) return;
   const route = count ? stock.countRoute(store.data, count) : [];
-  render(root, !loaded ? null : !count ? setup() : position < route.length ? counting(route) : review(route));
+  const step = !count ? -1 : Math.min(position, route.length);
+  const part = at => at >= 0 && at < route.length;
+  draw([root], () => render(root, !loaded ? null : !count ? setup() : part(step) ? counting(route) : review(route)), { screen: !part(step) || !part(shown), direction: Math.sign(step - shown) });
+  shown = step;
 }
 
 function go(to) {
@@ -58,13 +63,13 @@ function counting(route) {
     count = stock.enterCount(count, item, amount);
     return go(position + 1);
   };
-  return [h('form', { class: 'count-card', novalidate: true, onsubmit: submit },
-    h('p', { class: 'quiet' }, `${stock.bayOf(store.data, item)?.name ?? 'No shelf yet'}, ${position + 1} of ${route.length}`), h('h1', {}, item.name),
-    h('label', { for: 'counted' }, `How many ${item.unit === 'each' ? '' : `${unitFor(2, item.unit)} `}are there?`),
+  return [backLink('#/parts', 'All parts'), h('form', { class: 'count-card', keep: 'count-card', novalidate: true, onsubmit: submit },
+    h('p', { class: 'quiet', ...moves(`count-at-${position}`, 'fade') }, `${stock.bayOf(store.data, item)?.name ?? 'No shelf yet'}, ${position + 1} of ${route.length}`), h('h1', moves(`count-${item.id}`, 'fade'), item.name),
+    h('label', { for: 'counted', ...moves(`count-unit-${item.unit}`, 'fade') }, `How many ${item.unit === 'each' ? '' : `${unitFor(2, item.unit)} `}are there?`),
     h('input', { id: 'counted', name: 'counted', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', key: `counted-${item.id}`, value: count.entries[item.id]?.counted ?? '', 'aria-describedby': 'counted-problem' }),
     h('small', { id: 'counted-problem', role: 'alert' }),
-    h('button', { type: 'submit', class: 'button primary', key: 'next' }, position + 1 < route.length ? 'Next' : 'Finish'),
-    h('div', { class: 'actions' }, button('Back', () => go(position - 1), { key: 'count-back', disabled: position === 0 }), button('Skip', () => { count = stock.skipCount(count, item.id); go(position + 1); }, { key: 'skip' }), button('Stop and check', () => go(route.length), { key: 'finish' })))];
+    h('button', { type: 'submit', class: 'button primary', key: 'next', keep: 'next' }, position + 1 < route.length ? 'Next' : 'Finish'),
+    h('div', { class: 'actions', keep: 'count-actions' }, button('Back', () => go(position - 1), { key: 'count-back', keep: 'count-back', disabled: position === 0 }), button('Skip', () => { count = stock.skipCount(count, item.id); go(position + 1); }, { key: 'skip', keep: 'skip' }), button('Stop and check', () => go(route.length), { key: 'finish', keep: 'finish' })))];
 }
 
 function review(route) {
@@ -72,8 +77,8 @@ function review(route) {
   const entered = differences.length + matched.length;
   const apply = () => change(workspace => stock.applyCount(workspace, count), `Count saved. ${plural(differences.length, 'part')} corrected.`, { onSaved: () => { keep(null); location.hash = '#/parts'; } });
   return [
-    h('h1', {}, 'Check the count'), h('p', {}, `${matched.length} right, ${differences.length} different, ${skipped.length} skipped.`),
-    differences.length > 0 && h('ul', { class: 'log' }, differences.map(row => h('li', {}, h('span', { class: 'delta' }, signed(row.difference)), h('span', {}, h('strong', { class: 'part-name' }, row.item.name), h('span', { class: 'quiet' }, `Was ${row.entry.expected}, you counted ${row.entry.counted}`)),
+    backLink('#/parts', 'All parts'), h('h1', {}, 'Check the count'), h('p', {}, `${matched.length} right, ${differences.length} different, ${skipped.length} skipped.`),
+    differences.length > 0 && h('ul', { class: 'log' }, differences.map(row => h('li', moves(`difference-${row.item.id}`), h('span', { class: 'delta' }, signed(row.difference)), h('span', {}, h('strong', { class: 'part-name' }, row.item.name), h('span', { class: 'quiet' }, `Was ${row.entry.expected}, you counted ${row.entry.counted}`)),
       button('Recount', () => go(route.indexOf(row.item)), { key: `recount-${row.item.id}`, 'aria-label': `Recount ${row.item.name}` })))),
     h('div', { class: 'actions' }, button('Save the count', apply, { kind: 'primary', key: 'apply', disabled: !entered }), button('Keep counting', () => go(route.length - 1), { key: 'resume' }), button('Throw away', discard, { key: 'discard' }))
   ];

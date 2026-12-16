@@ -1,0 +1,147 @@
+/* How controls feel: press, hover, focus, fields, switches. Soft foam: a quick sink, a springy return. */
+:root {
+  --touch-quick: 90ms; --touch-soft: 220ms; --touch-slow: 520ms;
+  /* The app's two curves (spaces.css): a quick glide, and the springy foam landing. */
+  --touch-press: var(--ease);
+  --touch-ease: var(--ease);
+  --touch-spring: var(--settle);
+  --touch-ring: outline-offset var(--touch-slow) var(--touch-spring), outline-width var(--touch-soft) var(--touch-ease), outline-color var(--touch-soft) var(--touch-ease);
+}
+
+/* Presses show on the control itself, not as a gray box. */
+:is(.shell, .menu, .dialog) :is(a, label, summary, .launch-row) { -webkit-tap-highlight-color: transparent; }
+
+/* Buttons on the sky: a wash of their own color on hover, so the color can keep following the world underneath. */
+.round, .find { position: relative; isolation: isolate; --touch-wash: .07; }
+.round::before, .find::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; }
+.round.solid::before { background: #fff; --touch-wash: 1; }
+#new-space { --touch-wash: .13; }
+.round:hover, .find:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
+.round.solid:hover { background: #fffaf1; }
+#new-space:hover { background: none; }
+.byline { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.text-button { text-decoration-thickness: 2px; }
+
+/* Focus rings start loose and settle in. Rings drawn inside their control start further in. */
+:where(.shell, .menu, .dialog) :where(button, a, input, select, textarea, summary), :where(.radio, .tile-body) { outline: 0 solid transparent; outline-offset: 9px; }
+:where(.strip .tab, .hint button, .tile button, [data-kind=note] .tile-body) { outline-offset: -9px; }
+:where(.shell .list-add) { outline-offset: 3px; }
+
+/* Errors and disabled controls */
+.dialog input:not([type=checkbox], [type=radio], [type=file]):hover, .dialog select:hover, .dialog textarea:hover { border-color: var(--ink); }
+.dialog input:not([type=checkbox], [type=radio], [type=file]):focus, .dialog select:focus, .dialog textarea:focus { border-color: var(--brand); }
+.button.row.danger:hover { background: color-mix(in srgb, currentColor 10%, var(--surface)); }
+.button.row:disabled:hover { background: none; }
+.launch-close:hover { background: var(--brand-soft); color: var(--ink); }
+.hint button:hover, .toast button:hover { background: rgb(255 209 102 / .14); }
+.toast button { border-radius: 12px; padding-inline: 8px; }
+.list-more:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.item:hover input:not(:checked) { border-color: var(--ink); }
+.shell .list-add:hover:not(:focus) { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+
+@media (hover: hover) and (pointer: fine) {
+  .round:hover::before, .find:hover::before { opacity: var(--touch-wash); }
+  .byline:hover { text-decoration-color: currentColor; text-underline-offset: 3px; }
+  .text-button:hover { text-underline-offset: 5px; }
+  details summary:hover { text-underline-offset: 5px; }
+  .home-arrow:hover { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Top bar, space names, hint */
+  /* Their colors follow the world frame by frame, so only shape and the wash are eased here. */
+  .round, .find, .tab, .logo img, .switch input { transition: scale var(--touch-slow) var(--touch-spring), translate var(--touch-slow) var(--touch-spring), var(--touch-ring); }
+  .text-button, .hint button, .toast button, .launch-close, details summary {
+    transition: scale var(--touch-slow) var(--touch-spring), background-color var(--touch-soft) var(--touch-ease), color var(--touch-soft) var(--touch-ease), text-underline-offset var(--touch-soft) var(--touch-ease), var(--touch-ring);
+  }
+  .round::before, .find::before { transition: opacity var(--touch-soft) var(--touch-ease); }
+  .round .icon, .find .icon, .home-arrow svg, .button .icon { transition: rotate var(--touch-slow) var(--touch-spring), scale var(--touch-slow) var(--touch-spring), translate var(--touch-slow) var(--touch-spring); }
+  .byline { transition: text-decoration-color var(--touch-soft) var(--touch-ease), text-underline-offset var(--touch-slow) var(--touch-spring), var(--touch-ring); }
+  .home-arrow { transition: opacity var(--touch-soft) var(--touch-ease), var(--touch-ring); }
+  .round:active, .hint button:active, .toast button:active, .launch-close:active { scale: .94; }
+  .find:active { scale: .985; }
+  .tab { transform-origin: 50% 80%; }
+  .tab:active { scale: .97; }
+  .tab.over { scale: 1.04; }
+  .logo:active img { scale: .9; }
+  .text-button:active, details summary:active { scale: .97; transform-origin: 0 50%; }
+  .switch input:active { scale: .86; }
+  .round:active .icon, .find:active .icon { scale: .86; }
+
+  /* Tiles: lift toward the pointer, sink under a press, spring back. Placement stays on the tile itself. */
+  .ready .tile-body {
+    transition: scale var(--touch-slow) var(--touch-spring), translate var(--touch-slow) var(--touch-spring), opacity var(--touch-soft) var(--touch-ease), box-shadow var(--touch-soft) var(--touch-ease), var(--touch-ring);
+  }
+  .tile.pressed .tile-body { scale: .965; translate: 0 1px; transition: scale var(--touch-quick) var(--touch-press), translate var(--touch-quick) var(--touch-press), box-shadow var(--touch-quick) var(--touch-press); }
+  .tile.pressed:is([data-size=wide], [data-size=tall]) .tile-body { scale: .978; }
+  .tile.pressed[data-size=large] .tile-body { scale: .986; }
+  .tile.pressed .tile-body { box-shadow: inset 0 1.500px 0 rgb(255 255 255 / .2), inset 0 -1px 0 rgb(0 0 0 / .07), 0 1px 1px rgb(0 0 0 / .12), 0 3px 8px -6px rgb(0 0 0 / .3); }
+  .dark .tile.pressed .tile-body { box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), inset 0 -1px 0 rgb(0 0 0 / .12), 0 3px 8px -6px rgb(0 0 0 / .6); }
+  .tile .mark { transition: scale var(--touch-slow) var(--touch-spring), rotate var(--touch-slow) var(--touch-spring); }
+  .tile.pressed[data-kind=link] .mark { scale: .97; transition-duration: var(--touch-quick); transition-timing-function: var(--touch-press); }
+
+  .tile-menu, .list-save, .list-more {
+    transition: scale var(--touch-slow) var(--touch-spring), opacity var(--touch-soft) var(--touch-ease), background-color var(--touch-soft) var(--touch-ease), var(--touch-ring);
+  }
+  .tile-menu:active, .list-save:active, .list-more:active { scale: .88; transition-duration: var(--touch-quick); }
+  .grip { transition: opacity var(--touch-soft) var(--touch-ease); }
+  .grip::after { transition: translate var(--touch-slow) var(--touch-spring); }
+  .shell .list-add { transition: background-color var(--touch-soft) var(--touch-ease), var(--touch-ring); }
+
+  /* Checklist ticks */
+  .item input { transition: scale var(--touch-slow) var(--touch-spring), background-color var(--touch-soft) var(--touch-ease), border-color var(--touch-soft) var(--touch-ease), var(--touch-ring); }
+  .item:active input { scale: .82; transition-duration: var(--touch-quick); transition-timing-function: var(--touch-press); }
+
+  /* Menus and dialogs */
+  .button, .choice {
+    transition: scale var(--touch-slow) var(--touch-spring), background-color var(--touch-soft) var(--touch-ease), border-color var(--touch-soft) var(--touch-ease), color var(--touch-soft) var(--touch-ease), var(--touch-ring);
+  }
+  .button:not(:disabled):active { scale: .96; }
+  .button.row:not(:disabled):active { scale: .98; }
+  .choice:active { scale: .94; }
+  .button:not(:disabled):active, .choice:active, .tab:active, .round:active, .find:active, .logo:active img, .text-button:active, details summary:active, .hint button:active, .toast button:active, .launch-close:active, .switch input:active {
+    transition-duration: var(--touch-quick); transition-timing-function: var(--touch-press);
+  }
+  .row .icon:last-child:not(:first-child) { transition: rotate var(--touch-slow) var(--touch-spring); }
+  .dialog input:not([type=checkbox], [type=radio], [type=file]), .dialog select, .dialog textarea, .launcher .launch-input {
+    transition: border-color var(--touch-soft) var(--touch-ease), background-color var(--touch-soft) var(--touch-ease), var(--touch-ring);
+  }
+
+  /* Pickers: colors, pictures and worlds */
+  .radio { box-shadow: 0 0 0 0 var(--surface), 0 0 0 0 var(--brand); transition: scale var(--touch-slow) var(--touch-spring), box-shadow var(--touch-slow) var(--touch-spring), background-color var(--touch-soft) var(--touch-ease), var(--touch-ring); }
+  .radio:active { scale: .92; transition-duration: var(--touch-quick); transition-timing-function: var(--touch-press); }
+  .radio .mark { transition: scale var(--touch-slow) var(--touch-spring); }
+  .radio:has(:checked) .mark { scale: 1.1; }
+
+  /* Search results */
+  .launch-row { transition: color 140ms var(--touch-ease), scale var(--touch-slow) var(--touch-spring); }
+  .launch-row:active { scale: .985; transition-duration: 140ms, var(--touch-quick); }
+  .launch-row .chip { transition: scale var(--touch-slow) var(--touch-spring), rotate var(--touch-slow) var(--touch-spring); }
+  .launch-row[aria-selected=true] .chip { scale: 1.06; rotate: -3deg; }
+
+  /* A problem in a form arrives with a small shake, once each time it appears. */
+  .form-problem:not([hidden]) { animation: touch-nudge .42s var(--touch-ease); }
+  @keyframes touch-nudge { 20% { translate: -6px 0; } 45% { translate: 5px 0; } 70% { translate: -2px 0; } }
+
+  @media (hover: hover) and (pointer: fine) {
+    .round:hover:not(:active) { translate: 0 -1px; }
+    #add:hover .icon, #new-space:hover .icon, .first .button:hover .icon, .blank .button:hover .icon { rotate: 90deg; }
+    #space-menu:hover .icon { rotate: -14deg; translate: 0 -1px; }
+    .find:hover .icon { scale: 1.12; rotate: -8deg; }
+    .home-arrow:hover svg { translate: -3px 0; }
+    .logo:hover img { scale: 1.06; rotate: -6deg; }
+    .tab:not([aria-current]):hover { translate: 0 -2px; }
+
+    :root:not(.carrying) .tile:not(.sizing, .pressed):hover .tile-body { translate: 0 -3px; box-shadow: inset 0 1.500px 0 rgb(255 255 255 / .32), inset 0 -2px 0 rgb(0 0 0 / .07), 0 2px 4px rgb(0 0 0 / .1), 0 18px 30px -14px rgb(0 0 0 / .42); }
+    :root.dark:not(.carrying) .tile:not(.sizing, .pressed):hover .tile-body { box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 -2px 0 rgb(0 0 0 / .12), 0 18px 30px -14px rgb(0 0 0 / .75); }
+    :root:not(.carrying) .tile:not(.sizing, .pressed):hover[data-kind=link] .mark { scale: 1.05; rotate: -3deg; }
+    .carrying .tile:not(.sizing, .pressed):hover .tile-body { translate: none; }
+    .grip:hover::after { translate: 1px 1px; }
+
+    .button.row:not(:disabled):hover .icon:first-child { scale: 1.1; rotate: -8deg; }
+    .button.quiet.square:hover .icon { rotate: 90deg; }
+    .radio:not(:has(:checked)):hover { scale: 1.05; }
+  }
+  /* Focused by keyboard, a tile rises like it does under a pointer. */
+  .tile:has(a:focus-visible) .tile-body { translate: 0 -3px; }
+}

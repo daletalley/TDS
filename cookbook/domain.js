@@ -2,19 +2,21 @@
 import { samples } from './starter.js';
 import { isHeading, parseLine, scaleLine } from './measure.js';
 import { stepTimes } from './method.js';
+import { holds } from './search.js';
 
 const text = value => String(value ?? '').trim();
 const list = value => (Array.isArray(value) ? value : String(value ?? '').split(/\r?\n/)).map(text).filter(Boolean);
 const tagList = value => [...new Set((Array.isArray(value) ? value : String(value ?? '').split(',')).map(tag => text(tag).toLowerCase()).filter(Boolean))];
 
-/** `dish`, `paper` and `cooked` are newer and optional, so a recipe without them stays exactly as it was saved. */
+/** `dish`, `paper`, `cooked`, `time` and `source` are newer and optional, so a recipe without them stays exactly as it was saved. */
 function normalizeRecipe(recipe) {
   if (!recipe || typeof recipe !== 'object' || !text(recipe.title)) return null;
   const createdAt = recipe.createdAt || new Date().toISOString();
   return {
     id: text(recipe.id) || crypto.randomUUID(), title: text(recipe.title), category: text(recipe.category), servings: text(recipe.servings), prepTime: text(recipe.prepTime), cookTime: text(recipe.cookTime),
     tags: tagList(recipe.tags), ingredients: list(recipe.ingredients), steps: list(recipe.steps), notes: text(recipe.notes), createdAt, updatedAt: recipe.updatedAt || createdAt,
-    ...(text(recipe.dish) && { dish: text(recipe.dish) }), ...(text(recipe.paper) && { paper: text(recipe.paper) }), ...(Array.isArray(recipe.cooked) && recipe.cooked.length && { cooked: recipe.cooked.map(text) })
+    ...(text(recipe.dish) && { dish: text(recipe.dish) }), ...(text(recipe.paper) && { paper: text(recipe.paper) }), ...(Array.isArray(recipe.cooked) && recipe.cooked.length && { cooked: recipe.cooked.map(text) }),
+    ...(text(recipe.time) && { time: text(recipe.time) }), ...(/^https:\/\//.test(text(recipe.source)) && { source: text(recipe.source) })
   };
 }
 /** Accepts the saved list or an exported file. Null means there was nothing usable. */
@@ -54,11 +56,7 @@ export function mergeRecipes(recipes, incoming) {
 
 export const inOrder = recipes => [...recipes].sort((a, b) => a.title.localeCompare(b.title));
 export function findRecipes(recipes, { query = '', category = '' } = {}) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return inOrder(recipes.filter(recipe => {
-    const everything = [recipe.title, recipe.category, recipe.notes, ...recipe.tags, ...recipe.ingredients].join(' ').toLowerCase();
-    return (!category || recipe.category === category) && words.every(word => everything.includes(word));
-  }));
+  return inOrder(recipes.filter(recipe => (!category || recipe.category === category) && holds([recipe.title, recipe.category, recipe.notes, ...recipe.tags, ...recipe.ingredients].join(' '), query)));
 }
 
 /** "Serves 6" for people and "Makes 4 dozen" for things, so a number never stands alone. */
@@ -68,9 +66,10 @@ export function yieldText(servings, factor = 1) {
   const people = low && !unit && /^(?:servings?|people|persons?|portions?|guests)?$/i.test(rest.trim());
   return people ? `Serves ${scaled.replace(/\s*\p{L}+$/u, '')}` : `Makes ${scaled}`;
 }
-/** Prep and cooking together, as "1 hr 25 min". A time we cannot read is shown as it was written. */
-export function totalTime({ prepTime, cookTime }) {
+/** Prep and cooking together, as "1 hr 25 min". A time we cannot read is shown as it was written. Some recipes only give a total. */
+export function totalTime({ prepTime, cookTime, time = '' }) {
   const times = [prepTime, cookTime].filter(Boolean);
+  if (!times.length) return time;
   const read = times.map(time => stepTimes(time)[0]?.seconds);
   if (!read.every(Boolean)) return times.join(' + ');
   const minutes = Math.round(read.reduce((sum, seconds) => sum + seconds, 0) / 60);

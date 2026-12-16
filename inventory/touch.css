@@ -1,0 +1,123 @@
+/* How controls feel: press, hover, focus, fields, switches. Shop equipment: keys go down fast and settle back with a little weight. */
+:root {
+  --feel-press: 60ms; --feel-hover: 150ms; --feel-settle: 280ms;
+  --feel-ease: var(--ease-move); --feel-spring: var(--ease-spring);
+  --feel-sunk: inset 0 2px 0 rgb(0 0 0 / .32);
+}
+
+/* Taps answer with our own press, not the browser's grey flash, and never wait for a double tap. */
+a, button, summary, select, input { -webkit-tap-highlight-color: transparent; }
+button, .button, summary, #nav a, .stages a, .spot, .part-link { touch-action: manipulation; }
+
+/* Fingers leave no hover behind: a tapped control goes straight back to how it was. */
+@media (hover: none) {
+  .button:hover { background: var(--plate); } .button.primary:hover, a.needs:hover { background: var(--yellow); } .button.quiet:hover { background: none; }
+  .past.earlier .button:hover { background: #16191c; }
+  .stepper button:hover, .count-by-one button:hover { background: var(--plate); } .card .stepper button:hover { background: var(--floor); }
+  .menu li button:hover { background: none; }
+  #nav a:not([aria-current]):hover { color: var(--muted); }
+  .back:hover { color: var(--muted); } .home-arrow:hover { opacity: .75; }
+  .link:hover, .text-button:hover { text-decoration-color: var(--edge); }
+  .part-link:hover .part-name, .spot:hover .spot-name, .arrived-list a:hover .part-name, .choices button:hover .part-name { text-decoration-color: transparent; }
+}
+
+/* Pressed. Colour and depth show even when motion is reduced. */
+.button:not(:disabled):active { filter: brightness(.84); box-shadow: var(--feel-sunk); }
+.button.primary:not(:disabled):active { filter: brightness(.9); }
+.button.quiet:not(:disabled):active { background: var(--line); box-shadow: none; }
+.stepper button:not(:disabled, [aria-disabled=true]):active, .count-by-one button:not(:disabled, [aria-disabled=true]):active, .card .stepper button:not(:disabled, [aria-disabled=true]):active { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); box-shadow: var(--feel-sunk); }
+.menu li button:not(:disabled):active { background: var(--line); }
+.stages a:active { background: var(--line); color: var(--ink); }
+#nav a:active { color: var(--ink); border-color: var(--yellow); }
+.toast button:active { background: rgb(22 25 28 / .12); }
+.past.earlier .button:not(:disabled):active { filter: none; background: #000; }
+.past input:active { cursor: grabbing; }
+
+/* Hover only where a pointer can hover. */
+@media (hover: hover) and (pointer: fine) {
+  .button.primary:not(:disabled, :active):hover { box-shadow: 0 10px 26px -14px rgb(255 194 26 / .75); }
+  .button:not(:disabled, :active, .primary, .quiet):hover { border-color: #85909b; }
+  .card .stepper button:not(:disabled, :active):hover { background: var(--raised); }
+  .past.earlier .button:not(:disabled, :active):hover { background: #2b3036; }
+  input:not([type=file], [type=range], [aria-invalid=true]):hover:not(:focus), select:hover:not(:focus) { border-color: #8d98a3; }
+  #nav a:not([aria-current], :active):hover { border-color: var(--edge); }
+  .stages a:not([aria-current], :active):hover { background: rgb(255 255 255 / .035); color: var(--ink); }
+  .menu li button:not(:active):hover { box-shadow: inset 4px 0 0 var(--yellow); }
+  .toast button:not(:active):hover { background: rgb(22 25 28 / .07); }
+  .spot:hover .well { border-color: #6c7682; }
+  .spot.out:hover .well { border-color: var(--red-text); }
+  summary:hover { color: var(--ink); text-decoration-color: var(--yellow); }
+}
+/* Names in rows and on bins underline in amber, faded in rather than switched on. */
+.part-link .part-name, .spot .spot-name, .arrived-list .part-name, .choices .part-name { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; }
+
+/* Wrong entries: a red edge with a faint glow, so the field reads as stopped, not broken. */
+input[aria-invalid=true] { box-shadow: 0 0 0 3px rgb(255 107 92 / .16); }
+.stepper input[aria-invalid=true] { box-shadow: inset 0 0 0 2px rgb(255 107 92 / .3); }
+
+input:focus::placeholder { opacity: .55; }
+
+input[type=file]::file-selector-button { min-height: var(--touch); margin-right: 14px; padding: 0 20px; border: 1px solid var(--edge); border-radius: 4px; background: var(--plate); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { input[type=file]:hover::file-selector-button { background: var(--raised); } }
+input[type=file]:active::file-selector-button { filter: brightness(.84); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The focus ring closes in on what it marks. Outside forced colours the ring rests invisible, a little wider. */
+  @media (forced-colors: none) {
+    a, button, input, select, summary { outline: 3px solid transparent; outline-offset: 7px; }
+    .menu button, .stages a { outline-offset: 2px; }
+  }
+
+  .button { transition: background-color var(--feel-hover) var(--feel-ease), border-color var(--feel-hover) var(--feel-ease), color var(--feel-hover) var(--feel-ease), box-shadow var(--feel-settle) var(--feel-ease), filter var(--feel-settle) var(--feel-ease), translate var(--feel-settle) var(--feel-spring), scale var(--feel-settle) var(--feel-spring), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .button:not(:disabled):active { transform: none; translate: 0 1px; scale: .985; transition-duration: var(--feel-press); transition-timing-function: var(--feel-ease); }
+  .main-action .button:not(:disabled):active, .count-card .primary:not(:disabled):active, .card footer .button:not(:disabled):active { scale: .993; }
+  .button .icon { transition: rotate var(--feel-settle) var(--feel-spring), scale var(--feel-settle) var(--feel-spring); }
+  .button:not(:disabled):active .icon { scale: .86; transition-duration: var(--feel-press); }
+
+  /* Minus and plus: the key drops into its housing, lights amber, and the light fades as it comes back up. */
+  .stepper button, .count-by-one button { transition: background-color var(--feel-hover) var(--feel-ease), border-color var(--feel-hover) var(--feel-ease), color var(--feel-hover) var(--feel-ease), box-shadow var(--feel-settle) var(--feel-ease), scale var(--feel-settle) var(--feel-spring), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .stepper button:not(:disabled, [aria-disabled=true]):active, .count-by-one button:not(:disabled, [aria-disabled=true]):active { scale: .94; transition-duration: var(--feel-press); transition-timing-function: var(--feel-ease); }
+  .count-by-one button:not(:disabled, [aria-disabled=true]):active { scale: .88; }
+  main .button:focus:not(:focus-visible, :active, :disabled) { animation: button-up var(--feel-settle) var(--feel-spring); }
+
+  #nav a { transition: color var(--feel-hover) var(--feel-ease), border-color var(--feel-hover) var(--feel-ease), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .tally { transition: scale var(--feel-settle) var(--feel-spring); }
+  #nav a:active .tally, .stages a:active .tally { scale: .9; transition-duration: var(--feel-press); }
+  .stages a { transition: background-color var(--feel-hover) var(--feel-ease), color var(--feel-hover) var(--feel-ease), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .needs { transition: background-color var(--feel-hover) var(--feel-ease), filter var(--feel-settle) var(--feel-ease), scale var(--feel-settle) var(--feel-spring), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  a.needs:active { scale: .99; filter: brightness(.92); transition-duration: var(--feel-press); }
+  .menu li button { transition: background-color var(--feel-hover) var(--feel-ease), box-shadow var(--feel-hover) var(--feel-ease), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .toast button { transition: background-color var(--feel-hover) var(--feel-ease), translate var(--feel-settle) var(--feel-spring), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .toast button:active { translate: 0 1px; transition-duration: var(--feel-press); }
+
+  input:not([type=range]), select { transition: border-color var(--feel-hover) var(--feel-ease), box-shadow var(--feel-settle) var(--feel-ease), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  input[type=range] { transition: outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  ::placeholder { transition: opacity var(--feel-settle) var(--feel-ease); }
+  input[type=file]::file-selector-button { transition: background-color var(--feel-hover) var(--feel-ease), filter var(--feel-settle) var(--feel-ease); }
+  /* A rejected entry gives one short shake when it is sent, not while it is being typed. */
+  .dialog input[aria-invalid=true], .dialog select[aria-invalid=true], #counted[aria-invalid=true] { animation: refuse .32s var(--feel-ease); }
+
+  /* Text links: the underline warms to amber, the arrow leans the way it points. */
+  .link, .text-button, summary { transition: color var(--feel-hover) var(--feel-ease), text-decoration-color var(--feel-hover) var(--feel-ease), translate var(--feel-settle) var(--feel-spring), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .text-button:active, summary:active { translate: 0 1px; transition-duration: var(--feel-press); }
+  .back, .home-arrow { transition: color var(--feel-hover) var(--feel-ease), opacity var(--feel-hover) var(--feel-ease), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .back span, .home-arrow svg, .logo img { transition: translate var(--feel-settle) var(--feel-spring), scale var(--feel-settle) var(--feel-spring); }
+  .back:active span, .home-arrow:active svg { translate: -5px 0; transition-duration: var(--feel-press); }
+  .logo:active img { scale: .92; transition-duration: var(--feel-press); }
+
+  /* Rows and bins that open something lean toward it when pressed. */
+  .part-link .part-name, .spot .spot-name, .arrived-list .part-name, .choices .part-name { transition: text-decoration-color var(--feel-hover) var(--feel-ease), translate var(--feel-settle) var(--feel-spring); }
+  .part-link:active .part-name, .arrived-list a:active .part-name, .choices button:active .part-name { translate: 3px 0; transition-duration: var(--feel-press); }
+  .spot, .part-link, .arrived-list a, .choices button { transition: outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
+  .well { transition: border-color var(--feel-hover) var(--feel-ease), translate var(--feel-settle) var(--feel-spring); }
+  .spot:active .well { translate: 0 3px; transition-duration: var(--feel-press); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dialog-head .button:hover .icon { rotate: 90deg; }
+    .back:hover span, .home-arrow:hover svg { translate: -3px 0; }
+    #nav a:hover .tally { scale: 1.08; }
+  }
+
+  @keyframes button-up { from { translate: 0 1px; box-shadow: var(--feel-sunk); } }
+  @keyframes refuse { 20% { translate: -5px 0; } 45% { translate: 4px 0; } 70% { translate: -2px 0; } }
+}

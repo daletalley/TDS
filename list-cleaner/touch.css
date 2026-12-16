@@ -1,0 +1,109 @@
+/* How controls feel: a marker on good paper. Presses land fast, releases settle, nothing moves the layout. */
+:root {
+  --press: 70ms; --quick: 150ms; --settle: 260ms; --throw: 360ms;
+  --ease: var(--touch);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --press: 0s; --quick: 0s; --settle: 0s; --throw: 0s; }
+}
+
+/* Focus rings tighten into place instead of popping. */
+:is(a, button, input, textarea, select) { outline: 3px solid transparent; outline-offset: 7px; }
+:is(a, button, input, textarea, select):focus-visible { outline-color: #111; outline-offset: 3px; }
+.bar :is(a, button):focus-visible, .toast button:focus-visible { outline-color: var(--marker-strong); }
+.sheet-editor { outline-offset: -3px; }
+
+/* Buttons: a quick press, a slightly springy release. */
+.button, .bar [data-install] {
+  transition: scale var(--settle) var(--snap), background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease),
+    box-shadow var(--settle) var(--ease), outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease);
+}
+.button:active:not(:disabled), .bar [data-install]:active { scale: .97; transition-duration: var(--press); }
+.button.primary:active:not(:disabled) { background: #000; }
+.button:not(.primary, .text, [aria-pressed=true]):active:not(:disabled) { background: #ececec; }
+.button.large:active:not(:disabled) { scale: .98; }
+.button:disabled { scale: 1; }
+/* Black buttons get a marker stroke along the bottom edge. */
+.button.primary:focus-visible { box-shadow: inset 0 -4px 0 var(--marker-strong); }
+
+/* Arrows and icons lean the way they go. */
+.button .icon, .home-arrow svg, .arrow { transition: translate var(--settle) var(--snap); }
+.button:active .icon { transition-duration: var(--press); }
+
+/* Text buttons and links: the underline swells into a highlighter stroke behind the words. */
+.button.text, .custom a, .step-head .button {
+  text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-skip-ink: none;
+  transition: scale var(--settle) var(--snap), text-decoration-color var(--quick) var(--ease), text-decoration-thickness var(--settle) var(--ease),
+    text-underline-offset var(--settle) var(--ease), outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease);
+}
+.step-head .button { text-decoration-color: transparent; }
+:is(.button.text, .custom a, .step-head .button):focus-visible { text-decoration-color: var(--marker-strong); text-decoration-thickness: .5em; text-underline-offset: -.28em; }
+.button.text:active, .custom a:active { scale: .98; transition-duration: var(--press); }
+.bar .link, .toast button {
+  text-decoration: underline 2px transparent; text-underline-offset: 5px;
+  transition: text-decoration-color var(--quick) var(--ease), text-underline-offset var(--settle) var(--ease), opacity var(--quick) var(--ease),
+    outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease);
+}
+.toast button { transition: text-decoration-color var(--quick) var(--ease), text-underline-offset var(--settle) var(--ease), scale var(--settle) var(--snap), outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease); }
+.toast button:active { scale: .95; transition-duration: var(--press); }
+.home-arrow { transition: opacity var(--quick) var(--ease), outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease); }
+.home-arrow:active svg { translate: -4px 0; transition-duration: var(--press); }
+.logo img { transition: rotate var(--settle) var(--snap), scale var(--settle) var(--snap); }
+.logo:active img { scale: .9; transition-duration: var(--press); }
+
+textarea, input:not([type=checkbox], [type=radio], [type=file]) {
+  caret-color: #111;
+  transition: border-color var(--quick) var(--ease), background-color var(--quick) var(--ease), outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease);
+}
+:is(textarea, input):focus { border-color: #111; }
+:is(textarea, input)::placeholder { color: #8a8a8a; transition: color var(--quick) var(--ease); }
+:is(textarea, input):focus::placeholder { color: #b5b5b5; }
+:is(textarea, input, .data, .example, .sheet-cell)::selection { background: var(--marker); color: #111; }
+
+/* Fix switches: the knob is thrown across and lands with a little give. */
+.switch { transition: background-color var(--quick) var(--ease), outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease); }
+.switch::after { left: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / .25); transform-origin: left center; transition: translate var(--throw) var(--snap), scale var(--settle) var(--ease); }
+.switch:checked::after { translate: 22px 0; transform-origin: right center; }
+.switch:active::after, .switch-box:active .switch::after { scale: 1.18 1; transition-duration: var(--throw), var(--press); }
+.fix-open { transition: scale var(--settle) var(--snap), outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease); transform-origin: left center; }
+.fix-open:active { scale: .99; transition-duration: var(--press); }
+.fix-text { text-decoration: underline 1px transparent; text-underline-offset: 4px; text-decoration-skip-ink: none; transition: text-decoration-color var(--quick) var(--ease), text-decoration-thickness var(--settle) var(--ease), text-underline-offset var(--settle) var(--ease), color var(--quick) var(--ease); }
+.fix-open:focus-visible .fix-text { text-decoration-color: var(--marker-strong); text-decoration-thickness: .5em; text-underline-offset: -.28em; }
+
+/* Answer choices mark themselves with the green marker. */
+.question .pick input { transition: scale var(--settle) var(--snap), outline-color var(--quick) var(--ease), outline-offset var(--settle) var(--ease); }
+.question .pick:active input { scale: .82; transition-duration: var(--press); }
+.pick .data { margin-inline: -4px; padding-inline: 4px; border-radius: 3px; background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / 0 100%; transition: background-size var(--settle) var(--ease), background-color var(--quick) var(--ease); }
+.pick:has(:checked) .data { background-size: 100% 100%; }
+
+/* Before and After: the halves share an edge, so they darken instead of shrinking. */
+.choice .button:active:not(:disabled) { scale: 1; }
+
+/* The whole list: the cell cursor glides between cells. Cells never transition anything that changes while scrolling. */
+.sheet-cell.active, .sheet-cell:focus-visible { transition: box-shadow 90ms var(--ease); }
+
+@media (hover: hover) and (pointer: fine) {
+  .button.primary:hover:not(:disabled) { box-shadow: inset 0 -4px 0 var(--marker-strong); }
+  :is(.button.text, .custom a, .step-head .button):hover { text-decoration-color: var(--marker-strong); text-decoration-thickness: .5em; text-underline-offset: -.28em; }
+  .bar .link:hover, .toast button:hover { text-decoration-color: var(--marker-strong); text-underline-offset: 3px; }
+  .step-head .button:hover .icon, .home-arrow:hover svg { translate: -3px 0; }
+  [data-key=download]:hover .icon { translate: 0 2px; }
+  .logo:hover img { rotate: -5deg; }
+  .switch:hover:not(:checked), .switch-box:hover .switch:not(:checked) { background: #5f5f5f; }
+  .switch:checked:hover, .switch-box:hover .switch:checked { background: #2e2e2e; }
+  .switch-box:hover .switch::after, .switch:hover::after { box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
+  .fix-open:hover .fix-text { text-decoration-color: var(--marker-strong); text-decoration-thickness: .5em; text-underline-offset: -.28em; }
+  .fix-open:hover .arrow { translate: 3px 0; }
+  .question .pick:hover input { scale: 1.1; }
+  .pick:hover:not(:has(:checked)) .data { background-color: var(--subtle); }
+  .sheet-cell:hover:not(.active, :focus-visible) { box-shadow: inset 0 0 0 1px var(--line); }
+}
+/* Where nothing can hover, a tap leaves no hover look behind. */
+@media (hover: none) {
+  .button:hover { background: #fff; border-color: #111; }
+  .button.primary:hover { background: #111; }
+  .button.text:hover { background: none; text-decoration-thickness: 1px; }
+  .step-head .button:hover { text-decoration-color: transparent; }
+  .choice [aria-pressed=true]:hover { background: #111; }
+  .fix-open:hover .fix-text, .bar .link:hover { text-decoration-color: transparent; }
+}

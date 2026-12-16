@@ -1,0 +1,71 @@
+/* What motion.js needs to work with. The moves themselves are in that file. */
+.roll { position: relative; display: inline-block; } .roll > span { display: inline-block; }
+/* The value that is rolling away is drawn, never written, so it is not read aloud or copied. */
+.roll[data-was]::before { content: attr(data-was); content: attr(data-was) / ""; position: absolute; top: 0; left: 0; white-space: nowrap; }
+.amount .roll[data-was]::before { left: auto; right: 0; }
+
+/* What is on its way out goes behind what is staying. In cook mode and among the timers it has to be in front to be seen. */
+.going > div { position: fixed; z-index: -1; overflow: hidden; pointer-events: none; } .going > .above { z-index: 3; }
+.cover .turning-off, .plate .turning-off { position: absolute; inset: 0; }
+.plate { overflow: hidden; }
+.sheet { overflow-x: clip; } /* A week turning in from the side never makes the page wider. */
+
+/* The timers slide up from behind the buttons, over the colours of the page they take room from. */
+.cooking .main { background: linear-gradient(90deg, var(--page) 61%, var(--paper) 0); } .cook-head { background: var(--page); } .cook-foot { position: relative; z-index: 1; }
+@media (max-width: 800px), (max-aspect-ratio: 1/1) { .cooking .main { background: linear-gradient(var(--page) 50%, var(--paper) 0); } }
+
+/* Crossed off with a pen, a little unevenly, one line after another. */
+.stroke { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M1 6.200C34 3.400 61 4.100 97 5.300S163 7 199 3.600' fill='none' stroke='%23655648' stroke-width='1.600' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat 0 62% / 0% .55em; }
+.got .stroke { background-size: 100% .55em; }
+
+/* How far through the recipe this step is. */
+@property --done { syntax: "<number>"; inherits: true; initial-value: 0; }
+.cook-head::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; background: var(--brand); transform: scaleX(var(--done)); transform-origin: 0 0; }
+
+/* The time left, as a ring around the pause button. */
+.timer-actions .icon-button { position: relative; }
+.ring { position: absolute; inset: 1px; fill: none; stroke: currentColor; stroke-width: 1.1; transform: rotate(-90deg); pointer-events: none; }
+.ring :first-child { opacity: .22; } .ring :last-child { stroke-width: 1.7; stroke-dasharray: 1; transition: stroke-dashoffset .26s linear; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A finished timer warms up, glows a few times, and then waits. */
+  .just-done::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--ink); transform-origin: 100% 0; animation: timer-warm .9s var(--move) both; }
+  .just-done::after { content: ""; position: absolute; z-index: -1; inset: 0; background: #fff3c4; opacity: 0; animation: timer-glow 1.9s .9s var(--move) 3; }
+  @keyframes timer-warm { to { transform: scaleX(0); } }
+  @keyframes timer-glow { 50% { opacity: .8; } }
+
+  .cover-side { transition: background-color .6s var(--move), color .6s var(--move); }
+
+  /* Menus unfold from their button and fold away again. */
+  .more::details-content { transition: content-visibility .24s allow-discrete; }
+  .more-items { transform: translateY(-8px); clip-path: inset(0 0 100% 0); transition: transform .18s var(--move), clip-path .18s var(--move); }
+  .more[open] .more-items { transform: none; clip-path: inset(0 0 -2px 0); transition: transform .24s var(--touch), clip-path .24s var(--touch); }
+  @starting-style { .more[open] .more-items { transform: translateY(-8px); clip-path: inset(0 0 100% 0); } }
+  .extras[open] > .form-grid { animation: fields-in .42s var(--move); }
+  @keyframes fields-in { from { opacity: 0; transform: translateY(-12px); } }
+  .draft-note, .found { animation: words-in .5s .12s var(--touch) backwards; }
+  @keyframes words-in { from { opacity: 0; } }
+}
+
+/* From one screen to the next */
+.masthead { view-transition-name: masthead; }
+.dock:not([hidden]), .cooking .timer-strip { view-transition-name: timers; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .26s; animation-timing-function: var(--touch); }
+::view-transition-group(*) { animation-duration: .46s; animation-timing-function: var(--move); }
+::view-transition-image-pair(plate) { overflow: clip; }
+::view-transition-old(plate), ::view-transition-new(plate) { width: 100%; height: 100%; object-fit: cover; animation-duration: .34s; }
+/* A dish with nowhere to land on the next page simply goes, before that page's own pictures arrive. */
+::view-transition-old(plate):only-child { animation: fade-out .16s var(--move) both; }
+::view-transition-old(timers):only-child { animation: dock-down .26s var(--move) both; }
+::view-transition-new(timers):only-child { animation: dock-up .46s var(--move) both; }
+@keyframes dock-down { to { transform: translateY(100%); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes dock-up { from { transform: translateY(100%); } }
+/* This week sits to the right of Recipes, and Shopping list to the right of that. */
+[data-turn=on]::view-transition-old(root), [data-turn=back]::view-transition-new(root) { --aside: -36px; }
+[data-turn=back]::view-transition-old(root), [data-turn=on]::view-transition-new(root) { --aside: 36px; }
+[data-turn=on]::view-transition-old(root), [data-turn=back]::view-transition-old(root) { animation: turn-out .16s var(--move) both; }
+[data-turn=on]::view-transition-new(root), [data-turn=back]::view-transition-new(root) { animation: turn-in .38s .06s var(--move) both; }
+@keyframes turn-out { to { opacity: 0; transform: translateX(var(--aside)); } }
+@keyframes turn-in { from { opacity: 0; transform: translateX(var(--aside)); } }

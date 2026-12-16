@@ -17,7 +17,7 @@ export const WORLD_KEYS = Object.keys(WORLDS);
 export const worldLabel = key => WORLDS[key].label;
 
 const channels = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
-const mix = (from, to, amount) => {
+export const mix = (from, to, amount) => {
   const [a, b] = [channels(from), channels(to)];
   return `#${a.map((value, index) => Math.round(value + (b[index] - value) * amount).toString(16).padStart(2, '0')).join('')}`;
 };

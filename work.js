@@ -1,0 +1,300 @@
+/* One continuous shot through three client websites. Each site is rebuilt from its real pieces;
+   scrolling lifts them apart, flies between them, and lands on the next site. CSS 3D, no libraries.
+   Without this script, or with reduced motion, the same sites are still rooms. */
+(() => {
+  const section = document.querySelector('#work');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!section) return;
+  // The still rooms' pictures wait in <noscript>, so the moving version never downloads them.
+  const rooms = on => section.querySelectorAll('noscript').forEach(tag => {
+    const shown = tag.nextElementSibling?.matches('.work-shot');
+    if (on && !shown) tag.insertAdjacentHTML('afterend', tag.textContent);
+    if (!on && shown) tag.nextElementSibling.remove();
+  });
+  if (!window.IntersectionObserver || !CSS.supports('translate', '1px')) return rooms(true);
+
+  // Real captures of each home page. size: the captured page; focus: the rows that must show at rest;
+  // pieces: where each cut-out sits in the page; layers: what flies, back to front, with how far forward it floats.
+  // A layer naming several pieces is a cut of the page itself (x, y, width, height, corner), carrying its words with it.
+  const SITES = {
+    dale: { room: '#0f2740', press: 'call', pulse: 'badge',
+      d: { size: [1440, 900], focus: [0, 705],
+        pieces: { eyebrow: [160, 121.8, 405, 11.4], title: [162.4, 159, 510.6, 147], lede: [161.2, 343.4, 330.6, 41.4], badge: [160, 411.6, 246, 45], photo: [736.2, 194.4, 579, 443.4], directions: [159.8, 579.8, 416.4, 56.4], header: [0, 0, 1440, 61.2], call: [160, 512, 415.8, 56.4] },
+        layers: [['badge', .5], ['photo', .6], [['eyebrow', 'title', 'lede'], .7, [136, 100, 610, 304, 18]], ['directions', .78], ['header', .88], ['call', 1]] },
+      p: { size: [390, 844],
+        pieces: { eyebrow: [16, 94, 310, 29.5], title: [17.5, 145.5, 292, 84], lede: [17.5, 261.5, 330, 41.5], badge: [16, 330, 246, 44], directions: [16, 521, 358, 56], header: [0, 0, 390, 61], call: [16, 453, 358, 56] },
+        layers: [['badge', .5], [['eyebrow', 'title', 'lede'], .7, [4, 80, 382, 236, 16]], ['directions', .78], ['header', .88], ['call', 1]] } },
+    cms: { room: '#0675be', press: 'cta',
+      d: { size: [1440, 900], focus: [150, 812],
+        pieces: { bar: [0, 0, 1440, 53.4], logo: [57.6, 80.2, 220.2, 65.4], nav: [351, 102.6, 357.6, 16.2], cta: [1182.6, 83, 199.8, 58.2], title: [60, 267.2, 587.4, 116.4], text: [54.6, 434.6, 663, 228.6], more: [57.6, 708, 193.8, 58.2], photo: [775, 257.6, 607.2, 550.8] },
+        layers: [['photo', .56], [['logo', 'nav'], .62, [36, 66, 696, 94, 14]], [['title', 'text'], .72, [34, 240, 708, 448, 18]], ['cta', .82], ['bar', .9], ['more', 1]] },
+      p: { size: [390, 844],
+        pieces: { bar: [0, 0, 390, 75], logo: [23, 100.5, 224, 65.5], burger: [326, 120.5, 35, 24], photo: [0, 190, 390, 288], title: [23.5, 508, 329.5, 127] },
+        layers: [['photo', .55], [['logo', 'burger'], .62, [0, 75, 390, 113, 0]], [['title'], .8, [8, 494, 374, 154, 14]], ['bar', .9]] } },
+    nicole: { room: '#a31f3b', press: 'start',
+      d: { size: [1440, 900], focus: [36, 792],
+        pieces: { logo: [82.2, 43.8, 312.6, 63], nav: [877.8, 67.2, 325.2, 24], first: [249.8, 283.4, 942, 144], second: [249.8, 471.4, 940.8, 182.4], start: [631, 716, 178.2, 67.2] },
+        layers: [['nav', .4, null, true], [['first', 'second'], .55, [181, 211, 1078, 611, 50]], [['logo'], .7, [62, 26, 352, 100, 16]], ['start', 1]] },
+      p: { size: [390, 844], focus: [0, 507],
+        pieces: { logo: [80.5, 37, 229, 45], burger: [326, 49.5, 35, 21], first: [48, 171, 294, 316] },
+        layers: [[['logo', 'burger'], .6, [0, 14, 390, 90, 0]], [['first'], .8, [23, 121, 344, 384, 40]]] } }
+  };
+  // Small paragraphs ride on their piece of page only at rest; in flight just the strong shapes stay.
+  const QUIET = ['lede', 'text', 'first', 'second'];
+  const V = '?v=20261216a';
+  // Where each moment sits, in screen heights scrolled into the section: a calm rest at each site, a flight between.
+  const RESTS = [[0, .35], [1.6, 1.95], [3.2, 3.55]];
+  const KEYS = [[-1, -1], [0, 0], [.35, 0], [1.6, 1], [1.95, 1], [3.2, 2], [3.55, 2], [4.55, 3]];
+
+  const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  // The site's one curve, var(--tds-move): cubic-bezier(.6,0,.1,1), sampled once.
+  const CURVE = (() => {
+    const at = (a, b, t) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t, table = new Float32Array(257);
+    let t = 0;
+    for (let i = 0; i <= 256; i++) { const x = i / 256; while (t < 1 && at(.6, .1, t) < x) t += 1 / 4096; table[i] = at(0, 1, t); }
+    return table;
+  })();
+  const ease = v => { const x = clamp(v) * 256, i = Math.floor(x); return i >= 256 ? 1 : CURVE[i] + (CURVE[i + 1] - CURVE[i]) * (x - i); };
+  const hex = color => color.match(/\w\w/g).map(part => parseInt(part, 16));
+  // Rooms blend through Oklab, so blue to crimson stays vivid instead of passing through grey.
+  const linear = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const byte = v => Math.round(255 * clamp(v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)).toString(16).padStart(2, '0');
+  const lms = color => { const [r, g, b] = hex(color).map(linear); return [.4122214708 * r + .5363325363 * g + .0514459929 * b, .2119034982 * r + .6806995451 * g + .1073969566 * b, .0883024619 * r + .2817188376 * g + .6299787005 * b].map(Math.cbrt); };
+  const mix = (a, b, t) => {
+    if (t <= 0 || t >= 1) return t <= 0 ? a : b;
+    const from = lms(a), to = lms(b), [l, m, s] = from.map((v, i) => (v + (to[i] - v) * t) ** 3);
+    return '#' + [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s].map(byte).join('');
+  };
+
+  const stage = section.querySelector('.work-stage');
+  const cards = [...section.querySelectorAll('.work-card')];
+  const sites = cards.map(card => ({ card, say: card.querySelector('.work-say'), info: SITES[card.dataset.site], layers: [] }));
+  let live = false, form = '', near = false, frame = 0, painted = '', light, stop;
+  const mouse = { x: 0, y: 0, toX: 0, toY: 0 };
+  const size = { w: 0, h: 0, p: 1000, dpr: 1 };
+  const snap = v => Math.round(v * size.dpr) / size.dpr;
+
+  function build() {
+    form = innerWidth < 700 ? 'p' : 'd';
+    sites.forEach(site => {
+      site.scene?.remove();
+      const { pieces, layers, size: [cw] } = site.info[form], name = site.card.dataset.site, file = part => `assets/work/${name}-${form}-${part}.webp${V}`;
+      const scene = site.scene = document.createElement('div');
+      scene.className = 'work-scene'; scene.setAttribute('role', 'img'); scene.setAttribute('aria-label', site.card.querySelector('noscript').textContent.match(/alt="([^"]*)"/)[1]);
+      const box = (className, parent = scene) => { const el = document.createElement('div'); el.className = className; parent.append(el); return el; };
+      const picture = (parent, part) => { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.dataset.src = file(part); parent.append(img); return img; };
+      const plate = box('work-layer work-plate');
+      picture(plate, 'plate');
+      site.layers = [{ el: plate, plate: true, s: 0 }];
+      layers.forEach(([parts, s, cut, fade], index) => {
+        let layer;
+        if (Array.isArray(parts)) {
+          // A piece of the page itself: the plate shows through as its paper, its words ride on top, and its shadow is a layer of its own.
+          const shade = box('work-layer work-shade'), el = box('work-layer work-cut');
+          el.dataset.bg = file('plate');
+          const [x, y, w, h, corner] = cut;
+          shade.style.borderRadius = el.style.borderRadius = corner + 'px';
+          layer = { el, shade, s, x, y, w, h, words: parts.map(part => ({ img: picture(el, part), at: pieces[part], quiet: QUIET.includes(part) })) };
+        } else {
+          const el = box('work-layer' + (parts === site.info.press ? ' work-press' : ''));
+          picture(el, parts);
+          if (parts === site.info.pulse) box('work-pulse', el).style.cssText = 'left:8.5%;top:49%';
+          const [x, y, w, h] = pieces[parts];
+          layer = { el, s, x, y, w, h, fade };
+        }
+        site.layers.push(Object.assign(layer, { index, at: index * 1.7, wide: layer.w > cw * .9 }));
+      });
+      site.card.append(scene);
+    });
+  }
+  // Pictures arrive only as each site comes close: the first when the section nears, the others one site ahead of the camera.
+  const load = site => {
+    site.scene.querySelectorAll('img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+    site.scene.querySelectorAll('[data-bg]').forEach(el => { el.style.backgroundImage = `url("${el.dataset.bg}")`; el.removeAttribute('data-bg'); });
+  };
+
+  function layout() {
+    if ((innerWidth < 700 ? 'p' : 'd') !== form) build();
+    const W = stage.clientWidth, H = stage.clientHeight, box = stage.getBoundingClientRect();
+    Object.assign(size, { w: W, h: H, p: Math.max(W, H) * .9, dpr: devicePixelRatio || 1 });
+    sites.forEach(site => {
+      const { size: [cw, ch], focus } = site.info[form], say = site.say.getBoundingClientRect(), edge = say.left - box.left;
+      const floor = say.top - box.top - clamp(H * .035, 16, 32);
+      let k, left, top, crop = ch, fade;
+      if (form === 'd') {
+        // The site fills the room: most of the width, running off the right edge, its key rows ending just above the words.
+        const [from, to] = focus;
+        // A tall screen lets the page run further off the right edge, and centres it in the room above the words.
+        k = clamp((floor - 72) / (to - from), W * .82 / cw, W * (W < H ? 1.12 : .92) / cw);
+        left = Math.max(edge, W - cw * k * .95); top = floor - to * k - (W < H ? Math.max(0, floor - 72 - (to - from) * k) / 2 : 0); fade = to * k;
+      } else {
+        // On a phone the page runs edge to edge and is cut where nothing is, never through a piece.
+        k = W / cw; left = 0; top = 76;
+        crop = Math.min(ch, focus ? focus[1] : ch, Math.max(H * .3, floor - top) / k);
+        for (const layer of site.layers) if (!layer.plate && layer.y < crop && layer.y + layer.h > crop && layer.y > crop * .6) crop = layer.y - 4;
+        fade = crop * k;
+      }
+      const fw = cw * k, fh = crop * k;
+      site.vx = left + fw / 2; site.vy = (Math.max(top, 0) + Math.min(top + fh, floor)) / 2;
+      site.layers.forEach(layer => {
+        const r = layer.plate ? { x: left, y: top, w: fw, h: fh } : { x: left + layer.x * k, y: top + layer.y * k, w: layer.w * k, h: layer.h * k };
+        layer.cut = !layer.plate && layer.y + layer.h > crop;
+        layer.ox = r.x + r.w / 2; layer.oy = r.y + r.h / 2;
+        layer.dir = Math.abs(layer.ox - site.vx) > r.w * .2 ? Math.sign(layer.ox - site.vx) : (layer.index % 2 ? 1 : -1);
+        layer.up = Math.sign(layer.oy - site.vy) || -1;
+        const place = { left: snap(r.x) + 'px', top: snap(r.y) + 'px', width: r.w + 'px', height: r.h + 'px' };
+        Object.assign(layer.el.style, place);
+        if (layer.shade) Object.assign(layer.shade.style, place);
+        if (layer.words) {
+          layer.el.style.backgroundSize = `${fw}px ${ch * k}px`;
+          layer.el.style.backgroundPosition = `${-layer.x * k}px ${-layer.y * k}px`;
+          for (const { img, at: [x, y, w, h] } of layer.words) Object.assign(img.style, { left: (x - layer.x) * k + 'px', top: (y - layer.y) * k + 'px', width: w * k + 'px', height: h * k + 'px' });
+        }
+        // The page fades out below its key rows, so the words below sit on calm color, never on the site's own text.
+        if (layer.plate) layer.el.style.maskImage = fade < fh - 1 ? `linear-gradient(#000 ${fade - 40}px,transparent ${fade + 12}px)` : '';
+        layer.last = '';
+      });
+    });
+    draw(performance.now());
+  }
+
+  // Screen heights scrolled into the section, and the camera position: 0 at the first site, 1 at the second, 3 out the far side.
+  const scrolled = () => -section.getBoundingClientRect().top / innerHeight;
+  function camera(y) {
+    const end = section.offsetHeight / innerHeight, keys = KEYS.map(([at, c], i) => [i === KEYS.length - 1 ? end : at, c]);
+    if (y <= keys[0][0]) return -1;
+    for (let i = 1; i < keys.length; i++) if (y <= keys[i][0]) { const [a, ca] = keys[i - 1], [b, cb] = keys[i]; return ca + (cb - ca) * (y - a) / (b - a); }
+    return 3;
+  }
+  // How far a site is from its resting moment: -1 still ahead, 0 at rest, 1 passed. The scroll sets the pace, so this is a plain S-curve.
+  const away = (c, i) => c <= i - 1 ? -1 : c < i ? smooth(i - 1, i, c) - 1 : c <= i ? 0 : c < i + 1 ? smooth(i, i + 1, c) : 1;
+
+  function draw(now) {
+    const c = camera(scrolled()), { w: W, h: H, p: P } = size, t = now / 1000;
+    mouse.x += (mouse.toX - mouse.x) * .06; mouse.y += (mouse.toY - mouse.y) * .06;
+    const room = c < 1 ? mix(SITES.dale.room, SITES.cms.room, smooth(.25, .75, c)) : c < 2 ? mix(SITES.cms.room, SITES.nicole.room, smooth(1.25, 1.75, c)) : mix(SITES.nicole.room, '#ffffff', smooth(2.05, 2.35, c));
+    if (room !== painted) { painted = room; section.style.setProperty('--now', room); cards.forEach(card => card.style.setProperty('--bg', room)); }
+    // One soft light in the room: it waits high on the left at rest and sweeps across as the pieces pass.
+    const flight = Math.sin(Math.PI * clamp(c - Math.floor(c))) * (c < 2.4 ? 1 : 0);
+    light.style.transform = `translate(${(W * (.22 + .5 * flight) + mouse.x * 30).toFixed(1)}px,${(H * (.2 + .22 * flight) + mouse.y * 20).toFixed(1)}px)`;
+    light.style.opacity = ((1 - smooth(2.05, 2.35, c)) * (.55 + .45 * flight)).toFixed(3);
+    sites.forEach((site, i) => {
+      const [cw, ch] = site.info[form].size;
+      if (near && c > i - 1.5) load(site);
+      const d = away(c, i), shown = Math.abs(d) < 1;
+      site.card.classList.toggle('is-on', Math.abs(d) < .12);
+      site.card.classList.toggle('is-rest', d === 0);
+      site.card.style.zIndex = 3 - i;
+      site.say.style.opacity = (1 - smooth(.05, .22, Math.abs(d))).toFixed(3);
+      site.say.style.transform = d === 0 ? '' : `translate3d(0,${(-d * H * .12).toFixed(1)}px,0)`;
+      site.scene.style.visibility = shown ? '' : 'hidden';
+      if (!shown) return;
+      const lift = smooth(0, .2, Math.abs(d));
+      for (const layer of site.layers) {
+        let z = 0, ex = 0, ey = 0, rx = 0, ry = 0, alpha = 1;
+        const s = layer.s;
+        if (d > 0) {
+          // Leaving: the page dissolves into the room and its pieces come forward at their own speeds, passing on either side.
+          if (layer.plate) { z = d * P * .5; alpha = 1 - smooth(.01, .1, d); }
+          else { z = d * P * (.5 + .6 * s); ex = layer.dir * d * W * .26 * (.6 + s); ey = layer.up * d * H * .12; ry = -layer.dir * d * 16 * s; rx = layer.up * d * 9 * s; }
+          if (layer.fade) alpha *= 1 - smooth(.03, .18, d);
+          // A large piece of page would fill the whole screen as it passes, so it melts away first.
+          if (layer.words && layer.w * layer.h > cw * ch * .2) alpha *= 1 - smooth(.1, .32, d);
+        } else if (d < 0) {
+          // Arriving: already large behind the last pieces, settling as it comes into focus.
+          z = d * P * (layer.plate ? 1.1 : 1.1 - .3 * s);
+          if (!layer.plate) { ex = -layer.dir * d * W * .06 * s; ry = -layer.dir * d * 10 * s; }
+          alpha = 1 - smooth(.72, .97, -d);
+          if (layer.fade) alpha *= 1 - smooth(.03, .25, -d);
+        }
+        // Pieces drift with the pointer and breathe a little; bars that span the page stay square to its edges.
+        if (!layer.plate && !layer.wide) {
+          ex += mouse.x * 11 * s + Math.cos(t * (.45 + .2 * s) + layer.at) * .8 * s;
+          ey += mouse.y * 8 * s + Math.sin(t * (.6 + .25 * s) + layer.at) * 1.3 * s;
+        }
+        alpha *= 1 - smooth(.55 * P, .9 * P, z);
+        const hidden = layer.cut || alpha < .003;
+        const transform = hidden ? 'none' : !z && !rx && !ry ? `translate(${snap(ex)}px,${snap(ey)}px)`
+          : `translate(${(site.vx - layer.ox).toFixed(1)}px,${(site.vy - layer.oy).toFixed(1)}px) perspective(${P.toFixed(0)}px) translate3d(${(layer.ox - site.vx + ex).toFixed(1)}px,${(layer.oy - site.vy + ey).toFixed(1)}px,${z.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        const key = transform + (hidden ? 0 : alpha.toFixed(3)) + lift.toFixed(3);
+        if (key === layer.last) continue;
+        layer.last = key;
+        layer.el.style.visibility = hidden ? 'hidden' : '';
+        layer.el.style.transform = transform;
+        layer.el.style.opacity = alpha.toFixed(3);
+        if (layer.words) for (const word of layer.words) if (word.quiet) word.img.style.opacity = (1 - smooth(.02, .16, d)).toFixed(3);
+        if (layer.shade) {
+          layer.shade.style.visibility = hidden || !lift ? 'hidden' : '';
+          layer.shade.style.transform = transform;
+          layer.shade.style.opacity = (alpha * lift).toFixed(3);
+        }
+      }
+    });
+  }
+  const loop = now => { draw(now); frame = near && !document.hidden ? requestAnimationFrame(loop) : 0; };
+  const wake = () => { if (live && near && !frame) frame = requestAnimationFrame(loop); };
+
+  // Scrolling that stops between two sites eases on to the nearer one. Any touch of the wheel, finger or keys hands control straight back.
+  let idle = 0, glide = 0;
+  const sectionTop = () => section.getBoundingClientRect().top + scrollY;
+  function travel(to) {
+    cancelAnimationFrame(glide);
+    const from = scrollY, goal = sectionTop() + to * innerHeight, distance = goal - from, time = clamp(Math.abs(distance) * .9, 380, 900), start = performance.now();
+    if (Math.abs(distance) < 2) return;
+    let last = from;
+    // Anything else that moves the page (a link, the keyboard, the browser) ends the glide.
+    const step = now => {
+      if (Math.abs(scrollY - last) > 2) { glide = 0; return; }
+      const p = clamp((now - start) / time);
+      scrollTo({ top: last = Math.round(from + distance * ease(p)), behavior: 'instant' });
+      glide = p < 1 ? requestAnimationFrame(step) : 0;
+    };
+    glide = requestAnimationFrame(step);
+  }
+  const release = () => { cancelAnimationFrame(glide); glide = 0; clearTimeout(idle); };
+  function settle() {
+    const y = scrolled();
+    for (let i = 0; i < RESTS.length - 1; i++) {
+      const a = RESTS[i][1], b = RESTS[i + 1][0];
+      if (y > a && y < b) travel(y - a < b - y ? a - .04 : b + .04);
+    }
+  }
+
+  function start() {
+    if (live || still.matches) return;
+    live = true;
+    rooms(false);
+    const signal = (stop = new AbortController()).signal;
+    section.classList.add('is-live');
+    light = document.createElement('div'); light.className = 'work-light'; stage.prepend(light);
+    build(); layout();
+    new IntersectionObserver((entries, watcher) => {
+      if (!live) return watcher.disconnect();
+      near = entries[0].isIntersecting; section.classList.toggle('is-near', near);
+      if (near) { load(sites[0]); wake(); }
+    }, { rootMargin: '25% 0px' }).observe(section);
+    addEventListener('scroll', () => { wake(); if (!glide) { clearTimeout(idle); idle = setTimeout(settle, 170); } }, { passive: true, signal });
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, release, { passive: true, capture: true, signal });
+    addEventListener('resize', layout, { signal });
+    document.addEventListener('visibilitychange', wake, { signal });
+    stage.addEventListener('pointermove', event => { if (event.pointerType !== 'mouse') return; const box = stage.getBoundingClientRect(); mouse.toX = (event.clientX - box.left) / box.width * 2 - 1; mouse.toY = (event.clientY - box.top) / box.height * 2 - 1; }, { signal });
+    stage.addEventListener('pointerleave', () => { mouse.toX = mouse.toY = 0; }, { signal });
+    // A keyboard visit to a client's link brings that client to rest.
+    section.addEventListener('focusin', event => {
+      const i = cards.indexOf(event.target.closest('.work-card')), y = scrolled();
+      if (i >= 0 && (y < RESTS[i][0] || y > RESTS[i][1])) travel((RESTS[i][0] + RESTS[i][1]) / 2);
+    }, { signal });
+  }
+  function end() {
+    if (!live) return;
+    live = near = false; stop.abort(); release(); cancelAnimationFrame(frame); frame = 0;
+    section.classList.remove('is-live', 'is-near'); section.removeAttribute('style'); painted = '';
+    light.remove();
+    sites.forEach(site => { site.scene?.remove(); site.scene = null; site.say.removeAttribute('style'); site.card.removeAttribute('style'); site.card.classList.remove('is-on', 'is-rest'); });
+    form = '';
+    rooms(true);
+  }
+  still.addEventListener('change', () => still.matches ? end() : start());
+  if (still.matches) rooms(true); else start();
+})();

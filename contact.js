@@ -39,16 +39,20 @@
       const fields = [...form.querySelectorAll('input:not([type="hidden"]),select,textarea')].filter(field => !field.readOnly);
       let firstInvalid;
       fields.forEach(field => {
-        clearError(field);
-        if (field.required && !field.value.trim()) field.setCustomValidity('Please complete this field.');
-        else field.setCustomValidity('');
-        if (field.checkValidity()) return;
+        const blank = field.required && !field.value.trim();
+        field.setCustomValidity(blank ? 'Please complete this field.' : '');
+        if (field.checkValidity()) { clearError(field); return; }
         if (!firstInvalid) firstInvalid = field;
+        const reason = field.type === 'email' && field.value ? 'Enter a valid email address.' : 'Please complete this field.';
+        // A message that's already showing stays put instead of arriving again.
+        if (document.getElementById(`${field.id}-error`)?.textContent === reason) return;
+        clearError(field);
+        if (blank) field.setCustomValidity(reason);
         field.setAttribute('aria-invalid', 'true');
         const error = document.createElement('span');
         error.className = 'field-error';
         error.id = `${field.id}-error`;
-        error.textContent = field.type === 'email' && field.value ? 'Enter a valid email address.' : 'Please complete this field.';
+        error.textContent = reason;
         field.setAttribute('aria-describedby', [field.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
         field.insertAdjacentElement('afterend', error);
       });
@@ -62,6 +66,8 @@
       const payload = { ...values, source: form.dataset.source || location.pathname };
       if (form.dataset.endpoint) {
         pending = true;
+        // Every control is about to be disabled, so focus waits on the line that says what's happening.
+        const focused = form.contains(document.activeElement);
         submit.disabled = true;
         submit.style.minWidth = `${submit.offsetWidth}px`;
         submit.innerHTML = '<span class="spinner" aria-hidden="true"></span> Sending…';
@@ -70,6 +76,11 @@
         status.textContent = 'Sending your message. This can take a few seconds.';
         if (draft) draft.hidden = true;
         form.setAttribute('aria-busy', 'true');
+        if (focused) {
+          status.tabIndex = -1;
+          status.style.outline = 'none';
+          status.focus({ preventScroll: true });
+        }
         const disabledStates = fields.map(field => field.disabled);
         fields.forEach(field => { field.disabled = true; });
         let sent = false;
@@ -141,7 +152,12 @@
       });
       form.classList.add('is-sent');
       form.append(panel);
-      panel.scrollIntoView({ block: 'center' });
+      // Framed with the section's heading when both fit, so the heading is never left half under the header.
+      const heading = form.closest('section').querySelector('h2');
+      const clear = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const tall = panel.getBoundingClientRect().bottom - parseFloat(getComputedStyle(panel).paddingBottom) - heading.getBoundingClientRect().top;
+      if (clear + tall <= innerHeight) heading.scrollIntoView({ block: 'start' });
+      else panel.scrollIntoView({ block: 'center' });
       panel.querySelector('h3').focus({ preventScroll: true });
     }
     function showDraft(values, payload) {

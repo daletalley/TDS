@@ -9,13 +9,19 @@ import { askScreen } from './ask.js';
 import { doneScreen } from './done.js';
 import { createWholeList } from './whole.js';
 import { demoName, demoText } from './demo.js';
+import { swallowFile, turnPage } from './motion.js';
+import './ambient.js';
 
 const FILE_LIMIT = 20 * 1024 * 1024;
 const main = document.querySelector('#main');
 const session = createSession();
 const fresh = () => ({ pasting: false, problem: '', busy: false, answered: 0, picks: {}, unpicked: false, saved: '' });
-const view = { step: 'add', seen: false, ...fresh() };
-let wholeList = null;
+/** `shown` holds the big numbers already seen, so they are only counted up once. */
+const view = { step: 'add', shown: {}, ...fresh() };
+/** The screen on the page: { root, update }. Its parts stay put while it changes, so focus, scrolling and switches carry on. */
+let screen = null;
+/** Where this screen is in the browser's history, to know whether someone went back or forward. */
+let at = 0;
 let open = null;
 let questions = null;
 
@@ -28,8 +34,9 @@ const app = {
     if (focusKey) main.querySelector(`[data-key="${focusKey}"]`)?.focus();
   },
   go(step, { replace = false, filter = null } = {}) {
-    history[replace ? 'replaceState' : 'pushState']({ step, filter }, '');
-    show(step, filter);
+    if (!replace) at += 1;
+    history[replace ? 'replaceState' : 'pushState']({ step, filter, at }, '');
+    show(step, filter, step === 'add' ? -1 : 1);
   },
   /** Back goes to the question before this one, and otherwise to the screen before. */
   back() {
@@ -44,20 +51,21 @@ const app = {
   open: withSkipped => (withSkipped ? findOpen({ list: { ...session.list, skipped: new Set() }, result: session.result, pairs: session.pairs }) : open ??= findOpen(session)),
   questions: () => questions ??= findQuestions(app.open(), session.list.opened),
   countQuestions: () => countQuestions(app.open(), session.list.opened),
-  answer(patch) {
+  /** `how` is only for the way the answered card leaves. */
+  answer(patch, how) {
     const before = app.countQuestions();
     Object.assign(view, { picks: {}, unpicked: false });
     session.change(patch);
     const settled = Math.max(0, before - app.countQuestions());
     answers.push(settled);
     view.answered += settled;
-    if (app.questions().length) { draw(); focusTop(); } else app.go('done', { replace: true });
+    if (app.questions().length) { screen.update({ how }); focusTop(); } else app.go('done', { replace: true });
   },
 
   openText(input, name = 'My list', options) {
     try {
       session.open(input, name, options);
-      view.seen = false;
+      view.shown = {};
       app.go('fixes');
     } catch (error) { app.set({ busy: false, problem: error.message }); }
   },
@@ -67,7 +75,8 @@ const app = {
     openDialog({
       label: 'Leave without downloading?',
       build: ({ close }) => [h('div', { class: 'ask-leave' }, h('h2', {}, 'You haven’t downloaded your list. Leave anyway?'),
-        h('div', { class: 'buttons' }, button('Stay here', close, { kind: 'primary', key: 'stay', autofocus: true }), button('Leave', () => { close(); session.close(); go(); }, { key: 'leave-anyway' })))]
+        button('', close, { kind: 'quiet square', icon: 'close', 'aria-label': 'Close', key: 'dialog-close' }),
+        h('div', { class: 'buttons' }, button('Leave', () => { close(); session.close(); go(); }, { key: 'leave-anyway' }), button('Stay here', close, { kind: 'primary', key: 'stay', autofocus: true })))]
     });
   },
   openFile(file) { if (file) app.leave(() => readFile(file)); },
@@ -79,6 +88,8 @@ async function readFile(file) {
   app.set({ busy: true, problem: '' });
   try {
     const buffer = await file.arrayBuffer();
+    // A big list takes a moment to check, so let “Reading your list” appear first. The timer is for a tab in the background.
+    await new Promise(resolve => { requestAnimationFrame(() => setTimeout(resolve)); setTimeout(resolve, 100); });
     app.openText(isZip(buffer) ? await (await import('./xlsx.js')).readWorkbook(buffer) : decodeFile(buffer), file.name);
   } catch (error) { app.set({ busy: false, problem: error instanceof RangeError || error instanceof TypeError ? 'That file seems to be damaged, so it can’t be opened.' : error.message }); }
 }
@@ -90,7 +101,7 @@ function takeBack() {
   view.answered -= answers.pop();
   Object.assign(view, { picks: {}, unpicked: false });
   session.undo();
-  draw();
+  screen.update({ direction: -1 });
   focusTop();
   return true;
 }
@@ -99,33 +110,36 @@ function focusTop() {
   scrollTo(0, 0);
   main.querySelector('h1')?.focus({ preventScroll: true });
 }
-const SCREENS = { add: addScreen, fixes: fixesScreen, ask: askScreen, done: doneScreen };
-function draw() {
-  document.body.dataset.step = view.step;
-  if (view.step === 'whole') {
-    if (!main.contains(wholeList.root)) main.replaceChildren(wholeList.root);
-    wholeList.update();
-    return;
-  }
-  const key = main.contains(document.activeElement) && document.activeElement.dataset.key;
-  main.replaceChildren(SCREENS[view.step](app));
-  if (key) main.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
-}
-function show(step, filter) {
+const SCREENS = { add: addScreen, fixes: fixesScreen, ask: askScreen, done: doneScreen, whole: createWholeList };
+/** Screens on their way out. Kept apart, so nothing looking for a control ever finds an old one. */
+const exits = h('div', { class: 'exits', 'aria-hidden': 'true', inert: true });
+main.replaceChildren(exits);
+const draw = () => screen.update();
+function show(step, filter, direction = 0) {
   const next = !session.list ? 'add' : step === 'ask' && !app.questions().length ? 'fixes' : step;
+  const from = screen?.root;
+  const same = from && next === view.step;
   Object.assign(view, fresh(), { step: next });
   answers = [];
-  if (next === 'whole') wholeList = createWholeList(app, filter);
-  draw();
-  focusTop();
+  screen = SCREENS[next](app, filter);
+  document.body.dataset.step = next;
+  turnPage({ main, exits, from, to: screen.root, direction: same ? 0 : direction, draw() { screen.update({ arriving: true }); focusTop(); } });
 }
 
 session.subscribe(() => { open = questions = null; if (session.list && view.step !== 'ask') draw(); });
 addEventListener('popstate', event => {
-  const { step = 'add', filter } = event.state ?? {};
-  if (step !== 'add' || !session.unsaved) { show(step, filter); return; }
+  // A link within the page, such as “Skip to content”, is not a step.
+  if (!event.state) { history.replaceState({ step: view.step, at }, ''); return; }
+  const { step, filter, at: place } = event.state;
+  if (step === view.step && place === at) return;
+  if (step !== 'add' || !session.unsaved) {
+    const direction = event.hasUAVisualTransition ? 0 : Math.sign(place - at);
+    at = place;
+    show(step, filter, direction);
+    return;
+  }
   // The browser has already gone back, so step forward again while asking.
-  history.pushState({ step: view.step }, '');
+  history.pushState({ step: view.step, at }, '');
   app.leave(() => app.go('add', { replace: true }));
 });
 addEventListener('beforeunload', event => { if (session.unsaved) event.preventDefault(); });
@@ -142,14 +156,36 @@ document.addEventListener('keydown', event => {
   else if (!(event.shiftKey ? session.redo() : session.undo())) toast(event.shiftKey ? 'There’s nothing to redo.' : 'There’s nothing to undo.');
 });
 const carriesFile = event => event.dataTransfer?.types.includes('Files');
-document.addEventListener('dragover', event => { if (carriesFile(event)) { event.preventDefault(); document.body.classList.add('dragging'); } });
-document.addEventListener('dragleave', event => { if (!event.relatedTarget) document.body.classList.remove('dragging'); });
+let dragEnds = 0;
+/** The drop zone fills from where the file is, and empties towards where it went. */
+function reachFor(event) {
+  const zone = main.querySelector('.drop');
+  if (!zone) return;
+  const box = zone.getBoundingClientRect();
+  zone.style.setProperty('--x', `${event.clientX - box.left}px`);
+  zone.style.setProperty('--y', `${event.clientY - box.top}px`);
+}
+document.addEventListener('dragover', event => {
+  if (!carriesFile(event)) return;
+  event.preventDefault();
+  clearTimeout(dragEnds);
+  if (!document.body.classList.contains('dragging')) { reachFor(event); void main.offsetHeight; }
+  document.body.classList.add('dragging');
+});
+// Safari reports leaving on the way from one element to the next, so wait a moment to be sure.
+document.addEventListener('dragleave', event => {
+  if (event.relatedTarget) return;
+  clearTimeout(dragEnds);
+  dragEnds = setTimeout(() => { reachFor(event); document.body.classList.remove('dragging'); }, 90);
+});
 document.addEventListener('drop', event => {
   if (!carriesFile(event)) return;
   event.preventDefault();
+  clearTimeout(dragEnds);
   document.body.classList.remove('dragging');
+  if (view.step === 'add') swallowFile(event.clientX, event.clientY, main.querySelector('.drop'));
   app.openFile(event.dataTransfer.files[0]);
 });
 
-history.replaceState({ step: 'add' }, '');
-draw();
+history.replaceState({ step: 'add', at }, '');
+show('add');

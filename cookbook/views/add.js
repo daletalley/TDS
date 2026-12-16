@@ -3,8 +3,11 @@ import { draftOf } from '../drafts.js';
 import { readRecipe } from '../importer.js';
 import { fromMeal, linkIn, mealPhoto, readLink, searchMeals } from '../online.js';
 import { readPhotos } from '../photo.js';
+import { play } from '../motion.js';
 import { openEditor } from './editor.js';
-import { linkButton } from './parts.js';
+import { linkButton, picture } from './parts.js';
+import { findInLibrary, loadLibrary } from '../library.js';
+import { totalTime } from '../domain.js';
 
 const SHOWN = 8;
 /** A name to look up, or the recipe itself? Anything with several lines, or a long one, is a recipe. */
@@ -23,7 +26,14 @@ export function openAdd({ query = '' } = {}) {
     const box = h('textarea', { id: 'paste', key: 'paste', rows: 2, autofocus: true, value: query, placeholder: 'Banana bread', 'aria-describedby': 'add-hint' });
     const camera = h('input', { type: 'file', accept: 'image/*,.txt', multiple: true, hidden: true, id: 'photo', onchange: event => { photos([...event.target.files]); event.target.value = ''; } });
 
-    const say = (text, busy = false) => { render(status, busy && h('span', { class: 'working', 'aria-hidden': 'true' }), text && h('span', {}, text)); element?.toggleAttribute('data-busy', busy); };
+    const say = (text, busy = false) => {
+      element?.toggleAttribute('data-busy', busy);
+      const words = status.querySelector('.say');
+      if (busy && words && status.querySelector('.working')) { words.textContent = text; return; } // The ring keeps turning while the percentage climbs.
+      render(status, busy && h('span', { class: 'working', 'aria-hidden': 'true' }), text && h('span', { class: 'say' }, text));
+      play(status, [{ opacity: 0 }, {}], { duration: 260 });
+    };
+    const bringIn = nodes => [...nodes].slice(0, SHOWN).forEach((node, index) => play(node, [{ opacity: 0, transform: 'translateY(14px)' }, {}], { delay: index * 32 }));
     // This window is gone before the next one opens, and focus goes back to Add recipe once that closes.
     const swap = next => { close(); element.remove(); document.querySelector('[data-key=new]')?.focus({ preventScroll: true }); next(); };
     // Something pasted or photographed is the cook's own work, so it is kept as a draft. A search result can simply be found again.
@@ -41,6 +51,7 @@ export function openAdd({ query = '' } = {}) {
         console.warn('Add a recipe:', error.message);
         say('');
         render(out, ...sorry(error));
+        bringIn(out.children);
       }
     }
     const offline = () => (navigator.onLine ? '' : 'You’re offline. ');
@@ -54,17 +65,36 @@ export function openAdd({ query = '' } = {}) {
       h('div', { class: 'add-help' }, h('h3', {}, offline() ? 'You’re offline' : 'That site won’t share its recipe'),
         h('p', {}, offline() ? 'Connect to the internet and try again.' : 'Some sites block this. You can still add it: open the page, copy all of it, and paste it in the box above. We’ll pick out the recipe. A screenshot works too.'),
         !offline() && h('a', { class: 'button', href: link, target: '_blank', rel: 'noopener noreferrer', key: 'open-link', onclick: () => { box.value = ''; label(); } }, 'Open the page'))]);
+    /** The library answers at once and needs no service. TheMealDB's results are added after, if it answers. */
     const lookUp = words => attempt('Searching…', async signal => {
-      const { meals, close: near } = await searchMeals(words, signal);
+      await loadLibrary().catch(() => null);
       signal.throwIfAborted();
-      if (!meals.length) { say(`No recipes found for “${words}”. Try one word, like “chicken”, or paste a link to a recipe you like.`); return; }
-      say(near ? `Nothing called exactly “${words}”. These are close.` : 'Pick one to see it and save it.');
+      const ours = findInLibrary(words);
       const list = h('ul', { class: 'found-list' });
-      const show = count => render(list, meals.slice(0, count).map(meal => h('li', {}, h('button', { type: 'button', key: `meal-${meal.idMeal}`, onclick: () => review(fromMeal(meal), { from: 'TheMealDB', back: () => openAdd({ query: words }) }) },
-        h('img', { src: mealPhoto(meal), alt: '', width: 64, height: 64, loading: 'lazy' }), h('span', {}, h('strong', {}, meal.strMeal), h('span', {}, [meal.strArea, meal.strCategory === 'Miscellaneous' ? '' : meal.strCategory].filter(Boolean).join(', '))), icon('plus')))));
-      show(SHOWN);
-      const more = meals.length > SHOWN && linkButton(`Show all ${meals.length}`, event => { show(meals.length); event.target.closest('button').remove(); list.children[SHOWN].querySelector('button').focus(); }, 'more-meals');
-      render(out, list, more, h('p', { class: 'credit' }, 'Recipes and photos from ', h('a', { href: 'https://www.themealdb.com/', target: '_blank', rel: 'noopener noreferrer' }, 'TheMealDB'), '.'));
+      const meals = [];
+      const rows = () => [
+        ...ours.map(recipe => ({ key: `library-${recipe.id}`, art: picture(recipe, 'dish'), title: recipe.title, detail: [recipe.category, totalTime(recipe), 'From the recipe library'].filter(Boolean).join(', '), run: () => swap(() => { location.hash = `#recipe/${recipe.id}`; }) })),
+        ...meals.map(meal => ({ key: `meal-${meal.idMeal}`, art: h('img', { src: mealPhoto(meal), alt: '', width: 64, height: 64, loading: 'lazy' }), title: meal.strMeal, detail: [meal.strArea, meal.strCategory === 'Miscellaneous' ? '' : meal.strCategory, 'TheMealDB'].filter(Boolean).join(', '), run: () => review(fromMeal(meal), { from: 'TheMealDB', back: () => openAdd({ query: words }) }) }))];
+      let count = SHOWN;
+      const show = () => render(list, rows().slice(0, count).map(row => h('li', {}, h('button', { type: 'button', key: row.key, onclick: row.run }, row.art, h('span', {}, h('strong', {}, row.title), h('span', {}, row.detail)), icon('plus')))));
+      const more = () => { const total = rows().length; return total > count && linkButton(`Show all ${total}`, event => { const before = count; count = total; show(); bringIn([...list.children].slice(before)); event.target.closest('button').remove(); list.children[before]?.querySelector('button').focus(); }, 'more-meals'); };
+      const credits = () => h('p', { class: 'credit' }, ours.length > 0 && ['Library recipes from the ', h('a', { href: 'https://en.wikibooks.org/wiki/Cookbook:Table_of_Contents', target: '_blank', rel: 'noopener noreferrer' }, 'Wikibooks Cookbook'), meals.length ? '. ' : '.'], meals.length > 0 && ['Recipes and photos from ', h('a', { href: 'https://www.themealdb.com/', target: '_blank', rel: 'noopener noreferrer' }, 'TheMealDB'), '.']);
+      const draw = () => { show(); render(out, list, more(), credits()); };
+      if (ours.length) {
+        say(ours.near ? `Nothing in the library is called “${words}”. These are the closest.` : 'Pick one to open it.');
+        draw();
+        bringIn(list.children);
+      }
+      const online = await searchMeals(words, signal).catch(error => { if (signal.aborted) throw error; return null; });
+      signal.throwIfAborted();
+      const found = online?.meals ?? [];
+      if (!ours.length && !found.length) { say(online ? `No recipes found for “${words}”. Try one word, like “chicken”, or paste a link to a recipe you like.` : `${offline()}Nothing in the recipe library matches “${words}”, and the online search isn’t answering. Try one word, or paste a recipe.`); return; }
+      if (!found.length) return;
+      const before = list.children.length;
+      meals.push(...found);
+      if (!ours.length) say(online.close ? `Nothing called exactly “${words}”. These are close.` : 'Pick one to see it and save it.');
+      draw();
+      bringIn([...list.children].slice(before));
     }, () => [h('p', { class: 'add-help' }, `${offline() || 'The recipe search isn’t answering. '}You can still paste a recipe or type it in.`)]);
     function photos(files) {
       if (!files.length) return;

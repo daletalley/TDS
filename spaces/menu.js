@@ -3,6 +3,7 @@ import { h, button, icon, render, toast } from '../app-kit/ui.js';
 import * as spaces from './domain.js';
 import { world } from './palette.js';
 import { glyph } from './tile-views.js';
+import { play, GLIDE } from './springs.js';
 
 let open = null;
 // A press outside an open menu only closes it. Nothing underneath may be pressed, picked up or opened.
@@ -18,37 +19,51 @@ window.addEventListener('keydown', () => { closing = false; }, true);
 const closeMenu = () => open?.close();
 export const refreshMenu = () => open?.refresh();
 
+/** When only a choice changed, keep the buttons, so the mark can ease from one to the other. */
+function patch(menu, rows) {
+  const fresh = h('div', {}, rows);
+  const [old, next] = [menu, fresh].map(root => [...root.querySelectorAll('[data-key]')]);
+  if (!old.length || menu.textContent !== fresh.textContent || old.length !== next.length || old.some((node, index) => node.dataset.key !== next[index].dataset.key || node.disabled !== next[index].disabled)) return false;
+  old.forEach((node, index) => { if (next[index].ariaPressed) node.ariaPressed = next[index].ariaPressed; });
+  return true;
+}
+
 function openMenu(anchor, label, build) {
   closeMenu();
   const anchorKey = anchor.dataset.key;
+  document.querySelector('.menu')?.remove(); // One that is still closing.
   const element = h('div', { class: 'menu', role: 'dialog', 'aria-label': label });
   element.popover = 'auto';
   const close = () => element.matches(':popover-open') && element.hidePopover();
   /** Beside its button, moved up when there is no room below. Choices that open later can make it taller. */
   const position = () => {
     const from = (anchor.isConnected ? anchor : document.querySelector(`[data-key="${CSS.escape(anchorKey)}"]`) ?? anchor).getBoundingClientRect();
-    const box = element.getBoundingClientRect();
     const below = from.bottom + 8;
-    element.style.setProperty('--left', `${Math.max(12, Math.min(innerWidth - box.width - 12, from.right - box.width))}px`);
-    element.style.setProperty('--top', `${Math.max(12, Math.min(below, innerHeight - box.height - 12))}px`);
+    const left = Math.max(12, Math.min(innerWidth - element.offsetWidth - 12, from.right - element.offsetWidth)), top = Math.max(12, Math.min(below, innerHeight - element.offsetHeight - 12));
+    element.style.setProperty('--left', `${left}px`);
+    element.style.setProperty('--top', `${top}px`);
+    element.style.setProperty('--from-x', `${from.left + from.width / 2 - left}px`);
+    element.style.setProperty('--from-y', `${from.top + from.height / 2 - top}px`);
   };
   const refresh = () => {
-    const rows = build({ close, refresh });
+    const rows = build({ close, refresh, unfold: name => openDrawer(element, name, position) });
     if (!rows) { close(); return; }
-    render(element, rows);
+    if (!patch(element, rows)) render(element, rows);
     if (element.matches(':popover-open')) position();
   };
   element.addEventListener('toggle', event => {
     if (event.newState === 'open') return;
     const returnFocus = element.contains(document.activeElement) || document.activeElement === document.body;
-    element.remove();
     if (open?.element === element) open = null;
+    // Already closed. What is still seen fading holds nothing that can be used.
+    element.inert = true;
+    Promise.allSettled(element.getAnimations().map(animation => animation.finished)).then(() => element.remove());
     if (returnFocus) [...document.querySelectorAll('[data-key]')].find(node => node.dataset.key === anchorKey)?.focus({ preventScroll: true });
   });
   element.addEventListener('keydown', event => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
-    const items = [...element.querySelectorAll('button:not(:disabled)')];
+    const items = [...element.querySelectorAll('button:not(:disabled)')].filter(item => !item.closest('[inert]'));
     items.at((items.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1)) % items.length)?.focus();
   });
   document.body.append(element);
@@ -62,19 +77,37 @@ function openMenu(anchor, label, build) {
 const row = (label, onclick, props = {}) => button(label, onclick, { ...props, kind: `row ${props.kind ?? ''}` });
 const choice = (label, pressed, onclick, key, face = label) => h('button', { type: 'button', class: 'choice', 'aria-pressed': pressed === null ? null : String(pressed), onclick, key }, face);
 const choices = (label, ...children) => h('div', { class: 'menu-choices', role: 'group', 'aria-label': label }, children);
-/** A row that opens its choices underneath, so the menu starts short. */
+/** A row that opens its choices underneath, so the menu starts short. Opening one closes the other, and the menu grows to fit. */
 const drawer = (label, name, opened, toggle, ...children) => [
   h('button', { type: 'button', class: 'button row', key: name, 'aria-expanded': String(opened), onclick: toggle }, icon(name === 'size' ? 'overview' : 'external'), h('span', {}, label), icon('down')),
-  opened && children];
+  h('div', { class: 'drawer-inside', inert: !opened, 'data-drawer': name }, children)];
+function openDrawer(menu, name, place) {
+  const drawers = [...menu.querySelectorAll('.drawer-inside')];
+  const before = drawers.map(inside => inside.offsetHeight), top = menu.offsetTop;
+  for (const inside of drawers) {
+    const opened = inside.dataset.drawer === name;
+    inside.inert = !opened;
+    menu.querySelector(`[data-key="${inside.dataset.drawer}"]`).setAttribute('aria-expanded', String(opened));
+  }
+  place();
+  drawers.forEach((inside, index) => {
+    const now = inside.offsetHeight;
+    if (now === before[index]) return;
+    play(inside, { height: [`${before[index]}px`, `${now}px`], visibility: ['visible', 'visible'], opacity: now ? [0, 1] : [1, 0] }, { duration: 280, easing: GLIDE });
+  });
+  if (menu.offsetTop !== top && getComputedStyle(menu).bottom !== '8px') play(menu, { transform: [`translateY(${top - menu.offsetTop}px)`, 'none'] }, { duration: 280, easing: GLIDE });
+}
 
-export function addMenu(anchor, { dialogs, folder, addTile }) {
+export function addMenu(anchor, { dialogs, folder, addTile, tiles = [] }) {
+  // Each kind wears one of the space's tile colors, as a small block of its own.
+  const wear = index => tiles[index] && { style: { '--chip': tiles[index].face, '--chip-ink': tiles[index].ink } };
   openMenu(anchor, 'Add', ({ close }) => {
     const then = run => () => { close(); run(); };
     return [h('div', { class: 'menu-rows' },
-      row('Link', then(() => dialogs.link(folder)), { icon: 'link', key: 'add-link' }),
-      row('Note', then(() => addTile({ kind: 'note', text: '' })), { icon: 'edit', key: 'add-note' }),
-      row('Checklist', then(() => addTile({ kind: 'list', title: 'Checklist', items: [] })), { icon: 'check', key: 'add-list' }),
-      h('button', { type: 'button', class: 'button row', key: 'add-clock', onclick: then(() => dialogs.clock(folder)) }, glyph('clock'), h('span', {}, 'Clock')))];
+      row('Link', then(() => dialogs.link(folder)), { icon: 'link', key: 'add-link', ...wear(2) }),
+      row('Note', then(() => addTile({ kind: 'note', text: '' })), { icon: 'edit', key: 'add-note', ...wear(4) }),
+      row('Checklist', then(() => addTile({ kind: 'list', title: 'Checklist', items: [] })), { icon: 'check', key: 'add-list', ...wear(3) }),
+      h('button', { type: 'button', class: 'button row', key: 'add-clock', onclick: then(() => dialogs.clock(folder)), ...wear(1) }, glyph('clock'), h('span', {}, 'Clock')))];
   });
 }
 
@@ -84,13 +117,13 @@ const SIZE_LABELS = { small: 'Small', wide: 'Wide', tall: 'Tall', large: 'Large'
 export function tileMenu(anchor, tileId, { getData, change, sizeIsFixed, edit, travelTo }) {
   const find = () => spaces.findTile(getData(), tileId);
   let opened = null;
-  openMenu(anchor, `Options for ${spaces.titleOf(find().tile)}`, ({ close, refresh }) => {
+  openMenu(anchor, `Options for ${spaces.titleOf(find().tile)}`, ({ close, unfold }) => {
     const found = find();
     if (!found) return null;
     const { tile, folder } = found;
     const title = spaces.titleOf(tile);
     const data = getData();
-    const toggle = name => () => { opened = opened === name ? null : name; refresh(); };
+    const toggle = name => () => { opened = opened === name ? null : name; unfold(opened); };
     return [h('div', { class: 'menu-rows' },
       row('Edit', () => { close(); edit(tile, folder); }, { icon: 'edit', key: 'edit' }),
       data.folders.length > 1 && drawer('Move to', 'move', opened === 'move', toggle('move'),

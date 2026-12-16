@@ -99,7 +99,7 @@ th button:hover { color: var(--ink); }
 th .icon { width: 14px; height: 14px; }
 
 dialog { color: var(--ink); }
-.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--dialog-corner); background: var(--surface); box-shadow: 0 24px 64px rgb(20 30 25 / .22); overflow: auto; }
+.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--dialog-corner); background: var(--surface); box-shadow: 0 24px 64px rgb(20 30 25 / .22); overflow: auto; overscroll-behavior: contain; }
 .dialog::backdrop { background: rgb(20 28 24 / .38); }
 .dialog.drawer { margin: 0 0 0 auto; width: min(480px, 100vw); max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
 .drawer[open] { display: grid; grid-template-rows: auto 1fr auto; }
@@ -114,11 +114,24 @@ dialog { color: var(--ink); }
 .toast button { min-height: 28px; padding: 0 4px; border: 0; background: none; color: #a6e3c9; font-weight: 650; }
 .toast :focus-visible { outline-color: #fff; }
 
+/* Windows grow from --from, the button that asked for them, and fold back with --leave. ui.js sets the first and plays the second. */
 @media (prefers-reduced-motion: no-preference) {
-  .dialog[open] { animation: rise .2s ease-out; }
+  .dialog { --leave: fall .18s cubic-bezier(.4, 0, .9, .5) forwards; transform-origin: var(--from, 50% 50%); }
+  .dialog[open] { animation: rise .28s cubic-bezier(.2, .8, .2, 1); }
+  .drawer { --leave: slide-off .2s cubic-bezier(.4, 0, .9, .5) forwards; }
   .drawer[open] { animation-name: slide; }
-  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .dialog[open]::backdrop { animation: dim .28s ease-out; }
+  .dialog.follows::backdrop { animation: none; }
+  .dialog .notice { animation: dim .2s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: scale(.94); } }
+  @keyframes fall { to { opacity: 0; transform: scale(.95); } }
   @keyframes slide { from { transform: translateX(32px); opacity: 0; } }
+  @keyframes slide-off { to { transform: translateX(32px); opacity: 0; } }
+  @keyframes dim { from { opacity: 0; } }
+
+  .toast { opacity: 0; transform: translateY(var(--toast-from, 10px)) scale(.97); transition: opacity .18s ease-in, transform .18s ease-in, display .18s allow-discrete, overlay .18s allow-discrete; }
+  .toast:popover-open { opacity: 1; transform: none; transition-duration: .26s; transition-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  @starting-style { .toast:popover-open { opacity: 0; transform: translateY(var(--toast-from, 10px)) scale(.97); } }
 }
 @media (max-width: 800px) {
   :root { --control: 44px; }

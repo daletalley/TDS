@@ -1,0 +1,40 @@
+/* Client websites. With work.js the page flies through all three in one shot; without it (or with reduced motion) each is a still room. */
+.work { --edge: max(var(--tds-gutter),calc((100vw - var(--tds-content)) / 2)); --now: #0f2740; position: relative; }
+.work-dale { --bg: #0f2740; --fg: #fbf1e0; --soft: #a9b0b8; } .work-cms { --bg: #0675be; --fg: #fff; --soft: #c4def1; } .work-nicole { --bg: #a31f3b; --fg: #fdf0e6; --soft: #e6b2b6; }
+/* The hero fades into the first room instead of meeting it at an edge */
+.work::before { content: ""; position: absolute; z-index: 1; inset: -34vh 0 100%; background: linear-gradient(rgb(15 39 64 / 0),var(--now)); pointer-events: none; }
+
+.work-card { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: clamp(32px,5vh,56px); min-height: 100vh; min-height: 100svh; padding: clamp(96px,13vh,132px) var(--edge) clamp(40px,7vh,72px); background: var(--bg); color: var(--fg); }
+.work-say { max-width: 15.5em; font-size: min(var(--t2),7.4vh); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; overflow-wrap: break-word; }
+.work-say :is(h3,p) { margin: 0; font: inherit; letter-spacing: inherit; } .work-say p { color: var(--soft); }
+.work-say p::after { content: "\2009↗" / ""; display: inline-block; transition: translate .7s var(--tds-move); }
+.work-link::after { content: ""; position: absolute; z-index: 2; inset: 0; }
+.work-link:focus-visible { outline: 0; } .work-link:focus-visible::after { outline: 3px solid var(--fg); outline-offset: -10px; }
+@media (hover: hover) { .work-card:hover .work-say p::after { translate: .08em -.08em; } }
+.work-shot { display: block; width: min(100%,calc((100svh - 360px) * 1.6)); margin-left: auto; }
+.work-shot img { display: block; width: 100%; height: auto; box-shadow: 0 40px 90px -30px rgb(0 0 0 / .45); }
+@media (min-width: 700px) and (max-aspect-ratio: 4/5) { .work-say { font-size: var(--t1); } }
+@media (max-width: 699px) { .work-shot { width: auto; max-height: calc(100svh - 300px); margin: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 72px),transparent); mask-image: linear-gradient(#000 calc(100% - 72px),transparent); } }
+
+/* The shot: one sticky screen, rooms and sites drawn by work.js */
+.work.is-live { height: 455vh; }
+.is-live .work-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; background: var(--now); }
+.is-live .work-card { position: absolute; inset: 0; min-height: 0; padding: 0; background: none; pointer-events: none; }
+.is-live .work-card.is-on { pointer-events: auto; }
+.is-live .work-say { position: absolute; z-index: 2; left: var(--edge); bottom: clamp(32px,6.5vh,64px); width: calc(100% - var(--edge) * 2); will-change: transform, opacity; }
+.work-scene { position: absolute; inset: 0; pointer-events: none; }
+.work-layer { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.work-layer img { display: block; width: 100%; height: 100%; }
+/* Cut pieces of page carry their own paper; their shadow grows as they lift off */
+.work-cut { overflow: hidden; background-repeat: no-repeat; } .work-cut img { position: absolute; width: auto; height: auto; }
+.work-shade { box-shadow: 0 46px 90px -24px rgb(0 0 0 / .5), 0 10px 24px -8px rgb(0 0 0 / .25); }
+/* One soft light in the room, moved by work.js as the pieces pass */
+.work-light { position: absolute; left: 0; top: 0; width: 110vmax; aspect-ratio: 1; margin: -55vmax 0 0 -55vmax; border-radius: 50%; background: radial-gradient(closest-side,rgb(255 255 255 / .26),rgb(255 255 255 / .09) 45%,rgb(255 255 255 / 0)); pointer-events: none; will-change: transform, opacity; }
+.work-plate { overflow: hidden; box-shadow: 0 50px 110px -40px rgb(0 0 0 / .5); } .work-plate img { object-fit: cover; object-position: top; }
+/* Small true things: the open sign breathes, and now and then a button is pressed */
+.work-pulse { position: absolute; width: 4.1%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; animation: work-pulse 2.6s var(--tds-move) infinite; }
+@keyframes work-pulse { from { box-shadow: 0 0 0 0 rgb(77 217 138 / .7); } 75%, to { box-shadow: 0 0 0 1.3em rgb(77 217 138 / 0); } }
+.work-press { animation: work-press 7s 2.2s var(--tds-move) infinite; } @keyframes work-press { 0%, 88%, 100% { scale: 1; } 91% { scale: .955; } }
+.work-card:not(.is-rest) :is(.work-pulse,.work-press), .work:not(.is-near) :is(.work-pulse,.work-press) { animation-play-state: paused; } .work-pulse { transition: opacity .7s var(--tds-move); } .work-card:not(.is-rest) .work-pulse { opacity: 0; }
+/* At rest the whole screen is the link, not only the words */
+.is-live .work-link::after { inset: -100vh calc(var(--edge) * -1) calc(clamp(32px,6.5vh,64px) * -1); }

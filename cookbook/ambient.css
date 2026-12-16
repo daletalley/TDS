@@ -1,0 +1,82 @@
+/* Quiet background motion. ambient.js builds the layers and only marks what is on screen as .live.
+   Every animation named kitchen-* runs on one shared clock, so drawing the page again never restarts it. */
+.picture-table, .picture-dish, .picture-air { position: absolute; inset: 0; container-type: size; pointer-events: none; --u: max(100cqw / var(--w), 100cqh / var(--h)); }
+.picture-air { overflow: hidden; }
+.picture-dish > svg { position: absolute; inset: 0; overflow: visible; }
+.picture:has(> .picture-air) { position: relative; }
+.cover .picture:has(> .picture-air) { position: absolute; }
+.plate:has(> .picture-air) { position: sticky; }
+@media (max-width: 800px) { .cover .picture:has(> .picture-air), .plate:has(> .picture-air) { position: relative; } }
+@media not print { .lifted > svg:first-child :is(svg > g:last-child, :is(.loose, .beside-title) > g:last-child:is([data-piece^="herb "], [data-piece^="basil "], [data-piece^="sprig "], [data-piece^="greens "])) { visibility: hidden; } }
+.picture.moves :is(.picture-table, .picture-dish, .steam) { will-change: translate; }
+
+/* Placed with the numbers of the drawing: --x and --y in its own units, --u the size of one of them. */
+.picture-table > *, .steam, .surface { position: absolute; left: calc(100cqw * var(--from) + (var(--x) - var(--w) * var(--from)) * var(--u)); top: calc(50cqh + (var(--y) - var(--h) / 2) * var(--u)); }
+.steam, .surface { --d: calc(var(--u) * var(--size)); width: 0; height: 0; }
+.surface { rotate: var(--turn); }
+.surface > *, .ribbon { position: absolute; }
+
+/* A breeze crosses the table from left to right. Leaves lift on their stems and crumbs roll. */
+.picture .picture-table > svg { width: calc(var(--reach) * 2 * var(--u)); height: calc(var(--reach) * 2 * var(--u)); margin: calc(var(--reach) * -1 * var(--u)); overflow: visible; }
+.picture-table > .crumb { width: calc(var(--r) * 2 * var(--u)); aspect-ratio: 1; border-radius: 50%; background: var(--crumb); }
+.live .stirring { animation: kitchen-leaf 13s ease-in-out var(--gust) infinite; }
+.live .crumb { animation: kitchen-crumb 26s ease-in-out var(--gust) infinite; }
+@keyframes kitchen-leaf { 0%, 62%, 100% { transform: none; } 12% { transform: rotate(3.4deg); } 23% { transform: rotate(-1.5deg); } 34% { transform: rotate(2deg); } 47% { transform: rotate(-.6deg); } }
+@keyframes kitchen-crumb { 0%, 3% { transform: none; } 11%, 52% { transform: translate(calc(var(--roll) * 1cqw), .5cqh); } 61%, 100% { transform: none; } }
+
+/* Two or three ribbons of steam. The wave repeats exactly, so it climbs for ever without a seam. */
+.ribbon { left: calc(var(--left) * var(--d)); bottom: calc(var(--up) * var(--d)); width: calc(34 * var(--d)); height: calc(112 * var(--d)); margin-left: calc(-17 * var(--d)); overflow: hidden; opacity: .5; transform-origin: 50% 100%;
+  -webkit-mask: linear-gradient(to top, transparent, #000 30%, #0009 55%, transparent); mask: linear-gradient(to top, transparent, #000 30%, #0009 55%, transparent); }
+.steam i { position: absolute; inset: 0 0 calc(-80 * var(--d)); background: 0 0 / 100% calc(80 * var(--d)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 80' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23fffaf0' stroke-opacity='.15'%3E%3Cpath id='a' d='M17 -80C28 -67 28 -53 17 -40S6 -13 17 0S28 27 17 40S6 67 17 80S28 107 17 120' stroke-width='14'/%3E%3Cuse href='%23a'/%3E%3C/g%3E%3C/svg%3E"); }
+.ribbon:nth-child(2) i { scale: -1 1; }
+.live .ribbon { animation: kitchen-sway var(--sway) ease-in-out infinite alternate; }
+.live .steam i { animation: kitchen-rise var(--rise) linear infinite; }
+@keyframes kitchen-rise { to { transform: translateY(calc(-80 * var(--d))); } }
+@keyframes kitchen-sway { from { transform: rotate(-4deg) scaleX(.8); opacity: .3; } to { transform: rotate(5deg) scaleX(1.15); opacity: .7; } }
+/* In the contents the dishes take turns, so there is never a whole page of steam. */
+.turns { opacity: 0; }
+.live .turns { animation: kitchen-turn 24s ease-in-out var(--wait) infinite; }
+@keyframes kitchen-turn { 0%, 46%, 100% { opacity: 0; } 14%, 30% { opacity: 1; } }
+
+/* Liquid leaning against its bowl: a ring of light set slightly off centre, going slowly round. */
+.liquid { inset: calc(var(--r) * -1 * var(--d)); border-radius: 50%; overflow: hidden; }
+.liquid::before { content: ""; position: absolute; inset: calc(-1 * var(--d)); border: calc(4 * var(--d)) solid #fff3; border-radius: 50%; transform: translateX(calc(2.4 * var(--d))); }
+.liquid::after { content: ""; position: absolute; inset: 8% 34% 52% 10%; background: radial-gradient(closest-side, #fff6dc3d, #fff6dc00); }
+.live .liquid::before { animation: kitchen-swirl 11s linear infinite; }
+.live .liquid::after { animation: kitchen-glint 17s ease-in-out infinite alternate; }
+@keyframes kitchen-swirl { from { transform: rotate(0) translateX(calc(2.4 * var(--d))); } to { transform: rotate(1turn) translateX(calc(2.4 * var(--d))); } }
+@keyframes kitchen-glint { from { transform: translate(-8%, 10%); } to { transform: translate(46%, 34%); } }
+.syrup { inset: calc(-36 * var(--d)) calc(-20 * var(--d)) calc(13 * var(--d)) calc(-22 * var(--d)); border-radius: 50%; background: radial-gradient(closest-side, #ffe3ad66, #ffe3ad00); opacity: .5; }
+.live .syrup { animation: kitchen-syrup 12s ease-in-out infinite alternate; }
+@keyframes kitchen-syrup { from { transform: translateX(-22%) scale(.8); opacity: .25; } to { transform: translateX(24%); opacity: .9; } }
+
+/* A pan still on the heat: a bubble swells, then is gone. */
+.bubble { left: calc(var(--left) * var(--d)); top: calc(var(--up) * var(--d)); width: calc(var(--r) * 2 * var(--d)); aspect-ratio: 1; margin: calc(var(--r) * -1 * var(--d)); border: calc(1.1 * var(--d)) solid #fff3d0a6; border-radius: 50%; background: #fff3d024; opacity: 0; }
+.live .bubble { animation: kitchen-bubble 7s ease-out var(--wait) infinite; }
+@keyframes kitchen-bubble { 0% { transform: scale(.15); opacity: 0; } 8% { opacity: .75; } 24% { transform: scale(1); opacity: .6; } 29%, 100% { transform: scale(1.18); opacity: 0; } }
+
+/* Late light through a kitchen window, and the dust in it. */
+.window, :root[data-kitchen] body:not(.cooking)::before { background: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3Cg fill='%23ffe2a0' filter='url(%23b)'%3E%3Cpath d='M120 30L218 46L190 150L92 134ZM234 49L332 65L304 169L206 153ZM88 150L186 166L158 270L60 254ZM202 169L300 185L272 289L174 273ZM56 270L154 286L130 374L32 358ZM170 289L268 305L244 393L146 377Z'/%3E%3C/g%3E%3C/svg%3E"); }
+.window { position: absolute; top: -10cqh; right: 2cqw; width: min(110cqh, 92cqw); height: 120cqh; opacity: .16; }
+.live .window { animation: kitchen-light 48s ease-in-out infinite alternate, kitchen-cloud 19s ease-in-out infinite alternate; }
+@keyframes kitchen-light { from { transform: translate(-7%, -3%); } to { transform: translate(8%, 4%); } }
+@keyframes kitchen-cloud { from { opacity: .09; } to { opacity: .22; } }
+.mote { position: absolute; left: calc(var(--left) * 1cqw); top: calc(var(--up) * 1cqh); width: 3px; height: 3px; border-radius: 50%; background: #fff3d0; opacity: 0; }
+.live .mote { animation: kitchen-mote 27s ease-in-out var(--wait) infinite; }
+@keyframes kitchen-mote { 0%, 100% { transform: none; opacity: 0; } 25% { opacity: .55; } 50% { transform: translate(3cqw, -5cqh); opacity: .25; } 75% { opacity: .5; } 99% { transform: translate(5cqw, -13cqh); opacity: 0; } }
+
+/* The same light on the page itself, behind everything. */
+:root[data-kitchen] body:not(.cooking)::before { content: ""; position: fixed; z-index: -1; top: -6vh; right: -4vw; width: min(760px, 96vw); height: 96vh; pointer-events: none; opacity: .17; animation: kitchen-light 64s ease-in-out infinite alternate; }
+
+/* A running timer sits over a low heat. */
+.timer.running { position: relative; isolation: isolate; }
+.timer.running::before, .timer.running::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; transform-origin: 50% 100%; opacity: .5; background: radial-gradient(46% 90% at 26% 100%, #cc3b2470, #cc3b2400); }
+.timer.running::after { background: radial-gradient(40% 80% at 74% 100%, #e2683f5c, #e2683f00); }
+:root[data-kitchen] .timer.running::before { animation: kitchen-heat 5.2s ease-in-out infinite alternate; }
+:root[data-kitchen] .timer.running::after { animation: kitchen-heat 7.4s ease-in-out -3s infinite alternate; }
+@keyframes kitchen-heat { from { transform: scaleY(.62); opacity: .35; } to { transform: none; opacity: 1; } }
+
+.picture .fresh { animation: settle-in 1.8s ease-out; }
+@keyframes settle-in { from { opacity: 0; } }
+
+@media print { .picture-table, .picture-dish, .picture-air, body::before, .timer::before, .timer::after { display: none !important; } }

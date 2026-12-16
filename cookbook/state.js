@@ -3,6 +3,7 @@ import { toast } from '../app-kit/ui.js';
 import * as cookbook from './domain.js';
 import { emptyList, normalizeList } from './shopping.js';
 import { normalizePlan } from './plan.js';
+import { libraryRecipe } from './library.js';
 
 const storage = window.TDSStorage;
 
@@ -13,8 +14,18 @@ export const plan = createStore({ storage, key: 'tds:cookbook:plan:v1', restore:
 export const deleted = createStore({ storage, key: 'tds:cookbook:deleted:v1', initial: () => [], restore: async saved => cookbook.normalize(saved) });
 
 /** What is on screen but not worth saving, such as half-typed text. */
-export const view = { query: '', category: '', weekOffset: 0, extra: '', allTimers: false };
+export const view = { query: '', category: '', weekOffset: 0, extra: '', allTimers: false, browse: '', have: '', more: '' };
 export const findRecipe = id => recipes.data.find(recipe => recipe.id === id);
+/** A saved recipe, or one from the library opened this visit. */
+export const anyRecipe = id => findRecipe(id) ?? libraryRecipe(id);
+export const isSaved = recipe => Boolean(findRecipe(recipe.id));
+/** The change that saves a library recipe, when it is not saved yet: put it in the week or on the list and it is kept. */
+export const keeping = recipe => (isSaved(recipe) ? [] : [[recipes, list => cookbook.saveRecipe(list, recipe, recipe.id)]]);
+/** Save one change, keeping the recipe it needs, and say both happened. */
+export function changeKeeping(recipe, store, update, message) {
+  const save = keeping(recipe);
+  return save.length ? changeAll([...save, [store, update]], `${recipe.title} is saved to your cookbook. ${message}`) : change(store, update, message);
+}
 
 /** Save to several stores as one change. If any of them refuses, the ones already saved go back. */
 export async function changeAll(updates, message) {

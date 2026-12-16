@@ -7,7 +7,7 @@ import { ingredientDrawing } from './ingredients.js';
  * `count(drawing)` how many, and `mentions(words)` looks for words in the title and ingredients.
  */
 const ring = (radius, colour, width, more) => circle(0, 0, radius, 'none', `stroke="${colour}" stroke-width="${width}" ${more ?? ''}`);
-const plate = (fill = INK.cream) => circle(0, 0, 100, fill) + ring(95, INK.red, 1.600) + circle(0, 0, 73, INK.shade) + circle(-1.500, -1.500, 71, fill);
+const plate = (fill = INK.cream, rim = INK.red) => circle(0, 0, 100, fill) + ring(95, rim, 1.600) + circle(0, 0, 73, INK.shade) + circle(-1.500, -1.500, 71, fill);
 const bowl = (fill, outside = INK.cream, band = INK.red) => circle(0, 0, 100, outside) + ring(92, band, 2.500) + circle(0, 0, 84, INK.shade) + circle(2, 2, 81, fill);
 const piece = (name, x, y, turn, scale, shade) => {
   const drawing = ingredientDrawing(name);
@@ -71,7 +71,7 @@ function skillet({ random, has, count }) {
   const red = has('tomato') || has('tinTomato') || has('redPepper');
   const base = pan(red ? INK.red : INK.crust, random);
   const eggs = EGGS[Math.min(6, Math.max(1, Math.round(count('egg')))) - 1].map(([x, y, size]) => at(x, y, random(0, 360), size, path(blob(random, 32, 28, 9, .12), red ? INK.deep : INK.brown, 'transform="translate(2 3)"') + path(blob(random, 31, 27, 9, .12), INK.cream) + circle(1, 0, 12.500, INK.yolk)) + circle(x - 3 * size, y - 4 * size, 3 * size, INK.pith)).join('');
-  return { outline: base.outline, body: base.body + path(blob(random, 68, 70, 12, .08), red ? INK.tomato : INK.tan) + loose(random, 10, 76, () => path(blob(random, 9, 6, 6, .2), red ? INK.coral : INK.crust)) + (has('egg') ? eggs : piece('meat', 0, 0, random(0, 90), 1.050, INK.ink)) +
+  return { outline: base.outline, body: base.body + path(blob(random, 68, 70, 12, .08), red ? INK.tomato : INK.tan) + loose(random, 10, 76, () => path(blob(random, 9, 6, 6, .2), red ? INK.coral : INK.crust)) + (has('egg') ? eggs : piece(['chicken', 'fish', 'shrimp', 'meat', 'mushroom'].find(has) ?? 'meat', 0, 0, random(0, 90), 1.050, INK.ink)) +
     cheeses(has, random, 22, 76) + petals(random, 14, 74, 13) };
 }
 
@@ -149,15 +149,22 @@ function boule(random) {
     `<g fill="${INK.brown}" transform="translate(5 7)">${crust}</g><g fill="#9a5a28">${crust}</g><g fill="${INK.crust}" transform="translate(-4 -4) scale(.93 .9)">${crust}</g>` + cuts + at(-26, -8, 0, 1, flourDust(random, 46, 70, 46)) + slice(62, 14, -12) + slice(88, 32, 9) + range(7, () => circle(random(-96, 60), random(56, 66), random(1, 2.600), INK.brown)).join('') };
 }
 /** Quick breads are baked in a tin, where the top splits down the middle. */
-function tinLoaf(random, has) {
+function tinLoaf(random, has, mentions) {
   const outline = box(-120, -62, 240, 124, 14) + box(-134, -24, 268, 48, 12);
   const top = 'M-100 -38C-80 -48 80 -48 100 -38C106 -20 106 20 100 38C80 48 -80 48 -100 38C-106 20 -106 -20 -100 -38Z';
   const split = 'M-86 2L-66 -7L-48 -3L-28 -10L-8 -4L14 -10L34 -4L56 -8L84 -1L60 8L40 5L20 11L-4 6L-24 11L-46 6L-66 9Z';
   const half = path('M-58 4C-34 -20 34 -20 58 4C62 9 56 12 50 10C26 -2 -26 -2 -50 10C-56 12 -62 9 -58 4Z', INK.brown, 'transform="translate(1 3)"') + path('M-58 4C-34 -20 34 -20 58 4C62 9 56 12 50 10C26 -2 -26 -2 -50 10C-56 12 -62 9 -58 4Z', INK.lemon) + line('M-48 3C-26 -11 26 -11 48 3', INK.pith, 6) + range(9, index => { const x = -40 + index * 10; return ellipse(x, -7.500 + (x * x) / 190, 1.900, 1, INK.brown, x * .8); }).join('');
-  return { outline, body: `<g fill="${INK.steel}">${outline}</g>` + box(-114, -56, 228, 112, 10, '#8f8375') + box(-109, -51, 218, 102, 9, INK.ink) + path(top, INK.brown) + path(top, '#a9642b', 'transform="translate(-1 -1.500) scale(.96 .93)"') + path(top, INK.crust, 'transform="translate(-2 -2) scale(.88 .78)"') + path(split, INK.brown) + path(split, '#efcf95', 'transform="translate(1 1.500) scale(.96 .72)"') +
-    (has('banana') ? at(-6, -22, 2, 1, half) + at(8, 25, 180, 1, half) : '') + (has('nuts') ? scatter(random, 16, 1, .05).map(([x, y]) => at(x * 88, y * 34, random(0, 360), .8, path('M-8 0C-4 -6 4 -5 8 0C4 5 -4 6 -8 0Z', INK.brown) + line('M-4 -1C-1 -3 2 -3 4 -1', INK.tan, 1.500))).join('') : '') + scatter(random, 26, 1, .05).map(([x, y]) => circle(x * 90, y * 36, random(.8, 1.600), INK.brown)).join('') };
+  const [rim, wall, floor] = [[INK.steel, '#8f8375', INK.ink], ['#b8562a', '#d9774a', '#8c3a1a'], ['#dfe6e3', '#b9c6c2', '#8fa19c']][Math.floor(random(0, 3))];
+  const streusel = mentions(/streusel|crumb|crumble|topping|oat/);
+  const bananas = has('banana') ? Math.floor(random(0, 3)) : -1;
+  const sliced = random() < .45;
+  const crumbs = streusel ? scatter(random, 46, 1, .04).map(([x, y]) => path(blob(random, 6, 5, 6, .25), random() < .5 ? INK.crust : INK.tan, `transform="translate(${x * 86} ${y * 32})"`)).join('') : '';
+  const chips = has('chocolate') ? scatter(random, 18, 1, .05).map(([x, y]) => box(x * 86 - 3, y * 32 - 2.500, 6, 5, 1.500, '#3b2116')).join('') : '';
+  const end = sliced ? at(150, 6, 90, .62, path(SLICE, INK.brown, 'opacity=".75" transform="translate(3 5)"') + path(SLICE, '#9a5a28') + path(SLICE, has('banana') || has('chocolate') ? '#c98e4e' : INK.pith, 'transform="scale(.86 .88)"') + (has('chocolate') ? range(5, index => circle(-14 + index * 7, (index % 2) * 10 - 4, 2.500, '#3b2116')).join('') : '')) : '';
+  return { outline: outline + (sliced ? at(150, 6, 90, .62, path(SLICE)) : ''), body: `<g fill="${rim}">${outline}</g>` + box(-114, -56, 228, 112, 10, wall) + box(-109, -51, 218, 102, 9, floor) + path(top, INK.brown) + path(top, '#a9642b', 'transform="translate(-1 -1.500) scale(.96 .93)"') + path(top, INK.crust, 'transform="translate(-2 -2) scale(.88 .78)"') + path(split, INK.brown) + path(split, '#efcf95', 'transform="translate(1 1.500) scale(.96 .72)"') +
+    crumbs + chips + (bananas === 0 ? at(-6, -22, 2, 1, half) + at(8, 25, 180, 1, half) : bananas === 1 ? at(0, 0, 4, 1.25, half) : bananas === 2 ? range(3, index => at(-58 + index * 58, index % 2 ? 18 : -18, index % 2 ? 180 : 0, .62, half)).join('') : '') + end + (has('nuts') ? scatter(random, 16, 1, .05).map(([x, y]) => at(x * 88, y * 34, random(0, 360), .8, path('M-8 0C-4 -6 4 -5 8 0C4 5 -4 6 -8 0Z', INK.brown) + line('M-4 -1C-1 -3 2 -3 4 -1', INK.tan, 1.500))).join('') : '') + scatter(random, 26, 1, .05).map(([x, y]) => circle(x * 90, y * 36, random(.8, 1.600), INK.brown)).join('') };
 }
-const loaf = ({ random, has, mentions }) => (has('banana') || mentions(/baking (soda|powder)/) ? tinLoaf(random, has) : boule(random));
+const loaf = ({ random, has, mentions }) => (has('banana') || mentions(/baking (soda|powder)/) ? tinLoaf(random, has, mentions) : boule(random));
 
 const SPOTS = [[-76, -50], [-4, -62], [72, -44], [-46, 18], [32, 10], [-82, 78], [2, 76], [84, 62]];
 /** Chips only when there are some. Molasses and ginger cookies are dark, cracked and sugared. */
@@ -215,7 +222,7 @@ function rice({ random, has }) {
 function drink({ random, has }) {
   const fruit = ['lemon', 'lime', 'orange'].find(has);
   const fill = has('darkCup') ? '#4a2a1c' : has('berries') ? INK.tomato : has('milk') ? INK.pith : INK.lemon;
-  return { outline: disc, body: circle(0, 0, 100, INK.cream) + ring(94, INK.steel, 2) + circle(0, 0, 85, fill) + [[-34, -24, 15], [28, 34, -20], [-26, 42, 40]].map(([x, y, turn]) => at(x, y, turn, 1, box(-19, -19, 38, 38, 5, INK.cream).replace('/>', ' opacity=".55"/>') + line('M-11 8V-11H8', INK.cream, 3.500))).join('') + (fruit ? piece(fruit, 34, -34, 10, .8, INK.crust) : '') + petals(random, green(has) ? 7 : 0, 26, 24) + gloss(76, INK.cream, 6) };
+  return { outline: disc, body: circle(0, 0, 100, INK.cream) + ring(94, INK.steel, 2) + circle(0, 0, 85, fill) + (fill === INK.pith ? path(blob(random, 70, 66, 12, .06), INK.tan, 'opacity=".45"') + line('M-44 10C-36 -26 30 -32 40 -2C46 20 10 34 -10 22', INK.cream, 7) + loose(random, 34, 64, () => circle(0, 0, 1.500, INK.brown)) : '') + [[-34, -24, 15], [28, 34, -20], [-26, 42, 40]].map(([x, y, turn]) => at(x, y, turn, 1, box(-19, -19, 38, 38, 5, INK.cream).replace('/>', ' opacity=".55"/>') + line('M-11 8V-11H8', INK.cream, 3.500))).join('') + (fruit ? piece(fruit, 34, -34, 10, .8, INK.crust) : '') + petals(random, green(has) ? 7 : 0, 26, 24) + gloss(76, INK.cream, 6) };
 }
 
 function tacos({ random, has }) {
@@ -236,4 +243,162 @@ function board({ random, drawings }) {
     spots.map(([x, y, scale], index) => piece(picks[index % picks.length], x, y, random(-35, 35), scale, INK.crust)).join('') + (picks.length < 5 ? at(40, 66, -8, .9, knife) : '') };
 }
 
-export const DISHES = { pasta, soup, sauce, skillet, pancakes, tray, salad, tart, loaf, cookies, rice, drink, tacos, stew, biscuits, plate: plain, board };
+/** What a dessert or bowl is topped with, from what is in it. */
+const topping = (random, has, radius) => {
+  const fruit = ['berries', 'blueberries', 'banana', 'apple', 'peach', 'orange'].find(has);
+  if (fruit === 'berries' || fruit === 'blueberries') return loose(random, 9, radius, () => circle(1.500, 2, 7, INK.shade, 'opacity=".5"') + circle(0, 0, 7, fruit === 'berries' ? INK.red : INK.plum) + circle(-2.500, -2.500, 2, INK.blush));
+  if (fruit) return scatter(random, 5, radius * .8, 6).map(([x, y]) => piece(fruit, x, y, random(0, 360), .36, INK.shade)).join('');
+  if (has('nuts')) return loose(random, 10, radius, () => path('M-8 0C-4 -6 4 -5 8 0C4 5 -4 6 -8 0Z', INK.crust));
+  if (has('chocolate')) return loose(random, 16, radius, () => box(-3.500, -2.500, 7, 5, 1.200, INK.ink));
+  return loose(random, 3, radius * .5, () => leaf(24, 10, INK.sage, INK.olive)) + loose(random, 30, radius, () => circle(0, 0, 1.300, INK.brown));
+};
+const frostingFor = (has, mentions) => (has('chocolate') || mentions(/cocoa|chocolate/) ? ['#4f2a17', '#6e3a1f'] : has('berries') || mentions(/strawberr|raspberr|red velvet/) ? [INK.blush, '#f3d2bf'] : has('lemon') || has('orange') ? [INK.lemon, INK.pith] : mentions(/carrot|spice|coffee|caramel|honey/) ? [INK.tan, INK.pith] : [INK.paper, INK.cream]);
+
+/** A round cake on a stand, with one slice pulled out so the sponge shows. Cheesecake is pale with a crumb edge. */
+function cake({ random, has, mentions }) {
+  const cheese = mentions(/cheesecake/);
+  const iced = mentions(/frost|icing|icied|glaze|ganache|butter ?cream|whipped|cream cheese/) || has('chocolate');
+  const [deep, light] = cheese ? [INK.lemon, INK.pith] : iced ? frostingFor(has, mentions) : [INK.crust, INK.tan];
+  const [from, to] = [random(-30, 10), 0];
+  const end = from + 44;
+  const wedge = radius => `M0 0L${polar(radius, from).join(' ')}A${radius} ${radius} 0 0 1 ${polar(radius, end).join(' ')}Z`;
+  const [dx, dy] = polar(16, from + 22);
+  const piping = range(30, index => { const [x, y] = polar(78, index * 12); return circle(x, y, 5.500, light) + circle(x - 1.500, y - 1.500, 2.500, INK.cream, 'opacity=".6"'); }).join('');
+  const top = circle(0, 0, 82, cheese ? INK.crust : deep) + circle(0, 0, cheese ? 74 : 72, cheese ? INK.lemon : light) + (cheese ? circle(-3, -3, 64, INK.pith, 'opacity=".6"') : path(blob(random, 52, 50, 12, .05), deep, 'opacity=".35"')) + (cheese ? '' : piping) + topping(random, has, 46);
+  return { outline: disc, body: circle(0, 0, 100, INK.cream) + ring(94, INK.steel, 2) + circle(0, 0, 90, INK.shade) + circle(-1, -1, 89, INK.cream) +
+    top + path(wedge(84), INK.shade) + path(wedge(80), INK.cream) +
+    at(dx + 4, dy + 6, to, 1, path(wedge(82), INK.brown, 'opacity=".35"')) + at(dx, dy, to, 1, path(wedge(82), cheese ? INK.crust : '#efcf95') + path(wedge(78), cheese ? INK.pith : '#e0b46a') + line(`M${polar(10, from).join(' ')}L${polar(76, from).join(' ')}`, cheese ? INK.lemon : deep, 5) + path(wedge(72).replace('M0 0', `M${polar(18, from + 22).join(' ')}`), cheese ? INK.lemon : light)) };
+}
+
+/** A pie with a lid: crimped edge, glazed top and steam slits. A quiche stays open, set and speckled. */
+function pie({ random, has, mentions }) {
+  const { outline, body } = pastry();
+  if (mentions(/quiche|frittata|custard tart/)) {
+    const bits = ['greens', 'herb', 'mushroom', 'tomato', 'redPepper', 'meat', 'onion'].filter(has);
+    return { outline, body: body + circle(0, 0, 77, INK.yolk) + path(blob(random, 70, 68, 14, .05), INK.lemon) + loose(random, 12, 64, () => path(blob(random, 9, 6, 7, .2), INK.tan, 'opacity=".8"')) +
+      (bits.length ? scatter(random, 9, 58, 6).map(([x, y], index) => piece(bits[index % bits.length], x, y, random(0, 360), .3, INK.crust)).join('') : petals(random, 12, 60, 12)) + cheeses(has, random, 12, 60) };
+  }
+  const lid = path(blob(random, 80, 80, 16, .02), INK.brown) + path(blob(random, 78, 78, 16, .02), INK.crust, 'transform="translate(-1 -1)"') + path(blob(random, 66, 64, 14, .04), INK.tan, 'opacity=".75"');
+  const slits = range(5, index => at(...polar(30, index * 72 + 18), index * 72 + 18, 1, line('M-10 0C-4 -4 4 -4 10 0', INK.brown, 4))).join('');
+  const sprig = at(0, 0, random(0, 90), 1, leaf(34, 14, INK.tan, INK.crust) + at(0, 0, 140, 1, leaf(30, 12, INK.tan, INK.crust)) + at(0, 0, 250, 1, leaf(28, 12, INK.tan, INK.crust)));
+  return { outline, body: body + lid + slits + sprig + gloss(60, INK.pith, 6) + (has('egg') ? '' : loose(random, 18, 70, () => circle(0, 0, 1.200, INK.pith))) };
+}
+
+/** A casserole, gratin or lasagne in its baking dish, browned on top. Rolled dishes show their rolls, meatloaf its loaf. */
+function bake({ random, has, mentions }) {
+  const outline = box(-132, -84, 264, 168, 30) + box(-150, -30, 300, 60, 20);
+  const red = has('tinTomato') || has('tomato') || mentions(/enchilada|lasagn|parmigiana|marinara/);
+  const cheesy = has('cheese') || has('parmesan') || mentions(/gratin|au gratin|cheese|lasagn|mac/);
+  const [base, light] = red ? ['#a8361f', INK.tomato] : cheesy ? [INK.crust, INK.lemon] : has('sweetPotato') || has('carrot') ? ['#c46a1f', INK.yolk] : ['#9a5a28', INK.tan];
+  const inside = 'M-104 -58C-104 -66 -98 -70 -90 -70H90C98 -70 104 -66 104 -58V58C104 66 98 70 90 70H-90C-98 70 -104 66 -104 58Z';
+  const dish = `<g fill="${INK.cream}">${outline}</g>` + box(-150, -30, 300, 60, 20, INK.paper) + box(-124, -76, 248, 152, 24, INK.red) + box(-118, -70, 236, 140, 20, INK.cream) + path(inside, INK.shade);
+  const rolls = mentions(/enchilada|cannelloni|manicotti|cabbage roll|stuffed shells/) ? range(4, index => box(-94, -58 + index * 30, 188, 26, 13, '#e8c48a') + box(-94, -58 + index * 30, 188, 9, 5, INK.pith, '')).join('') : '';
+  const loafShape = mentions(/meat ?loaf|nut roast|terrine/) ? box(-76, -40, 152, 80, 24, '#5f2f17') + box(-72, -38, 144, 70, 22, '#7d4322') + line('M-60 -16C-20 -26 20 -6 60 -16M-60 8C-20 -2 20 18 60 8', INK.red, 9) : '';
+  const top = loafShape ? path(inside, base) + loafShape : path(inside, base) + rolls + path(blob(random, 92, 56, 16, .08), light, 'opacity=".7"') +
+    (cheesy ? loose(random, 18, 60, () => path(blob(random, 11, 8, 7, .25), red ? INK.lemon : INK.brown, `opacity="${red ? .95 : .55}"`)).replace(/translate\(([-\d.]+) ([-\d.]+)\)/g, (all, x, y) => `translate(${x * 1.45} ${y * .85})`) : '') +
+    loose(random, 10, 60, () => circle(0, 0, random(2, 4), INK.brown, 'opacity=".5"')).replace(/translate\(([-\d.]+) ([-\d.]+)\)/g, (all, x, y) => `translate(${x * 1.45} ${y * .85})`);
+  return { outline, body: dish + top + petals(random, green(has) ? 10 : 4, 50, 12) + gloss(58, INK.pith, 4, 200, 230) };
+}
+
+const JARS = { jam: [INK.deep, INK.red], marmalade: ['#c46a1f', INK.yolk], chutney: ['#7d3d1c', '#b0602a'], pickle: [INK.olive, INK.sage], mayo: [INK.paper, INK.cream], honey: [INK.crust, INK.yolk], mustard: ['#c08a1a', INK.lemon], green: [INK.leaf, INK.olive] };
+/** Preserves, pickles, dressings and spreads: an open jar with its lid beside it and a spoon resting in it. */
+function jar({ random, has, mentions }) {
+  const kind = mentions(/marmalade|orange curd|lemon curd/) ? 'marmalade' : mentions(/jam|jelly|berry|conserve|preserve|compote/) ? 'jam' : mentions(/pickle|gherkin|cucumber|relish|kimchi|sauerkraut/) ? 'pickle' : mentions(/chutney|achar|ketchup|barbecue|bbq/) ? 'chutney' : mentions(/mustard/) ? 'mustard' : mentions(/honey|syrup|caramel|dulce/) ? 'honey' : mentions(/pesto|chimichurri|herb|chermoula|zhoug|green/) || green(has) && !has('milk') ? 'green' : mentions(/mayo|aioli|ranch|caesar|cream|yog|tahini|blue cheese/) || has('milk') || has('egg') ? 'mayo' : has('tomato') || has('tinTomato') || has('chili') ? 'jam' : 'honey';
+  const [deep, light] = JARS[kind];
+  const lid = circle(0, 0, 34, INK.steel) + range(24, index => { const [x, y] = polar(32, index * 15); return circle(x, y, 2.200, '#8f8375'); }).join('') + circle(0, 0, 26, INK.paper) + circle(-2, -2, 22, '#d9cdb8');
+  const spoon = path('M-12 -26C-12 -42 12 -42 12 -26C12 -12 6 -6 4 0V98C4 104 -4 104 -4 98V0C-6 -6 -12 -12 -12 -26Z');
+  return { outline: circle(-12, 8, 82) + circle(80, -66, 36), body: at(80, -66, random(0, 90), 1, lid) + circle(-12, 8, 82, '#dfe3d6') + ring(78, INK.cream, 4, 'transform="translate(-12 8)"') + circle(-12, 8, 70, '#b9c2ad') + circle(-14, 6, 66, deep) + at(-14, 6, 0, 1, path(blob(random, 54, 52, 12, .06), light, 'opacity=".8"') +
+    (kind === 'pickle' ? loose(random, 9, 44, () => ellipse(0, 0, 13, 9, INK.leaf) + ellipse(0, 0, 9, 6, INK.lime) + circle(0, 0, 1.500, INK.pith)) : kind === 'jam' || kind === 'chutney' ? loose(random, 14, 50, () => path(blob(random, 6, 4, 6, .25), light)) : kind === 'mustard' ? loose(random, 30, 50, () => circle(0, 0, 1.600, '#a06a10')) : '') + gloss(52, INK.cream, 5)) +
+    tool(spoon, 10, 0, 128, INK.steel, deep) };
+}
+
+const DIPS = [['avocado', INK.olive, INK.lime], ['blackBeans', '#5a3324', '#7c4a35'], ['redBeans', '#8a3b2a', '#a85a42'], ['redPepper', INK.red, INK.coral], ['tomato', INK.red, INK.tomato], ['milk', INK.paper, INK.cream], ['cheese', INK.yolk, INK.lemon]];
+/** A dip, spread or hummus in a low bowl, swirled with oil and spice, with something to scoop it on the side. */
+function dip({ random, has, mentions }) {
+  const [, deep, light] = mentions(/hummus|houmous|chickpea|baba|tahini/) ? ['', INK.tan, INK.pith] : DIPS.find(([name]) => has(name)) ?? ['', INK.tan, INK.pith];
+  const swirl = 'M-40 0C-38 -30 30 -36 38 -6C44 18 14 36 -8 26C-26 18 -22 -8 -2 -10C12 -11 16 4 6 8';
+  const scoops = [[-92, -42, -30], [-96, 28, 10], [-62, 78, 50], [70, 78, 120], [98, 24, 170]].map(([x, y, turn]) => at(x + 3, y + 4, turn, 1, path('M-24 -14L26 0L-24 14Z', INK.shade)) + at(x, y, turn, 1, path('M-24 -14L26 0L-24 14Z', INK.tan) + path('M-20 -10L18 0L-20 10Z', INK.lemon, 'opacity=".55"'))).join('');
+  return { outline: disc, body: scoops + circle(0, 0, 74, INK.cream) + ring(70, INK.red, 2) + circle(0, 0, 64, INK.shade) + circle(1.500, 1.500, 62, deep) + path(blob(random, 50, 48, 12, .06), light) +
+    line(swirl, deep, 6) + line(swirl, has('oil') || mentions(/hummus|olive/) ? INK.yolk : light, 2.500) + (has('paprika') || has('chili') || mentions(/hummus|spic|hot/) ? loose(random, 26, 44, () => circle(0, 0, 1.300, INK.red)) : '') + petals(random, green(has) ? 8 : 3, 40, 11) + gloss(56, INK.cream, 4) };
+}
+
+/** Puddings, custards, jellies, porridge and ice cream: a bowl of something soft, with what tops it. */
+function pudding({ random, has, mentions }) {
+  const ice = mentions(/ice cream|gelato|sorbet|sherbet|frozen|kulfi|semifreddo/);
+  const grain = mentions(/porridge|oat|rice pudding|kheer|grits|congee|semolina|tapioca|sago|muesli|granola|cereal/) || has('oats') || has('rice');
+  const [deep, light] = has('chocolate') || mentions(/chocolate|cocoa|coffee|mocha/) ? ['#5a2f19', '#7d4322'] : mentions(/jelly|gelatin|agar|jello/) ? [INK.deep, INK.tomato] : mentions(/caramel|toffee|date|sticky|bread pudding|treacle/) ? ['#9a5a28', INK.crust] : mentions(/custard|egg|flan|lemon|mango|pumpkin/) || has('egg') ? [INK.yolk, INK.lemon] : has('berries') ? [INK.blush, '#f3d2bf'] : [INK.tan, INK.pith];
+  const scoops = ice ? range(3, index => { const [x, y] = polar(26, index * 120 + random(-20, 20)); const colour = [[deep, light], [INK.shade, INK.cream], [INK.blush, '#f3d2bf']][index]; return circle(x + 2, y + 4, 31, INK.shade) + path(blob(random, 31, 30, 10, .07), colour[0], `transform="translate(${x} ${y})"`) + path(blob(random, 24, 22, 10, .1), colour[1], `transform="translate(${x - 4} ${y - 5})"`); }).join('') : '';
+  const surface = ice ? scoops : path(blob(random, 70, 68, 12, .05), light) + (grain ? scatter(random, 90, 64, 3).map(([x, y]) => ellipse(x, y, 3.400, 1.800, deep, random(0, 180))).join('') : line('M-46 6C-34 -28 30 -30 38 0C44 24 6 34 -12 20', deep, 6, 'opacity=".7"')) + (mentions(/cinnamon|nutmeg/) ? loose(random, 40, 56, () => circle(0, 0, 1.100, INK.brown)) : '');
+  return { outline: disc, body: bowl(deep, INK.cream, INK.plum) + surface + topping(random, has, ice ? 52 : 48) + gloss(74, light) };
+}
+
+/** Brownies, bars, fudge and sweets, cut into squares in their tin, one lifted out. */
+function squares({ random, has, mentions }) {
+  const dark = has('chocolate') || mentions(/brownie|chocolate|cocoa|fudge|truffle/);
+  const pale = mentions(/coconut ice|meringue|marshmallow|white chocolate|nougat|turkish delight/);
+  const [edge, middle, top] = dark ? ['#3a1d10', '#5a2f19', '#7d4322'] : pale ? [INK.shade, INK.paper, INK.cream] : [INK.brown, INK.crust, INK.tan];
+  const outline = box(-124, -96, 248, 192, 10);
+  const lifted = Math.floor(random(0, 12));
+  const cell = (x, y) => box(x - 27, y - 27, 54, 54, 5, edge) + box(x - 26, y - 27, 51, 50, 5, middle) + box(x - 22, y - 23, 42, 40, 4, top) + (has('nuts') ? at(x - 6, y - 4, random(0, 360), .7, path('M-8 0C-4 -6 4 -5 8 0C4 5 -4 6 -8 0Z', INK.tan)) : dark ? line(`M${x - 16} ${y - 6}L${x - 4} ${y - 12}L${x + 8} ${y - 4}`, '#9a5a35', 1.600) : pale ? loose(random, 6, 14, () => circle(0, 0, 1.400, INK.tan)).replace(/translate\(/g, `translate(${x} ${y}) translate(`) : '');
+  const cells = range(12, index => { const x = -84 + (index % 4) * 56; const y = -56 + Math.floor(index / 4) * 56; return index === lifted ? box(x - 27, y - 27, 54, 54, 4, '#2a1c16') : cell(x, y); }).join('');
+  const [lx, ly] = [-84 + (lifted % 4) * 56 + 18, -56 + Math.floor(lifted / 4) * 56 + 22];
+  return { outline, body: `<g fill="${INK.steel}">${outline}</g>` + box(-118, -90, 236, 180, 7, '#8f8375') + box(-114, -86, 228, 172, 6, edge) + cells +
+    at(lx + 5, ly + 8, 14, 1, box(-28, -28, 56, 56, 6, INK.ink).replace('/>', ' opacity=".35"/>')) + at(lx, ly, 14, 1, cell(0, 0)) + (mentions(/icing sugar|powdered sugar|confectioner/) || pale ? loose(random, 40, 110, () => circle(0, 0, 1.300, INK.cream)) : '') };
+}
+
+/** Muffins and cupcakes in their paper cases, six in a tin. */
+function muffins({ random, has, mentions }) {
+  const outline = box(-128, -88, 256, 176, 16);
+  const frosted = mentions(/cupcake|frosting|icing|butter ?cream/);
+  const [deep, light] = frosted ? frostingFor(has, mentions) : has('chocolate') && mentions(/cocoa|chocolate muffin|double/) ? ['#5a2f19', '#7d4322'] : [INK.crust, INK.tan];
+  const spots = [[-82, -42], [0, -42], [82, -42], [-82, 42], [0, 42], [82, 42]];
+  const one = (x, y) => circle(x, y, 37, '#5c4c42') + range(20, index => { const [a, b] = polar(36, index * 18, x, y); return line(`M${x} ${y}L${a} ${b}`, INK.paper, 3, 'opacity=".5"'); }).join('') + circle(x, y, 34, INK.paper) +
+    path(blob(random, 34, 33, 11, .06), frosted ? INK.shade : INK.brown, `transform="translate(${x + 2} ${y + 3})"`) + path(blob(random, 33, 32, 11, .06), deep, `transform="translate(${x} ${y})"`) + path(blob(random, 24, 22, 9, .12), light, `transform="translate(${x - 5} ${y - 6})"`) +
+    (frosted ? line(`M${x - 14} ${y + 4}C${x - 12} ${y - 14} ${x + 12} ${y - 14} ${x + 12} ${y}C${x + 12} ${y + 10} ${x - 4} ${y + 10} ${x - 2} ${y}`, INK.cream, 3, 'opacity=".7"') : '') +
+    (has('blueberries') || has('berries') ? range(5, () => circle(x + random(-20, 20), y + random(-20, 20), 4.500, has('berries') ? INK.red : INK.plum)).join('') : has('chocolate') ? range(7, () => box(x + random(-22, 18), y + random(-22, 18), 6, 5, 1.400, INK.ink)).join('') : mentions(/streusel|crumb|oat/) || has('oats') ? range(12, () => circle(x + random(-24, 24), y + random(-24, 24), random(2, 3.500), INK.pith)).join('') : has('nuts') ? range(4, () => at(x + random(-18, 18), y + random(-18, 18), random(0, 360), .7, path('M-8 0C-4 -6 4 -5 8 0C4 5 -4 6 -8 0Z', INK.brown))).join('') : '');
+  return { outline, body: `<g fill="${INK.steel}">${outline}</g>` + box(-122, -82, 244, 164, 12, '#8f8375') + spots.map(([x, y]) => one(x + random(-3, 3), y + random(-3, 3))).join('') };
+}
+
+const PIECES = /\b(?:fritters?|patt(?:y|ies)|tikki|croquettes?|falafel|cutlets?|cakes|vadai?|pakora|bhajj?i|kofta|meatballs?|rissoles?|nuggets?|balls|puffs?|samosas?|empanadas?|spring rolls?|egg rolls?|dumplings?|momos?|gyoza|pierogi|wontons?|bao|buns?|rolls|kebabs?|skewers?|satay)\b/;
+/** Food served on a plate: the main thing with its sides, or a few pieces of it, or a soft mound with sauce. Never an empty plate. */
+function served({ random, has, mentions, drawings }) {
+  const main = ['fish', 'chicken', 'meat', 'shrimp', 'egg', 'mushroom', 'potato', 'sweetPotato', 'avocado'].find(has);
+  const sides = ['greens', 'carrot', 'tomato', 'redPepper', 'cucumber', 'peas', 'corn', 'lemon', 'lime', 'onion', 'herb'].filter(has);
+  const fried = mentions(/fried|fritter|crisp|crumb|breaded|tempura|katsu|pakora|bhaj|vada|falafel|samosa|empanada|spring roll|egg roll|nugget|tenders|wings|tikki|popcorn/);
+  const shaped = mentions(PIECES) || fried && !mentions(/fried rice|stir/);
+  const steamed = mentions(/dumpling|momo|gyoza|wonton|bao|siu|pierogi|steam/);
+  const piece0 = () => { const shape = blob(random, 24, 20, 9, .1); return path(shape, INK.shade, 'transform="translate(2 3)"') + (steamed ? path(shape, INK.cream) + line('M-14 -4C-8 -10 8 -10 14 -4M-10 2C-4 -4 4 -4 10 2', INK.shade, 2) : path(shape, fried ? INK.crust : '#7d4322') + path(blob(random, 16, 12, 8, .12), fried ? INK.tan : '#a0622f', 'transform="translate(-4 -4)"')); };
+  const flavour = mentions(/bbq|barbecue|hickory|cola|teriyaki|soy sauce|hoisin|jerk|balsamic|gravy|adobo|mole/) ? '#6b3419' : mentions(/curry|masala|turmeric|korma|butter chicken|tikka|saffron/) ? INK.yolk
+    : mentions(/paprika|chil|peri|sriracha|harissa|buffalo|cajun/) || has('tinTomato') ? INK.coral : mentions(/pesto|herb|green|spinach|cilantro|basil|chimichurri/) ? INK.sage : mentions(/lemon|orange|honey|mustard|apricot/) ? INK.lemon : mentions(/cream|alfredo|parmesan|white wine|yogh?urt|coconut/) ? INK.pith : '';
+  const sauce = Boolean(flavour) || mentions(/sauce|stew/);
+  const sauceColour = flavour || (has('tomato') ? INK.tomato : '#9a5a28');
+  const skewered = mentions(/kebab|kabob|skewer|satay|souvlaki|yakitori|brochette|shashlik|tikka|suya/);
+  const grilled = mentions(/grill|bbq|barbecue|charr|jerk|blacken|seared|broil/);
+  const flesh = { chicken: '#d9a066', meat: '#7d4322', fish: INK.blush, shrimp: INK.coral }[main] ?? INK.tan;
+  const skewers = () => [-26, 26].map(y => at(0, y + random(-4, 4), random(-18, 18), 1, line('M-84 0H84', INK.brown, 6) + line('M-84 0H84', INK.tan, 3) +
+    range(5, index => { const x = -56 + index * 28; return index % 2 ? box(x - 9, -9, 18, 18, 4, [INK.red, INK.sage, INK.yolk][Math.floor(random(0, 3))]) : path(blob(random, 14, 12, 7, .12), INK.brown, `transform="translate(${x + 1.500} 2)"`) + path(blob(random, 13, 11, 7, .12), flesh, `transform="translate(${x} 0)"`); }).join(''))).join('');
+  const marks = grilled && main ? at(-8, -6, 35, 1, range(4, index => line(`M-26 ${-18 + index * 12}H26`, '#3a1d10', 3.500, 'opacity=".55"')).join('')) : '';
+  const fan = main && !grilled && random() < .5;
+  const swallow = mentions(/fufu|ugali|amala|eba|banku|nshima|sadza|pounded|swallow|mash|polenta|grits|couscous|pap\b/) || has('rice');
+  const mound = mentions(/amala|yam flour|teff|millet/) ? ['#4f3526', '#6b4a35'] : mentions(/polenta|grits|ugali|eba|banku|corn|couscous|garri/) ? [INK.crust, INK.lemon] : [INK.steel, INK.paper];
+  const bed = sauce ? sauceColour : green(has) || has('greens') ? INK.sage : mentions(/cheese|cream|potato/) ? INK.lemon : INK.tan;
+  const heart = skewered ? skewers()
+    : shaped ? scatter(random, 7, 36, 4).map(([x, y]) => at(x, y, random(0, 360), 1.05, piece0())).join('')
+    : fan ? range(4, index => piece(main, ...polar(30, 200 + index * 38), 200 + index * 38 + 90, .52, INK.shade)).join('')
+    : main && grilled && random() < .5 ? piece(main, -24, -14, random(-40, 0), .68, INK.shade) + piece(main, 20, 12, random(0, 40), .64, INK.shade) + at(-24, -14, 35, .7, range(4, index => line(`M-26 ${-18 + index * 12}H26`, '#3a1d10', 3.500, 'opacity=".55"')).join(''))
+    : main ? piece(main, -8, -6, random(-30, 30), main === 'egg' || main === 'avocado' ? .78 : .9, INK.shade) + marks
+    : swallow ? path(blob(random, 42, 38, 10, .06), mound[0], 'transform="translate(-12 4)"') + path(blob(random, 40, 36, 10, .06), mound[1], 'transform="translate(-16 -2)"') + ellipse(-28, -16, 13, 6, INK.cream, -20)
+    : drawings.length ? scatter(random, 6, 34, 6).map(([x, y], index) => piece(drawings[index % drawings.length], x, y, random(0, 360), .52, INK.shade)).join('')
+    : loose(random, 16, 40, () => path(blob(random, 10, 8, 7, .2), INK.olive) + path(blob(random, 7, 5, 6, .2), INK.lime, 'transform="translate(-1 -1)"'));
+  // The same dish turns up under many names, so mains come on one of four things: a plate, a green-rimmed plate, a skillet or a board.
+  const vessel = main && !skewered ? Math.floor(random(0, 4)) : 0;
+  const handle = box(88, -13, 96, 26, 12);
+  const slab = box(-124, -96, 248, 192, 18);
+  const under = vessel === 2 ? `<g fill="${INK.ink}">${circle(0, 0, 102)}${handle}</g>` + circle(0, 0, 90, '#4a403b') + circle(2, 3, 84, '#2f2724') + ring(96, '#5b514b', 2) + circle(162, 0, 6, '#4a403b')
+    : vessel === 3 ? `<g fill="${INK.brown}">${slab}</g><g fill="${INK.tan}" transform="translate(-2 -3)">${slab}</g>` + range(7, index => line(`M-116 ${-80 + index * 27}C-40 ${-86 + index * 28} 40 ${-74 + index * 25} 116 ${-82 + index * 28}`, '#d39c55', 1.500)).join('')
+    : vessel === 1 ? plate(INK.paper, INK.sage) : plate();
+  return { outline: vessel === 2 ? disc + handle : vessel === 3 ? slab : disc, body: under + path(blob(random, 56, 50, 12, .08), bed, `opacity="${sauce ? .9 : .55}" transform="translate(4 6)"`) + heart +
+    (sides.length ? sides : main ? [['corn', 'greens', 'potato', 'lemon', 'tomato', 'peas'][Math.floor(random(0, 6))]] : []).slice(0, 2).map((name, index) => piece(name, index ? -40 : 44, index ? 46 : 34, random(0, 360), .4, INK.shade)).join('') + petals(random, green(has) ? 8 : 4, 54, 11) + (has('pepper') ? loose(random, 16, 56, () => circle(0, 0, 1.200, INK.ink)) : '') };
+}
+
+export const DISHES = { pasta, soup, sauce, skillet, pancakes, tray, salad, tart, pie, cake, bake, jar, dip, pudding, squares, muffins, loaf, cookies, rice, drink, tacos, stew, biscuits, served, plate: plain, board };

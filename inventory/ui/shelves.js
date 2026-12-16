@@ -4,8 +4,9 @@ import * as stock from '../domain.js';
 import { DAY } from '../rules/values.js';
 import { currentTimeline, store } from './session.js';
 import { countOf, longDate } from './format.js';
-import { backLink, statusWord } from './pieces.js';
+import { backLink, emptyBin, statusWord } from './pieces.js';
 import { bayForm } from './forms.js';
+import { fills, flies, moves } from './motion.js';
 import { isPlaying, playHistory, stopReplay } from './replay.js';
 
 let day = 0;
@@ -36,10 +37,17 @@ function showDay(next) {
   fillSpots();
   find('past-date').textContent = day === 0 ? `Today, ${dateOf(0)}` : dateOf(day);
   find('past-detail').textContent = day === 0 ? 'Drag back to see an earlier day.' : `${plural(-day, 'day')} ago. This is not what you have now.`;
+  find('past-day').step = 1;
   find('past-day').value = day;
   find('past-day').setAttribute('aria-valuetext', find('past-date').textContent);
   find('past').classList.toggle('earlier', day < 0);
   document.querySelector('[data-key=play] span')?.replaceChildren(isPlaying() ? 'Stop' : 'Play');
+}
+
+/** Between whole days while playing. */
+function glide(moment) {
+  find('past-day').step = 'any';
+  find('past-day').value = moment;
 }
 
 export function leavePast() {
@@ -52,28 +60,28 @@ function racks({ editable }) {
   const held = stock.itemsByBin(workspace);
   const loose = stock.unshelved(workspace);
   const spot = item => (item
-    ? h('a', { class: 'spot', href: `#/part/${item.id}${editable ? '' : '/past'}`, 'data-part': item.id, key: `spot-${item.id}` }, h('span', { class: 'well' }, h('span', { class: 'fill' })), h('span', { class: 'spot-name' }, wholeWords(item.name)), h('span', { class: 'spot-count' }))
+    ? h('a', { class: 'spot', href: `#/part/${item.id}${editable ? '' : '/past'}`, 'data-part': item.id, key: `spot-${item.id}`, ...moves(`spot-${item.id}`), ...fills(`spot-${item.id}`) }, h('span', { class: 'well' }, h('span', { class: 'fill' })), h('span', { class: 'spot-name', ...flies(`name-${item.id}`) }, wholeWords(item.name)), h('span', { class: 'spot-count' }))
     : h('span', { class: 'spot free' }));
   return [
-    h('div', { class: 'racks' }, workspace.bays.map(bay => h('section', { class: 'rack', 'aria-label': bay.name },
-      h('header', {}, h('h2', {}, bay.name), editable && h('button', { type: 'button', class: 'text-button', key: `shelf-${bay.code}`, 'aria-label': `Edit ${bay.name}`, onclick: () => bayForm(bay) }, 'Edit')),
+    h('div', { class: 'racks' }, workspace.bays.map(bay => h('section', { class: 'rack', 'aria-label': bay.name, ...moves(`rack-${bay.code}`) },
+      h('header', {}, h('h2', moves(`rack-name-${bay.name}`, 'fade'), bay.name), editable && h('button', { type: 'button', class: 'text-button', key: `shelf-${bay.code}`, 'aria-label': `Edit ${bay.name}`, onclick: () => bayForm(bay) }, 'Edit')),
       h('div', { class: 'frame', style: { '--slots': bay.slots } }, stock.binsIn(bay).map(({ code }) => spot(held.get(code))))))),
-    loose.length > 0 && h('section', { class: 'rack', 'aria-label': 'No shelf yet' }, h('header', {}, h('h2', {}, 'No shelf yet')), h('div', { class: 'loose' }, loose.map(spot)))
+    loose.length > 0 && h('section', { class: 'rack', 'aria-label': 'No shelf yet', ...moves('rack-none') }, h('header', {}, h('h2', {}, 'No shelf yet')), h('div', { class: 'loose' }, loose.map(spot)))
   ];
 }
 
 export function shelvesPage() {
   const { bays, items } = store.data;
   const add = kind => button('Add a shelf', () => bayForm(), { kind, key: 'add-shelf' });
-  if (!bays.length && !items.length) return [h('h1', {}, 'Shelves'), h('div', { class: 'empty' }, h('h2', {}, 'No shelves yet'), h('p', {}, 'Name one for each place you keep parts.'), add('primary'))];
+  if (!bays.length && !items.length) return [h('h1', {}, 'Shelves'), h('div', { class: 'empty' }, emptyBin(), h('h2', {}, 'No shelves yet'), h('p', {}, 'Name one for each place you keep parts.'), add('primary'))];
   queueMicrotask(() => { if (document.body.dataset.page === 'shelves') fillSpots(); });
   return [h('div', { class: 'page-head' }, h('h1', {}, 'Shelves'), add()), ...racks({ editable: true })];
 }
 
 export function pastPage() {
   const { first } = currentTimeline();
-  if (first > -2) return [backLink('#/parts', 'All parts'), h('div', { class: 'empty' }, h('h1', {}, 'Nothing to look back on yet'), h('p', {}, 'Come back after a few days of use.'))];
-  const toggle = () => (isPlaying() ? stopReplay() : playHistory(first, showDay));
+  if (first > -2) return [backLink('#/parts', 'All parts'), h('div', { class: 'empty' }, emptyBin(), h('h1', {}, 'Nothing to look back on yet'), h('p', {}, 'Come back after a few days of use.'))];
+  const toggle = () => (isPlaying() ? stopReplay() : playHistory(first, showDay, glide));
   queueMicrotask(() => { if (find('past')) showDay(day); });
   return [
     backLink('#/shelves', 'Back to today'), h('h1', {}, `The last ${-first} days`),

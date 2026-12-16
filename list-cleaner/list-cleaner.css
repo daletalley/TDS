@@ -3,105 +3,171 @@
   --brand: #111; --brand-dark: #111; --brand-soft: #f0f0f0; --ink: #111; --muted: #5a5a5a; --line: #dedede; --line-strong: #767676; --control-line: #111; --page: #fff; --subtle: #f6f6f6;
   --marker: #c3f5ad; --marker-strong: #8fe36d; --pink: #ffdfe8; --pink-ink: #9c0f3a; --red: #9c0f3a;
   --corner: 6px; --control: 48px; --data: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
-  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Five sizes, each at least a quarter bigger than the one below. The list itself is in the smallest. */
+  --t1: 16px; --t2: 20px; --t3: 28px; --t4: clamp(36px, 4.4vw, 48px); --t5: clamp(60px, 10vw, 148px);
+  /* One curve for big moves, one for small touches, a spring for things thrown, and a fall for things let go. */
+  --move: cubic-bezier(.6, 0, .2, 1); --touch: cubic-bezier(.2, .7, .2, 1); --snap: cubic-bezier(.3, 1.5, .55, 1); --fall: cubic-bezier(.5, 0, .75, .5);
+  /* One edge and a short list of gaps. */
+  --edge: 24px; --wide: 1180px; --gap-s: 12px; --gap-m: 20px; --gap-l: 36px;
+  font: var(--t1)/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 body { display: flex; flex-direction: column; }
 :focus-visible { outline: 3px solid #111; outline-offset: 3px; }
 h1:focus { outline: 0; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding: 10px 24px; background: #111; color: #fff; }
-.bar .logo { padding: 0; }
-.bar .link { color: #fff; font-size: 16px; font-weight: 400; }
+.bar { position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding: 10px 24px; background: #111; color: #fff; }
+.bar .logo { padding: 0; font-size: var(--t1); }
+.bar .link { color: #fff; font-size: var(--t1); font-weight: 400; }
 .bar :focus-visible { outline-color: var(--marker-strong); }
-.main { display: flex; flex: 1; flex-direction: column; gap: 0; max-width: none; padding: 0; }
+.main { position: relative; display: flex; flex: 1; flex-direction: column; gap: 0; max-width: none; padding: 0; overflow: clip; }
 .main:focus { outline: 0; }
 
-.page { width: 100%; max-width: 768px; margin: 0 auto; padding: 28px 24px 40px; }
-.page h1 { margin-top: 12px; font-size: clamp(27px, 4.4vw, 38px); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
-.page h2 { margin-top: 32px; font-size: 19px; }
+.page { width: 100%; max-width: 768px; margin: 0 auto; padding: 28px var(--edge) 40px; }
+.page h1 { margin-top: 12px; font-size: var(--t4); line-height: 1.04; font-weight: 750; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+.page h2 { margin-top: 32px; font-size: var(--t2); letter-spacing: -.01em; }
 .data { font-family: var(--data); }
 
 .button { padding: 10px 20px; border: 1.5px solid #111; font-weight: 600; white-space: normal; text-align: center; }
 .button:hover { background: var(--subtle); border-color: #111; }
 .button.primary:hover { background: #333; }
-.button.large { min-height: 60px; padding: 12px 36px; font-size: 20px; }
+.button.large { min-height: 60px; padding: 12px 36px; font-size: var(--t2); }
 .button.text { min-height: 44px; padding: 4px 0; border: 0; background: none; font-weight: 500; justify-content: flex-start; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .button.text:hover { text-decoration-thickness: 2px; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }
 .buttons.data .button { font-family: var(--data); }
 
-.step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; color: var(--muted); font-size: 16px; }
+.step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; color: var(--muted); font-size: var(--t1); }
 .step-head .button { color: var(--ink); text-decoration: none; }
 .step-head .button:hover { text-decoration: underline; }
 .made-up { margin-left: auto; }
 
-/* Step 1 */
-.add { padding-top: clamp(28px, 8vh, 80px); text-align: center; }
-.add h1 { margin: 0; font-size: clamp(32px, 6vw, 52px); }
-.lead { max-width: 34em; margin: 16px auto 0; font-size: 19px; color: var(--muted); text-wrap: pretty; }
-.drop { display: grid; justify-items: center; gap: 12px; margin-top: 32px; padding: 40px 24px 24px; border: 2px dashed #8a8a8a; border-radius: 12px; }
-.drop-hint { font-size: 22px; font-weight: 650; }
-.drop textarea { font: 16px/1.5 var(--data); }
-.drop .buttons { justify-content: center; margin: 0; }
-.fine, .promise { color: var(--muted); font-size: 16px; }
-.fine { margin-top: 8px; }
-.sample { margin-top: 20px; }
-.promise { margin-top: 4px; }
-.trouble { justify-self: stretch; padding: 14px 18px; border-radius: var(--corner); background: var(--pink); color: var(--pink-ink); font-weight: 600; text-align: left; }
-.dragging .drop { border-color: #111; background: var(--marker); }
+/* Step 1: the whole screen is a sheet to drop a list on. One enormous line, one button, the rest quiet. */
+.add { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: var(--gap-l); min-height: calc(100svh - 64px); padding: clamp(32px, 11vh, 112px) var(--edge) 24px; }
+.add-body, .add-foot { position: relative; width: 100%; max-width: var(--wide); margin-inline: auto; }
+.add h1 { max-width: 11.5em; font-size: var(--t5); line-height: .92; font-weight: 750; letter-spacing: -.045em; text-wrap: balance; overflow-wrap: anywhere; }
+/* A highlighter has already been over the words that matter. */
+.add h1 .marked { padding-inline: .04em; margin-inline: -.04em; background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 82% / 100% .34em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.lead { max-width: 30em; margin-top: var(--gap-m); font-size: var(--t2); color: var(--muted); text-wrap: pretty; }
+.inside { display: grid; justify-items: start; gap: 6px; margin-top: var(--gap-l); }
+.add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 36px; }
+.drop-here { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 18px; }
+.drop-here .sheet-art { grid-row: span 2; }
+.drop-hint { font-size: var(--t2); font-weight: 650; }
+.drop-here .fine { margin: 0; }
+.drop textarea { width: min(100%, 40em); font: var(--t1)/1.5 var(--data); background: #fff repeating-linear-gradient(transparent 0 23px, #ececec 23px 24px) 0 8px local; }
+.drop .buttons { margin-top: 10px; }
+.add-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 32px; color: var(--muted); }
+.add-foot .button.text { color: var(--ink); }
+/* A sheet of the list, its lines a little crooked until they are cleaned. */
+.sheet-art { display: grid; align-content: center; gap: 8px; width: 58px; height: 72px; padding: 10px 12px 4px; rotate: -4deg;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 72'%3E%3Cpath d='M4.75.75h36.5l16 16v50.5a4 4 0 0 1-4 4H4.75a4 4 0 0 1-4-4V4.75a4 4 0 0 1 4-4z' fill='%23fff' stroke='%23111' stroke-width='1.5'/%3E%3Cpath d='M41.25.75v12a4 4 0 0 0 4 4h12' fill='%23f0f0f0' stroke='%23111' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
+.sheet-art i { position: relative; height: 4px; border-radius: 2px; background: #c9c9c9; }
+.sheet-art i:nth-child(1) { width: 76%; --r: 5deg; --x: 2px; --y: 1px; }
+.sheet-art i:nth-child(2) { --r: -7deg; --x: -2px; --y: 0px; }
+.sheet-art i:nth-child(3) { width: 88%; --r: 3deg; --x: 4px; --y: -1px; }
+.sheet-art i:nth-child(4) { width: 56%; --r: -9deg; --x: 1px; --y: 1px; }
+.sheet-art i::after { content: ""; position: absolute; inset: -1px -2px; border-radius: 2px; background: var(--marker-strong); mix-blend-mode: multiply; transform-origin: left; }
+.fine, .promise { color: var(--muted); }
+.trouble { position: relative; justify-self: stretch; max-width: 40em; margin-top: var(--gap-l); padding: 14px 18px 14px 48px; border-radius: var(--corner); background: var(--pink); color: var(--pink-ink); font-weight: 600; text-align: left; }
+.trouble + .inside { margin-top: var(--gap-m); }
+/* A pink square with a mark, the opposite of the green ones beside each fix. */
+.trouble::before { content: ""; position: absolute; top: 15px; left: 18px; width: 18px; height: 18px; border-radius: 4px; background: var(--pink-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 4.5v5.2' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='9' cy='13.2' r='1.3' fill='%23fff'/%3E%3C/svg%3E"); }
+/* The green that fills the screen, from the file outwards. */
+.wash { position: absolute; z-index: -1; inset: 0; background: var(--marker); clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); }
+.dragging .wash { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); }
+
+/* A list, as a small sheet of paper: messy on the way in, marked while it is read, clean on the way out. */
+.paper { display: grid; align-content: center; gap: 4px; flex: none; width: 28px; height: 34px; padding: 0 5px; border: 1.5px solid #111; border-radius: 3px; background: #fff; }
+.paper i { height: 3px; border-radius: 1px; background: #9a9a9a; }
+.paper i:nth-child(2) { width: 70%; }
+.messy i { rotate: 6deg; } .messy i:nth-child(2) { rotate: -9deg; }
+.paper:is(.clean, .marking) i { overflow: hidden; height: 4px; background: linear-gradient(var(--marker-strong), var(--marker-strong)) no-repeat #c9c9c9; }
+.flying { position: fixed; z-index: 6; width: 46px; height: 58px; margin: -29px 0 0 -23px; padding: 0 8px; gap: 7px; pointer-events: none; box-shadow: 0 6px 16px rgb(0 0 0 / .16); }
+
+/* Screens and cards on their way out lie over the new one, out of reach. */
+.exits { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+.deck { position: relative; }
+/* While a digit rolls, a strip of digits stands in for it. The digit itself stays as text. */
+.tally { white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* The one number that matters on a result is the biggest thing on the screen. */
+.result .tally { font-size: var(--t5); line-height: .8; letter-spacing: -.05em; }
+/* The line is tight, so the rolling window fades only at its very edges. */
+.result .digit[data-roll] { mask-image: linear-gradient(transparent, #000 3%, #000 97%, transparent); }
+.digit.up::after { bottom: 0; }
+.digit.down::after { top: 0; }
+.digit[data-roll] { position: relative; display: inline-block; mask-image: linear-gradient(transparent, #000 12%, #000 90%, transparent); -webkit-text-fill-color: transparent; }
+.digit[data-roll]::after { content: attr(data-roll); content: attr(data-roll) / ""; position: absolute; left: 0; white-space: pre; -webkit-text-fill-color: currentcolor; }
+.stroke, .step-place { background: linear-gradient(var(--marker), var(--marker)) no-repeat 0 0 / 0 100%; }
 
 /* Step 2 */
 .reading-note { margin-top: 12px; padding: 8px 16px; border-radius: var(--corner); background: var(--subtle); }
-.fixes { margin-top: 10px; border-top: 1.5px solid #111; }
+.fixes { margin-top: 10px; }
+.fixes > :first-child { border-top: 1.5px solid #111; }
 .fix { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
 .fix-open { display: grid; gap: 2px; min-width: 0; padding: 13px 0; border: 0; background: none; text-align: left; }
 .fix-open:hover .fix-text { text-decoration: underline; text-underline-offset: 4px; }
 .switch-box { display: grid; place-items: center; min-height: 52px; padding-left: 8px; cursor: pointer; }
-.fix-text { font-size: 18px; font-weight: 600; }
-.example { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; font: 15px/1.6 var(--data); }
+.fix-text { font-size: var(--t1); font-weight: 650; }
+.example { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; font: var(--t1)/1.6 var(--data); }
 .example > del, .example > ins { max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; text-decoration: none; }
-.example > del { color: var(--muted); text-decoration: line-through #c8174c; }
-.example > ins { padding: 0 5px; border-radius: 3px; background: linear-gradient(var(--marker), var(--marker)) no-repeat; }
+.example > del { color: var(--muted); }
+.strike { background: linear-gradient(#c8174c, #c8174c) no-repeat 0 56% / 100% 1.5px; }
+.example > ins { padding: 0 5px; border-radius: 3px; background: var(--marker); clip-path: polygon(0 0, calc(100% + .5em) 0, 100% 100%, 0 100%); }
+.unfixed { position: absolute; visibility: hidden; opacity: 0; white-space: nowrap; font-weight: 400; }
 .arrow { color: var(--muted); }
 .switch { appearance: none; position: relative; width: 52px !important; height: 30px !important; border-radius: 15px; background: #111; cursor: pointer; }
 .switch::after { content: ""; position: absolute; top: 4px; left: 26px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
 .switch:not(:checked) { background: #767676; }
 .switch:not(:checked)::after { left: 4px; }
 .off .fix-text, .off .example { color: var(--muted); }
-.off .fix-text::after { content: " (not fixed)"; font-weight: 400; }
-.off .example > del { text-decoration: none; }
-.off .arrow, .off .example > ins { display: none; }
+.off .unfixed { position: static; visibility: visible; opacity: 1; white-space: normal; }
+/* Switched off, or not fixed yet: no line through it, and nothing after it. The room stays, so nothing below moves. */
+:is(.off, .messy) .strike { background-size: 0 1.5px; }
+:is(.off, .messy) .arrow { opacity: 0; transform: translateX(-8px); }
+:is(.off, .messy) .example > ins { clip-path: polygon(0 0, 0 0, -.5em 100%, 0 100%); }
+.messy .example > del { color: #111; }
+.off :is(.arrow, ins) { visibility: hidden; }
+/* Nothing to fix: a clean sheet, its lines already marked. */
+.fixes:empty { display: grid; place-items: center; padding: 30px 0 22px; }
+.fixes:empty::before, .fixes:empty::after { content: ""; grid-area: 1 / 1; width: 76px; height: 94px; rotate: -3deg; }
+.fixes:empty::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 94'%3E%3Cpath d='M5.75.75h48.5l21 21v67.5a4 4 0 0 1-4 4H5.75a4 4 0 0 1-4-4V4.75a4 4 0 0 1 4-4z' fill='%23fff' stroke='%23111' stroke-width='1.5'/%3E%3Cpath d='M54.25.75v16a4 4 0 0 0 4 4h17' fill='%23f0f0f0' stroke='%23111' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cg stroke='%23b5b5b5' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M16 36h40M16 48h46M16 60h34M16 72h42'/%3E%3C/g%3E%3C/svg%3E"); }
+.fixes:empty::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 94'%3E%3Cg stroke='%238fe36d' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M15 36h42M15 48h48M15 60h36M15 72h44'/%3E%3C/g%3E%3C/svg%3E"); mix-blend-mode: multiply; }
 .aside { margin-top: 12px; }
 .next { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 24px; margin-top: 12px; padding: 14px 0; border-top: 1px solid var(--line); background: #fff; }
+/* Covers rows that are still sliding in from the side. */
+.next { box-shadow: 40px 0 #fff, -40px 0 #fff; }
 .next p { flex: 1 1 260px; }
 
 .place { margin-top: 12px; font-weight: 600; }
-.question { min-width: 0; margin-top: 10px; overflow-wrap: anywhere; padding: 28px; border: 1.5px solid #111; border-radius: 12px; }
-.question h1 { margin: 0; font-size: clamp(24px, 3.6vw, 30px); }
+.question { position: relative; min-width: 0; margin-top: 10px; overflow-wrap: anywhere; padding: 28px; border: 1.5px solid transparent; border-radius: 12px; }
+/* The edge is a layer of its own, so the card can grow without squashing what is in it. */
+.question::before { content: ""; position: absolute; inset: -1.5px; border: 1.5px solid #111; border-radius: 12px; pointer-events: none; }
+.question h1 { margin: 0; font-size: var(--t3); line-height: 1.1; letter-spacing: -.02em; }
 .question > p { margin-top: 10px; }
 .question form { margin-top: 20px; }
 .question label { display: block; margin-bottom: 6px; font-weight: 600; }
-.question :is(input, textarea) { font: 18px/1.4 var(--data); border-width: 1.5px; }
+.question :is(input, textarea) { font: var(--t1)/1.4 var(--data); border-width: 1.5px; }
 .typed b { padding: 1px 6px; border-radius: 3px; background: var(--pink); color: var(--pink-ink); font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
 .about { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 18px; }
-.about dt { color: var(--muted); font-size: 16px; }
-.about dd { font: 16px/1.5 var(--data); overflow-wrap: anywhere; }
-.examples { margin-top: 6px; font: 16px/1.8 var(--data); overflow-wrap: anywhere; }
+.about dt { color: var(--muted); }
+.about dd { font: var(--t1)/1.5 var(--data); overflow-wrap: anywhere; }
+.examples { margin-top: 6px; font: var(--t1)/1.8 var(--data); overflow-wrap: anywhere; }
 .compare { margin-top: 14px; }
 .compare-row { display: grid; grid-template-columns: 24% minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .field { display: block; color: var(--muted); }
 .field strong { color: var(--pink-ink); }
 .shared { grid-column: 2 / -1; }
-.compare .data { font-size: 16px; overflow-wrap: anywhere; }
+.compare .data { font-size: var(--t1); overflow-wrap: anywhere; }
 .question .pick { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-weight: 400; cursor: pointer; }
 .question .pick input { flex: none; width: 22px; min-height: 22px; height: 22px; margin: 0; accent-color: #111; }
 .pick:has(:checked) .data { font-weight: 700; }
 .keep-both { grid-column: 2 / -1; }
 .needed { margin: 0 -10px; padding-inline: 10px; background: var(--pink); }
 .compare i { color: var(--muted); }
-.ask-leave { padding: 28px; }
-.ask-leave h2 { font-size: 22px; }
+.ask-leave { position: relative; padding: 28px; }
+.ask-leave h2 { padding-right: 40px; font-size: var(--t3); line-height: 1.1; letter-spacing: -.02em; }
+.ask-leave [data-key=dialog-close] { position: absolute; top: 10px; right: 10px; }
 .both { overflow-wrap: anywhere; }
-.both .data { font-size: 16px; }
+.both .data { font-size: var(--t1); }
 .compare mark { border-radius: 2px; background: var(--pink); color: var(--pink-ink); }
 
 /* Step 3 */
@@ -118,7 +184,7 @@ h1:focus { outline: 0; }
 .whole { display: flex; flex: 1; flex-direction: column; }
 .whole-head { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 24px; padding: 12px 24px; }
 .whole .step-head, .whole-note { grid-column: 1 / -1; }
-.whole h1 { font-size: 26px; }
+.whole h1 { font-size: var(--t3); letter-spacing: -.02em; }
 .whole-bar { justify-content: flex-end; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
 .choice { display: flex; }
 .choice .button { border-radius: 0; }
@@ -128,35 +194,76 @@ h1:focus { outline: 0; }
 .key { padding: 1px 6px; border-radius: 3px; background: var(--marker); }
 .key.problem { background: var(--pink); color: var(--pink-ink); }
 .toast { border-radius: var(--corner); background: #111; }
+/* The fixes keep their main button pinned to the bottom, so messages there come from the top. */
+[data-step=fixes] .toast { inset: 76px auto auto 50%; --toast-from: -10px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Each example turns from messy to clean, once. Nothing waits for it. */
-  [data-step=fixes] .fresh .example > ins { animation: mark .25s ease-out backwards; animation-delay: calc(var(--turn) * 110ms + 250ms); }
-  [data-step=fixes] .fresh .example > del { animation: strike .25s ease-out backwards; animation-delay: calc(var(--turn) * 110ms + 150ms); }
-  @keyframes mark { from { background-size: 0 100%; color: transparent; } }
-  @keyframes strike { from { color: #111; text-decoration-color: transparent; } }
+  .wash { transition: clip-path .5s var(--move); }
+  .needed, .compare-row { transition: background-color .2s var(--touch); }
+
+  /* All of it is readable within about half a second. Struck through, then the arrow, then the clean text drawn in by a marker. A switch runs the same thing backwards. */
+  .example > del { transition: color .25s var(--touch) var(--wait, 0s); }
+  .strike { transition: background-size .2s var(--touch) var(--wait, 0s); }
+  .example > .arrow { transition: opacity .15s var(--touch) calc(var(--wait, 0s) + .08s), transform .25s var(--touch) calc(var(--wait, 0s) + .08s), visibility 0s, translate .26s var(--snap); }
+  .example > ins { transition: clip-path .3s var(--touch) calc(var(--wait, 0s) + .1s), visibility 0s; }
+  .off .strike { transition-delay: .2s; }
+  .off .example > .arrow { transition: opacity .15s var(--fall) .14s, transform .2s var(--fall) .14s, visibility 0s .34s; }
+  .off .example > ins { transition: clip-path .26s var(--fall), visibility 0s .26s; }
+  .unfixed { transition: opacity .2s var(--touch); }
+  .arriving li { --wait: calc(var(--turn) * 30ms + 110ms); }
+
+  /* Arrivals: the headline's highlighter, a problem's pink square, and the marker going over a clean sheet. */
+  .add h1 .marked { animation: lc-mark-in .7s var(--move) .5s backwards; }
+  .trouble::before { animation: lc-pop .32s var(--snap) .08s backwards; }
+  .fixes:empty::after { animation: lc-sweep .7s var(--move) .45s backwards; }
+  @keyframes lc-mark-in { from { background-size: 0 .36em; } }
+  @keyframes lc-pop { from { transform: scale(0); } }
+  @keyframes lc-sweep { from { clip-path: inset(0 100% 0 0); } }
+
+  .marking i { position: relative; background: #c9c9c9; }
+  .marking i::after { content: ""; position: absolute; inset: 0; background: var(--marker-strong); transform-origin: left; animation: marking 1.8s var(--move) infinite backwards; }
+  .marking i:nth-child(2)::after { animation-delay: .22s; }
+  .marking i:nth-child(3)::after { animation-delay: .44s; }
+  @keyframes marking { 0% { transform: scaleX(0); } 30%, 62% { transform: none; opacity: 1; } 80%, 100% { transform: none; opacity: 0; } }
 }
 @media (max-width: 600px) {
-  .bar { padding: 10px 16px; }
-  .page { padding: 14px 16px 24px; }
-  .add { padding-top: 28px; }
-  .lead { font-size: 18px; }
-  .drop { margin-top: 24px; padding: 24px 16px 14px; }
-  .drop-hint:not([role]) { display: none; }
-  .drop .button.large, .next .button.large, .get .button, .question .buttons .button { width: 100%; }
+  :root { --edge: 16px; --gap-l: 28px; }
+  .bar { padding: 10px var(--edge); }
+  .page { padding: 14px var(--edge) 24px; }
+  .add { min-height: calc(100svh - 60px); padding-top: 32px; }
+  /* Nothing to drag on a phone, so the button stands alone. */
+  .drop-here { display: none; }
+  .add-row, .add .button.large { width: 100%; }
+  .add-foot { display: grid; }
+  .add .button.large, .next .button.large, .get .button, .question .buttons .button { width: 100%; }
   .step-head { gap: 0 16px; }
-  .fix-text { font-size: 17px; }
   .next { gap: 4px 20px; padding: 10px 0; }
-  .next p { flex: 1 1 200px; font-size: 16px; line-height: 1.35; }
+  .next p { flex: 1 1 200px; line-height: 1.35; }
   .question { padding: 20px 16px; }
   .compare-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field, .shared, .keep-both { grid-column: 1 / -1; }
   .rows .field { display: none; }
   .links { display: grid; gap: 0; }
   .whole-head { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 10px; }
-  .whole h1 { font-size: 22px; }
+  .whole h1 { font-size: var(--t2); }
   .whole-bar { justify-content: flex-start; gap: 0 18px; }
   .toast { bottom: 24px; }
+}
+
+/* The app's own messages from the shell: black like the toasts, with the green marker for focus. */
+.shell-note { border: 0; border-radius: var(--corner); background: #111; font-family: inherit; box-shadow: 0 10px 30px rgb(0 0 0 / .22); }
+.shell-note button { border: 1.5px solid #fff; border-radius: var(--corner); font-family: inherit; }
+.shell-note button:first-of-type { background: #fff; color: #111; }
+.shell-note button:focus-visible { outline-color: var(--marker-strong); }
+
+/* A slow start shows a sheet being marked, not a spinner. */
+:is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening)::before {
+  width: 28px; height: 34px; border: 0; border-radius: 3px; animation: shell-show .2s .4s forwards;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 34'%3E%3Crect x='.75' y='.75' width='26.5' height='32.5' rx='3' fill='none' stroke='%23111' stroke-width='1.5'/%3E%3Cg stroke='%239a9a9a' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M7 11h14M7 17h10M7 23h14'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%, linear-gradient(var(--marker-strong), var(--marker-strong)) 5px 8px / 18px 18px no-repeat #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening)::before { animation: shell-show .2s .4s forwards, lc-opening 1.6s var(--move) infinite; }
+  @keyframes lc-opening { from { background-position: 0 0, 5px 8px; background-size: 100% 100%, 0 18px; } 50% { background-position: 0 0, 5px 8px; background-size: 100% 100%, 18px 18px; } to { background-position: 0 0, 23px 8px; background-size: 100% 100%, 0 18px; } }
 }
 
 /* Small arrow beside the logo, back to the studio site. */
@@ -164,3 +271,6 @@ h1:focus { outline: 0; }
 .home-arrow { display: grid; place-items: center; flex: none; position: relative; z-index: 1; width: 44px; height: 44px; margin: 0 -6px 0 -14px; color: inherit; opacity: .75; }
 .home-arrow:hover, .home-arrow:focus-visible { opacity: 1; }
 .bar-end { display: inline-flex; align-items: center; gap: 20px; }
+
+/* The arrow already goes back to the studio, so phones keep the header to one line. */
+@media (max-width: 480px) { .bar-end .link { display: none; } }

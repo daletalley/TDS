@@ -71,6 +71,14 @@ const USE = {
       await broken.route('**/app.js', route => route.fulfill({ status: 500 }));
       await broken.goto(`http://127.0.0.1:${server.address().port}/${app}/`);
       await broken.getByRole('alert').filter({ hasText: 'Something went wrong' }).waitFor({ timeout: 8000 });
+      const opening = target => target.evaluate(() => getComputedStyle(document.querySelector('main'), '::after').content);
+      assert.doesNotMatch(await opening(broken), /Opening/, 'A failed app stops saying it is opening');
+      await broken.unroute('**/app.js');
+      await broken.route('**/app.js', async route => { await new Promise(resolve => setTimeout(resolve, 1500)); await route.continue(); });
+      await broken.goto(`http://127.0.0.1:${server.address().port}/${app}/`, { waitUntil: 'commit' });
+      await broken.waitForTimeout(900);
+      assert.match(await opening(broken), /Opening TDS/, 'A slow start says so');
+      await broken.waitForFunction(() => !/Opening/.test(getComputedStyle(document.querySelector('main'), '::after').content));
       await broken.context().close();
       console.log(`PASS ${app} installs, works offline and explains failures`);
     } catch (error) { failed++; console.log(`FAIL ${app}: ${error.message.split('\n').slice(0, 8).join(' | ')} ${(error.stack.match(/shell-checks\.cjs:\d+/g) || []).join(' ')}`); }

@@ -1,0 +1,40 @@
+/* Paperwork that turns into apps. Without WebGL or with reduced motion, .is-live is never set and this is a plain list. */
+.flip { --flip-edge: max(var(--tds-gutter),calc((100vw - 1480px) / 2)); --bg: #15171d; --fg: #fff; position: relative; background: var(--bg); color: var(--fg); transition: background-color .8s var(--tds-ease), color .5s; }
+.flip-canvas, .flip-frame, .flip-dots { display: none; }
+.flip-steps { display: grid; gap: 72px; width: min(var(--tds-content),calc(100% - var(--tds-gutter) * 2)); margin: 0 auto; padding: clamp(72px,9vw,130px) 0; }
+.flip-step h3 { margin: 0 0 14px; font-size: var(--t2); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; } .flip-step p { margin: 0 0 24px; font-size: var(--t4); letter-spacing: -.02em; line-height: 1.4; max-width: 24ch; }
+.flip-open { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 2px solid; font-size: var(--t5); font-weight: 600; } .flip-still { width: 100%; height: auto; margin-top: 28px; border-radius: 18px; } .flip:not(.is-live) .flip-mess p { display: none; }
+.is-live { height: 540vh; transition: color .3s; }
+.is-live .flip-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.is-live .flip-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.is-live .flip-frame { display: block; position: absolute; top: 50%; left: calc(var(--flip-edge) + min(23vw,330px) + 3.2vw); width: min(82vw,calc((100svh - 156px) * 1.6)); aspect-ratio: 1.6; translate: 0 -50%; border-radius: 18px; }
+.is-live .flip-steps { position: absolute; z-index: 2; inset: 0; display: block; width: auto; margin: 0; padding: 0; pointer-events: none; }
+.is-live .flip-still { display: none; }
+.is-live .flip-step { position: absolute; top: 50%; left: var(--flip-edge); width: min(23vw,330px); opacity: 0; translate: 0 calc(-50% + 34px); transition: opacity .25s, translate .25s; pointer-events: none; }
+.is-live .flip-step.is-past { translate: 0 calc(-50% - 34px); }
+.is-live .flip-step.is-on { opacity: 1; translate: 0 -50%; transition: opacity .6s .12s, translate .9s .12s var(--tds-ease); pointer-events: auto; }
+/* While the papers fly, the words wait. */
+.is-live.is-turning .flip-step.is-on:not(.flip-mess) { opacity: 0; translate: 0 calc(-50% + 34px); pointer-events: none; transition: opacity .2s, translate .4s; } .is-live .flip-dots { transition: opacity .3s; } .is-live.is-turning .flip-dots:not(:focus-within) { opacity: 0; }
+.is-live .flip-step .flip-open { min-height: 54px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--fg); color: var(--bg); transition: scale .3s var(--tds-ease); } .is-live .flip-open span { transition: translate .3s var(--tds-ease); } .is-live .flip-open:hover span { translate: 4px 0; } .is-live .flip-open:active { scale: .96; }
+.is-live .flip-mess { left: 50%; width: min(90vw,900px); text-align: center; transform: translateX(-50%); } .flip-mess h2 { font-size: var(--t1); letter-spacing: -.05em; line-height: .94; } .is-live .flip-mess { text-shadow: 0 0 40px #15171d, 0 0 14px rgb(21 23 29 / .8); } .is-live.is-gathering .flip-mess { opacity: 0; transition: opacity .3s; } .is-live .flip-mess p { max-width: none; margin: 26px 0 0; opacity: .75; }
+.is-live .flip-dots { position: absolute; z-index: 3; bottom: 18px; left: 50%; display: flex; gap: 2px; translate: -50% 0; transition: opacity .4s; } .is-live[data-step=mess] .flip-dots { opacity: 0; pointer-events: none; } .is-live .flip-dots:focus-within { opacity: 1; pointer-events: auto; }
+.flip-dots a { display: grid; place-items: center; min-height: 44px; padding: 0 12px; font-size: var(--t6); font-weight: 600; opacity: .6; white-space: nowrap; } .flip-dots a:hover { opacity: 1; } .flip-dots [aria-current] { opacity: 1; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.is-live[data-step=inventory] { --bg: #ffc021; --fg: #14110a; } .is-live[data-step=spaces] { --bg: #ffb8a3; --fg: #241049; } .is-live[data-step=list-cleaner] { --bg: #97ea76; --fg: #0d1a08; } .is-live[data-step=cookbook] { --bg: #7d2230; --fg: #fff1de; } .is-live[data-step=cellwise] { --bg: #0c5a37; --fg: #eafff2; } .is-live[data-step=yours] { --bg: #e2dfff; --fg: #17133f; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .is-live .flip-frame { top: auto; bottom: max(74px,calc((100svh - 720px) / 2)); left: 50%; width: min(calc(100vw - 40px),calc((100svh - 330px) * .722)); aspect-ratio: 390 / 540; translate: -50% 0; }
+  .is-live .flip-step:not(.flip-mess) { top: max(88px,calc((100svh - 730px) / 2)); left: var(--tds-gutter); width: calc(100% - var(--tds-gutter) * 2); translate: 0 20px; } .is-live .flip-step.is-past:not(.flip-mess) { translate: 0 -20px; } .is-live .flip-step.is-on:not(.flip-mess) { translate: 0 0; } .is-live.is-turning .flip-step.is-on:not(.flip-mess) { translate: 0 20px; } .is-live .flip-step h3 { font-size: var(--t2); letter-spacing: -.045em; margin-bottom: 8px; } .is-live .flip-step p { max-width: none; margin-bottom: 6px; }
+  .is-live .flip-dots { gap: 0; } .is-live .flip-dots a { width: 44px; padding: 0; } .flip-dots span { width: 10px; height: 10px; overflow: hidden; border-radius: 50%; background: currentColor; text-indent: 20px; } .is-live .flip-dots a { opacity: .35; } .is-live .flip-dots [aria-current] { opacity: 1; }
+}
+/* A tablet held upright: words on top, the tall picture under them. */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  .is-live .flip-frame { top: auto; bottom: 88px; left: 50%; width: min(calc(100vw - 2 * var(--flip-edge)),calc((100svh - 420px) * .722)); aspect-ratio: 390 / 540; translate: -50% 0; }
+  .is-live .flip-step:not(.flip-mess) { top: 108px; left: 50%; width: min(calc(100vw - 2 * var(--flip-edge)),calc((100svh - 420px) * .722)); translate: -50% 24px; } .is-live .flip-step.is-past:not(.flip-mess) { translate: -50% -24px; } .is-live .flip-step.is-on:not(.flip-mess) { translate: -50% 0; } .is-live.is-turning .flip-step.is-on:not(.flip-mess) { translate: -50% 24px; } .is-live .flip-step p { max-width: none; margin-bottom: 18px; }
+}
+/* A phone on its side. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .is-live .flip-frame, .is-live .flip-step:not(.flip-mess) { top: calc(50% - 18px); } .is-live .flip-frame { width: min(82vw,calc((100svh - 84px) * 1.6)); } .is-live .flip-dots { bottom: 0; } .is-live .flip-step p { margin-bottom: 14px; line-height: 1.25; } .is-live .flip-step .flip-open { min-height: 46px; }
+}
+@media (min-width: 900px) {
+  .flip:not(.is-live) .flip-step:has(.flip-still) { display: grid; grid-template: auto auto 1fr / minmax(0,.5fr) minmax(0,1fr); column-gap: 48px; justify-items: start; align-items: start; } .flip:not(.is-live) .flip-still { grid-area: 1 / 2 / 4 / 3; margin: 0; }
+}

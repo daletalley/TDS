@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b9ebc3">
   <title>Business automation · Talley Digital Studio</title>
   <meta name="description" content="Connect your business tools and simplify inquiries, follow-ups, and routine administrative work with a workflow built by Talley Digital Studio.">
   <meta property="og:type" content="website">
@@ -12,11 +13,12 @@
   <link rel="canonical" href="https://talleydigitalstudio.com/automate">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../shared.css?v=20261215g">
-  <link rel="stylesheet" href="../style.css?v=20261215k">
-  <link rel="stylesheet" href="automate.css?v=20260919g">
-  <script src="../script.js?v=20261215d" defer></script>
-  <script src="../contact.js?v=20261215k" defer></script>
-  <script src="demo.js?v=20260919g" defer></script>
+  <link rel="stylesheet" href="../style.css?v=20261216i">
+  <link rel="stylesheet" href="automate.css?v=20261216d">
+  <script src="../script.js?v=20261216i" defer></script>
+  <script src="../contact.js?v=20261216e" defer></script>
+  <script src="demo.js?v=20261216d" defer></script>
+  <script src="automate.js?v=20261216d" defer></script>
 </head>
 <body class="automation-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -24,7 +26,7 @@
     <a class="brand" href="../" aria-label="Talley Digital Studio home"><strong>TDS</strong><span>Talley Digital<br>Studio</span></a>
     <nav class="nav" id="nav" aria-label="Primary navigation">
       <a href="../#services">Services</a>
-      <a href="../#work">Work</a>
+      <a href="../#work">Work</a><div class="nav-group"><button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-apps">Apps<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg></button><div class="nav-apps" id="nav-apps"><a class="nav-app" href="../#app-inventory" data-app="inventory"><img src="../inventory/icon-192.png" width="40" height="40" alt=""><b>TDS Inventory</b><span>Knows what’s on the shelf</span></a><a class="nav-app" href="../#app-spaces" data-app="spaces"><img src="../spaces/icon-192.png" width="40" height="40" alt=""><b>TDS Spaces</b><span>Everything you open, on one page</span></a><a class="nav-app" href="../#app-list-cleaner" data-app="list-cleaner"><img src="../list-cleaner/icon-192.png" width="40" height="40" alt=""><b>TDS List Cleaner</b><span>Fixes a messy customer list</span></a><a class="nav-app" href="../#app-cookbook" data-app="cookbook"><img src="../cookbook/icon-192.png" width="40" height="40" alt=""><b>TDS Cookbook</b><span>Draws your recipes</span></a><a class="nav-app" href="../#app-cellwise" data-app="cellwise"><i class="nav-app-cell" aria-hidden="true"></i><b>Cellwise</b><span>Excel, five minutes at a time</span></a><a class="nav-app" href="../#app-yours" data-app="yours"><i class="nav-app-yours" aria-hidden="true"></i><b>Yours is next</b><span>Tell me what’s still on paper</span></a><a class="nav-apps-all" href="../#tools" data-app="all">Watch them all come together <span aria-hidden="true">↓</span></a></div></div>
       <a href="./" aria-current="page">Automation</a>
       <a href="#workflow-contact">Contact</a>
     </nav>
@@ -33,181 +35,122 @@
   </header>
 
   <main id="main">
-    <div class="container">
-      <section class="hero automate-hero" aria-labelledby="automate-title">
-        <p class="eyebrow">Business automation</p>
-        <h1 id="automate-title">Put <span class="hero-word">repetitive</span> work on autopilot.</h1>
-        <div class="automate-hero-message">
-        <p class="hero-copy">An inquiry comes in. The details reach the right person. A follow-up is ready when it’s needed. I connect your tools to make those steps happen.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#workflow-contact">Discuss your workflow <span aria-hidden="true">↗</span></a>
-          <a class="button button-secondary" href="#example">See an example <span aria-hidden="true">↓</span></a>
-        </div>
-        <p class="automate-hero-note">Built around your process, with people in control.</p>
-        </div>
-      </section>
+    <section class="run" id="example" aria-labelledby="automate-title">
+      <div class="container run-head">
+        <h1 id="automate-title">A customer writes. <span>The rest does itself.</span></h1>
+        <p class="run-lead">I connect the tools you already use, so the routine steps happen on their own.</p>
+        <div class="hero-actions"><a class="button button-primary" href="#workflow-contact">Automate yours <span aria-hidden="true">→</span></a></div>
+      </div>
+      <div class="container run-scene" id="workflow-demo" data-state="idle">
+        <svg class="run-rails" aria-hidden="true"></svg>
+        <div class="run-ball" aria-hidden="true" hidden><span><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#ff5a36"/><path d="M4.500 7.400a20 20 0 0 0 0 25.200a24 24 0 0 0 0-25.200ZM35.500 7.400a20 20 0 0 1 0 25.200a24 24 0 0 1 0-25.200Z" fill="#fff1de"/><path d="M12.500 14h15v10h-9l-4 3.500V24h-2Z" fill="#fff1de"/></svg></span></div>
 
-      <section class="section automate-capabilities" aria-labelledby="capabilities-title">
-        <div class="section-heading"><div>
-          <p class="eyebrow">Where automation helps</p>
-          <h2 id="capabilities-title">Three places to start.</h2>
-        </div></div>
-        <div class="capability-list">
-          <article class="capability">
-            <span class="capability-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg></span>
-            <h3>Respond to inquiries</h3>
-            <p>Acknowledge requests, answer from approved information, and hand the conversation to staff when it needs a person.</p>
-          </article>
-          <article class="capability">
-            <span class="capability-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span>
-            <h3>Follow up consistently</h3>
-            <p>Notify the right person about unanswered inquiries and outstanding tasks, with timing agreed around your process.</p>
-          </article>
-          <article class="capability">
-            <span class="capability-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M15 6h3v6M6 12v6h3M9 6h6M9 18h6"/></svg></span>
-            <h3>Connect business tools</h3>
-            <p>Move information between supported forms, inboxes, calendars, and business systems without copying it by hand.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section" id="example" aria-labelledby="example-title">
-        <div class="section-heading automate-section-heading">
-          <div>
-            <p class="eyebrow">Try it for yourself</p>
-            <h2 id="example-title">See what happens to an inquiry.</h2>
+        <form class="run-note" id="example-form" novalidate>
+          <label class="sr-only" for="demo-scenario">Sample message</label>
+          <select id="demo-scenario" name="scenario">
+            <option value="consultation">A new job</option>
+            <option value="appointment">An appointment</option>
+            <option value="order">An order question</option>
+          </select>
+          <label class="sr-only" for="demo-inquiry">The customer’s message</label>
+          <textarea id="demo-inquiry" name="inquiry" rows="4" maxlength="600" required aria-describedby="demo-privacy demo-inquiry-error">Hi, it’s Morgan. The storm took down my back fence. Could someone come look this week?</textarea>
+          <p class="field-error" id="demo-inquiry-error" hidden></p>
+          <div class="run-send">
+            <button class="button button-primary" id="demo-run" type="submit" disabled>Send it in</button>
+            <button class="button button-secondary" id="demo-reset" type="button" hidden disabled>Cancel</button>
+            <p id="demo-privacy">A pretend message. It stays in your browser.</p>
           </div>
-          <p>Choose a fictional inquiry, make it your own, and see how a configured workflow could handle the first steps.</p>
-        </div>
-        <div class="surface workflow-demo" id="workflow-demo" data-state="idle">
-          <div class="demo-heading">
-            <span class="demo-label"><span class="demo-label-dot" aria-hidden="true"></span>Interactive demo using sample data</span>
-            <span class="demo-state" id="demo-state">Ready to run</span>
-          </div>
-          <div class="demo-columns">
-            <form id="example-form" class="demo-editor" novalidate>
-              <h3>Start with an inquiry</h3>
-              <div class="field">
-                <label for="demo-scenario">Sample inquiry</label>
-                <select id="demo-scenario" name="scenario">
-                  <option value="consultation">A new project inquiry</option>
-                  <option value="appointment">An appointment request</option>
-                  <option value="order">An order question</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="demo-inquiry">Inquiry message</label>
-                <textarea id="demo-inquiry" name="inquiry" rows="5" maxlength="600" required aria-describedby="demo-privacy demo-inquiry-error">Hi, I'm Morgan. I'm looking for help with a website for my small business. Could we arrange a time to talk?</textarea>
-                <p class="field-error" id="demo-inquiry-error" hidden></p>
-              </div>
-              <p class="demo-privacy" id="demo-privacy">Use fictional details. This example stays in your browser; no real messages are sent or reminders scheduled.</p>
-              <div class="demo-actions">
-                <button class="button button-primary" id="demo-run" type="submit" disabled>Run example <span aria-hidden="true">→</span></button>
-                <button class="button button-secondary" id="demo-reset" type="button" hidden disabled>Cancel</button>
-              </div>
-              <noscript><p>This interactive example needs JavaScript. The workflow steps are described alongside it.</p></noscript>
-            </form>
-            <div class="demo-activity" aria-labelledby="activity-title">
-              <h3 id="activity-title">Example activity</h3>
-              <ol class="activity-list">
-                <li class="activity-step" data-step="0" data-state="pending">
-                  <span class="activity-number" aria-hidden="true">1</span>
-                  <div class="activity-copy"><div class="activity-title"><h4>Inquiry recorded</h4><span class="activity-status">Waiting</span></div><p class="activity-description">Capture the request so it can be followed up.</p><p class="activity-result" hidden></p></div>
-                </li>
-                <li class="activity-step" data-step="1" data-state="pending">
-                  <span class="activity-number" aria-hidden="true">2</span>
-                  <div class="activity-copy"><div class="activity-title"><h4>Customer acknowledged</h4><span class="activity-status">Waiting</span></div><p class="activity-description">Confirm receipt with an approved reply.</p><p class="activity-result" hidden></p></div>
-                </li>
-                <li class="activity-step" data-step="2" data-state="pending">
-                  <span class="activity-number" aria-hidden="true">3</span>
-                  <div class="activity-copy"><div class="activity-title"><h4>Owner notified</h4><span class="activity-status">Waiting</span></div><p class="activity-description">Give the right person the details and next action.</p><p class="activity-result" hidden></p></div>
-                </li>
-                <li class="activity-step" data-step="3" data-state="pending">
-                  <span class="activity-number" aria-hidden="true">4</span>
-                  <div class="activity-copy"><div class="activity-title"><h4>Follow-up reminder scheduled</h4><span class="activity-status">Waiting</span></div><p class="activity-description">Plan a reminder if the request still needs attention.</p><p class="activity-result" hidden></p></div>
-                </li>
-              </ol>
-            </div>
-          </div>
-          <p class="demo-announcement" id="demo-status" role="status" aria-live="polite" aria-atomic="true">Ready when you are. Four example steps, all local to this page.</p>
-        </div>
-      </section>
-
-      <section class="section automation-delivery" aria-labelledby="delivery-title">
-        <div class="delivery-intro">
-          <p class="eyebrow">How we build it</p>
-          <h2 id="delivery-title">Start with one useful workflow.</h2>
-          <p>We’ll map what happens today, choose the steps worth automating, and agree on where a person should take over.</p>
-        </div>
-        <ol class="delivery-list">
-          <li><span aria-hidden="true">01</span><div><h3>Review the current workflow</h3><p>Walk through what happens today, who is involved, and where work gets repeated or missed.</p></div></li>
-          <li><span aria-hidden="true">02</span><div><h3>Confirm the connections and scope</h3><p>Check what your software supports. Agree on triggers, permissions, approvals, and exceptions.</p></div></li>
-          <li><span aria-hidden="true">03</span><div><h3>Build and test</h3><p>Configure the workflow and test typical requests, incomplete information, and failure handling.</p></div></li>
-          <li><span aria-hidden="true">04</span><div><h3>Launch with a clear handoff</h3><p>Document the setup, walk staff through it, and maintain it according to the support you choose.</p></div></li>
-        </ol>
-      </section>
-
-      <section class="section automation-scope" aria-labelledby="scope-title">
-        <div class="scope-included">
-          <p class="eyebrow">What is included</p>
-          <h2 id="scope-title">Ready for everyday use.</h2>
-          <ul class="included-list">
-            <li>Workflow configuration</li>
-            <li>Integration setup</li>
-            <li>Testing</li>
-            <li>Staff walkthrough</li>
-            <li>Documentation</li>
-          </ul>
-          <p>Ongoing monitoring and maintenance are available as an optional, agreed scope.</p>
-        </div>
-        <div class="surface automation-pricing">
-          <p class="eyebrow">Pricing</p>
-          <h2>A clear quote before we build.</h2>
-          <p>Setup is quoted for your specific workflow: the tools, connections, and testing it needs. Ongoing management is optional.</p>
-          <p>Software subscriptions and messaging costs depend on the agreed setup. Those requirements are discussed before the build.</p>
-          <a class="text-link" href="#workflow-contact">Talk through your workflow <span aria-hidden="true">↗</span></a>
-        </div>
-      </section>
-
-      <section class="section automation-faq" aria-labelledby="faq-title">
-        <div class="section-heading"><div>
-          <p class="eyebrow">Frequently asked questions</p>
-          <h2 id="faq-title">The practical details.</h2>
-        </div></div>
-        <div class="faq-list">
-          <details><summary>Can you use our existing software?</summary><p>Often, but the connection needs to be checked first. TDS reviews available integrations, APIs, account permissions, and plan restrictions before including a tool in the scope. If a connection is not practical, we can discuss alternatives.</p></details>
-          <details><summary>Does this require AI?</summary><p>No. Many workflows use straightforward rules, templates, and data transfer. If AI is useful for a particular step, its role, limits, and handling of information are discussed as part of the scope.</p></details>
-          <details><summary>Can staff approve replies?</summary><p>Yes, approval steps can be part of the agreed workflow where the connected tools support them. For example, a reply can be prepared for review before a staff member authorizes it to send.</p></details>
-          <details><summary>What happens when a workflow fails?</summary><p>We agree on how failures should be surfaced and who should handle them. Depending on the setup, that can include alerts, safe retries, or a manual handoff. Failure scenarios are included in testing; monitoring and response arrangements are defined in the support scope.</p></details>
-          <details><summary>Who owns the connected accounts?</summary><p>Your business should own its business accounts. Access, hosting, credentials, and any third-party subscriptions are documented and agreed during setup so responsibilities are clear.</p></details>
-          <details><summary>What does ongoing support include?</summary><p>It depends on the agreement. Support may include monitoring, troubleshooting, and adjustments as tools or processes change. The scope, availability, and cost are defined before ongoing work begins.</p></details>
-        </div>
-      </section>
-
-      <section class="section automation-contact" id="workflow-contact" aria-labelledby="workflow-contact-title">
-        <div class="contact-intro">
-          <p class="eyebrow">Start with the work you repeat</p>
-          <h2 id="workflow-contact-title">What would you like to take off your list?</h2>
-          <p>Tell me what happens today and which tools you use. A short description is enough to start the conversation.</p>
-          <a class="text-link" href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com <span aria-hidden="true">↗</span></a>
-        </div>
-        <form class="surface contact-form" data-contact-form data-source="/automate" data-endpoint="https://api.web3forms.com/submit" data-key="e9563050-68a3-454c-b00b-8be570f4ca46">
-          <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
-          <input type="hidden" name="interest" value="Business automation">
-          <div class="form-grid">
-            <div class="field"><label for="workflow-name">Name</label><input id="workflow-name" name="name" type="text" maxlength="120" autocomplete="name" required></div>
-            <div class="field"><label for="workflow-business">Business</label><input id="workflow-business" name="business" type="text" maxlength="160" autocomplete="organization" required></div>
-          </div>
-          <div class="field"><label for="workflow-email">Email</label><input id="workflow-email" name="email" type="email" maxlength="254" autocomplete="email" required></div>
-          <div class="field"><label for="workflow-message">What would you like to automate?</label><textarea id="workflow-message" name="message" rows="4" maxlength="5000" required></textarea></div>
-          <div class="field"><label for="workflow-tools">Current tools <span class="optional">(optional)</span></label><input id="workflow-tools" name="tools" type="text" maxlength="500" aria-describedby="workflow-tools-hint"><p class="field-hint" id="workflow-tools-hint">For example, your booking system, email provider, or website form.</p></div>
-          <p class="form-note">Your message goes straight to Dale through Web3Forms, an email delivery service. Please leave out passwords and payment details.</p>
-          <button class="button button-primary" type="submit" disabled>Send message <span aria-hidden="true">→</span></button>
-          <p class="form-status" data-contact-status role="status" aria-live="polite"></p>
-          <noscript><p>Please email <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a> to discuss your workflow.</p></noscript>
         </form>
-      </section>
-    </div>
+
+        <ol class="run-steps">
+          <li class="run-step step-record" data-step="0" data-state="pending">
+            <div class="run-slot"><div class="run-card activity-result"><b data-fill="category">New job</b><p data-fill="message">Hi, it’s Morgan. The storm took down my back fence. Could someone come look this week?</p></div></div>
+            <div class="run-box"><h2>Writes it down</h2><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 8h25v32H7Z" fill="#fff"/><path d="M12 17h15M12 24h15M12 31h8" stroke="#10141c" stroke-width="3" stroke-linecap="round"/><g class="part-pencil"><path d="m39 11 5 5-16 17-7 2 2-7Z" fill="#ff5a36"/><path d="m23 28-2 7 7-2Z" fill="#10141c"/></g></svg></div>
+          </li>
+          <li class="run-step step-reply" data-step="1" data-state="pending">
+            <div class="run-slot"><div class="run-card activity-result"><p data-fill="reply">Thanks, we got your message. Someone will look it over and write back about next steps.</p></div></div>
+            <div class="run-box"><h2>Writes back</h2><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 9h40v27H21L11 44v-8H4Z" fill="#fff"/><g class="part-dots" fill="#10141c"><circle cx="15" cy="22.500" r="3.200"/><circle cx="24" cy="22.500" r="3.200"/><circle cx="33" cy="22.500" r="3.200"/></g></svg></div>
+          </li>
+          <li class="run-step step-owner" data-step="2" data-state="pending">
+            <div class="run-slot"><div class="run-card activity-result"><b data-fill="category">New job</b><p data-fill="action">Look it over and reply.</p></div></div>
+            <div class="run-box"><h2>Tells you</h2><svg viewBox="0 0 48 48" aria-hidden="true"><g class="part-phone"><rect x="13" y="3" width="23" height="42" rx="5" fill="#10141c"/><rect x="16" y="8" width="17" height="31" rx="1.500" fill="#fff"/><path d="M19 13h11v7H19Z" fill="#ff5a36"/></g></svg></div>
+          </li>
+          <li class="run-step step-remind" data-step="3" data-state="pending">
+            <div class="run-slot"><div class="run-card activity-result"><b>1 business day later</b><p>Still no answer? You get a reminder.</p></div></div>
+            <div class="run-box"><h2>Remembers</h2><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#fff"/><g stroke="#10141c" stroke-width="3.500" stroke-linecap="round"><path class="part-hour" d="M24 24v-8"/><path class="part-minute" d="M24 24V10"/></g><circle cx="24" cy="24" r="2.600" fill="#ff5a36"/></svg></div>
+          </li>
+        </ol>
+
+        <div class="run-end">
+          <svg class="run-bell" viewBox="0 0 64 64" aria-hidden="true"><g><path d="M32 8a4 4 0 0 1 4 4c9 2 13 9 13 18v11l6 7H9l6-7V30c0-9 4-16 13-18a4 4 0 0 1 4-4Z" fill="#ffc53d"/><path d="M9 48h46" stroke="#10141c" stroke-width="4" stroke-linecap="round"/></g><circle cx="32" cy="55" r="5" fill="#10141c"/></svg>
+          <strong id="demo-state" aria-hidden="true">Done.</strong>
+          <p id="demo-status" role="status" aria-live="polite" aria-atomic="true"><noscript>Each step, finished. Turn on JavaScript to watch it run.</noscript></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="chores" id="chores" aria-labelledby="chores-title">
+      <div class="container">
+        <h2 id="chores-title">Cross it off.</h2>
+        <ul>
+          <li><a href="#workflow-contact" data-chore="Typing the same reply."><span>Typing the same reply</span></a></li>
+          <li><a href="#workflow-contact" data-chore="Copying things from one app to another."><span>Copying from one app to another</span></a></li>
+          <li><a href="#workflow-contact" data-chore="Remembering who to call back."><span>Remembering who to call back</span></a></li>
+          <li><a href="#workflow-contact" data-chore="Asking “did anyone answer this?”"><span>Asking “did anyone answer this?”</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="plan" aria-labelledby="plan-title">
+      <div class="container">
+        <h2 id="plan-title">A clear quote before we build.</h2>
+        <ol>
+          <li><h3>Look</h3><p>Show me how it works today.</p></li>
+          <li><h3>Agree</h3><p>We pick the steps, and where a person takes over.</p></li>
+          <li><h3>Build</h3><p>I set it up and test it, including when things go wrong.</p></li>
+          <li><h3>Hand over</h3><p>I walk your staff through it and write it down.</p></li>
+        </ol>
+        <p class="plan-terms">Setup is quoted for your specific workflow: the tools, connections, and testing it needs. Ongoing management is optional. Software subscriptions and messaging costs depend on the agreed setup.</p>
+      </div>
+    </section>
+
+    <section class="asks" aria-labelledby="asks-title">
+      <div class="container">
+        <h2 id="asks-title">Fair questions</h2>
+        <div class="faq-list">
+          <details><summary>Can you use our existing software?</summary><p>Often, but the connection needs to be checked first. If a connection is not practical, we can discuss alternatives.</p></details>
+          <details><summary>Does this require AI?</summary><p>No. Many workflows use straightforward rules, templates, and data transfer.</p></details>
+          <details><summary>Can staff approve replies?</summary><p>Yes, approval steps can be part of the agreed workflow where the connected tools support them.</p></details>
+          <details><summary>What happens when a workflow fails?</summary><p>We agree on how failures should be surfaced and who should handle them.</p></details>
+          <details><summary>Who owns the connected accounts?</summary><p>Your business should own its business accounts.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="ask" id="workflow-contact" aria-labelledby="workflow-contact-title">
+      <div class="container">
+        <h2 id="workflow-contact-title">What’s on your list?</h2>
+        <div class="ask-sheet">
+          <span class="ask-ball" aria-hidden="true"></span>
+          <form class="contact-form ask-letter" data-contact-form data-source="/automate" data-endpoint="https://api.web3forms.com/submit" data-key="e9563050-68a3-454c-b00b-8be570f4ca46">
+            <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+            <input type="hidden" name="interest" value="Business automation">
+            <div class="ask-lines">
+              <p><span class="blank"><label for="workflow-name">Hi Dale, I’m</label> <span class="blank-field"><input id="workflow-name" name="name" type="text" aria-label="Your name" placeholder="your name" maxlength="120" autocomplete="name" required></span></span>
+              <span class="blank"><label for="workflow-business">from</label> <span class="blank-field"><input id="workflow-business" name="business" type="text" aria-label="Your business" placeholder="your business" maxlength="160" autocomplete="organization" required></span></span></p>
+              <p class="ask-message"><label for="workflow-message">I never want to do this again:</label> <textarea id="workflow-message" name="message" rows="2" maxlength="5000" aria-label="What you would like to automate" placeholder="typing the same reply…" required></textarea></p>
+              <p><span class="blank"><label for="workflow-tools">Right now we use</label> <span class="blank-field"><input id="workflow-tools" name="tools" type="text" aria-label="Your current tools (optional)" placeholder="email, a calendar…" maxlength="500"></span></span></p>
+              <p><span class="blank"><label for="workflow-email">Write me back at</label> <span class="blank-field"><input id="workflow-email" name="email" type="email" aria-label="Your email" placeholder="you@email.com" maxlength="254" autocomplete="email" required></span></span></p>
+            </div>
+            <div class="ask-send"><button class="button button-primary" type="submit" disabled>Send it to Dale <span aria-hidden="true">→</span></button>
+            <p class="form-note">Delivered through Web3Forms. Please leave out passwords and payment details.</p></div>
+            <p class="form-status" data-contact-status role="status" aria-live="polite"></p>
+            <noscript><p>Please email <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a> to discuss your workflow.</p></noscript>
+          </form>
+        </div>
+        <p class="ask-else">Rather talk? <a href="tel:19139404441">913-940-4441</a></p>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">

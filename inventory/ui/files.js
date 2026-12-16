@@ -8,8 +8,8 @@ import { demoWorkspace, withoutSample } from '../demo.js';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
-export const exportParts = () => download(`parts-${today()}.csv`, stock.exportItems(store.data.items, store.data), 'text/csv');
-export const saveBackup = () => download(`inventory-backup-${today()}.json`, JSON.stringify(store.data), 'application/json');
+export const exportParts = () => download(`parts-${today()}.csv`, stock.exportItems(store.data.items, store.data), 'text/csv', 'List saved.');
+export const saveBackup = () => download(`inventory-backup-${today()}.json`, JSON.stringify(store.data), 'application/json', 'Backup saved.');
 
 /** A dialog that reads one file. `read` returns what was found: a summary to show, and the change to make. */
 function fileDialog({ title, help, accept, submit, read }) {
@@ -56,7 +56,7 @@ export const restoreDialog = () => fileDialog({
   read: text => {
     let saved;
     try { saved = JSON.parse(text); } catch { saved = null; }
-    if (!Array.isArray(saved?.items)) throw new Error('This is not an Inventory backup.');
+    if (!Array.isArray(saved?.items)) throw new Error('This is not an Inventory backup. Choose the one you saved here. Its name starts with “inventory-backup”.');
     const workspace = stock.restoreWorkspace(saved);
     return { summary: plural(workspace.items.length, 'part'), message: 'Backup loaded.', update: () => workspace };
   }
@@ -69,7 +69,7 @@ export const startOwn = () => confirmChange({
   run: () => change(withoutSample, 'Sample parts taken away.')
 });
 export const clearAll = () => confirmChange({
-  title: 'Clear everything?', submit: 'Clear everything', detail: `This removes every part, order, and shelf you have here. ${UNDO_NOTE}`,
+  title: 'Clear everything?', danger: true, submit: 'Clear everything', detail: `This removes every part, order, and shelf you have here. ${UNDO_NOTE}`,
   run: () => change(stock.emptyWorkspace, 'Everything cleared.')
 });
 export const resetSample = () => confirmChange({

@@ -56,6 +56,7 @@
   --tds-content: 1200px;
   --tds-gutter: clamp(20px,3vw,40px);
   --tds-ease: cubic-bezier(.22,1,.36,1);
+  --tds-move: cubic-bezier(.6,0,.1,1);
   --tds-motion-fast: 160ms;
   --tds-motion-ui: 240ms;
   --tds-motion-enter: 420ms;
@@ -130,22 +131,19 @@ h1,h2 { letter-spacing: -.025em; }
 .button:active:not(:disabled), .menu:active { transform: scale(.98); }
 input, select, textarea { transition: border-color var(--tds-motion-fast), background-color var(--tds-motion-fast), box-shadow var(--tds-motion-fast); }
 .text-link span { transition: transform var(--tds-motion-ui) var(--tds-ease); }
-.project-visual img { transition: transform 560ms var(--tds-ease); }
 .nav a, .footer-links a, .faq-list summary { transition: background-color var(--tds-motion-fast), color var(--tds-motion-fast); }
 .faq-list details[open] > p, .contact-draft, .activity-result:not([hidden]) { animation: tds-content-enter var(--tds-motion-enter) var(--tds-ease); }
 @media (hover: hover) and (pointer: fine) {
   .text-link:hover span { transform: translateX(3px); }
-  .project-visual:hover img { transform: scale(1.015); }
   .button-primary:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 4px 12px rgba(24,99,209,.18); }
 }
-@media (max-width: 760px) {
-  body.menu-open .nav { animation: tds-content-enter var(--tds-motion-ui) var(--tds-ease); }
-}
+/* Moving between pages is a short cross-fade where the browser can do it. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } ::view-transition-group(*) { animation-duration: .3s; } }
 @media (prefers-reduced-motion: reduce) {
   .motion-pending { opacity: 1; transform: none; }
-  .motion-entry, .faq-list details[open] > p, .contact-draft, .activity-result:not([hidden]), body.menu-open .nav { animation: none; }
-  .button:active, .menu:active, .project-visual:hover img, .text-link:hover span { transform: none; }
+  .motion-entry, .faq-list details[open] > p, .contact-draft, .activity-result:not([hidden]) { animation: none; }
+  .button:active, .menu:active, .text-link:hover span { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) { .tool-nav.scroll-nav.is-nav-raised { background: #f8faff; backdrop-filter: none; -webkit-backdrop-filter: none; } }
-@supports not (backdrop-filter: blur(28px)) { .tool-nav.scroll-nav.is-nav-raised { background: #f8faff; } }
+@supports (not (backdrop-filter: blur(28px))) and (not (-webkit-backdrop-filter: blur(28px))) { .tool-nav.scroll-nav.is-nav-raised { background: #f8faff; } }
 @media print { .motion-pending { opacity: 1; transform: none; } .scroll-nav { display: none; } }

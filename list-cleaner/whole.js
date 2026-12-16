@@ -3,6 +3,7 @@ import { h, button, render, toast } from '../app-kit/ui.js';
 import { rowNumber } from './engine.js';
 import { createGrid } from './grid.js';
 import { withEdits } from './session.js';
+import { highlightCells, wipeTable } from './motion.js';
 import { describeFixes } from './summary.js';
 
 /** How many characters wide a column needs to be, going by its longest ordinary values. */
@@ -19,7 +20,12 @@ export function createWholeList(app, only = null) {
   const isFiltered = row => session.list.first.all[row].steps.some(steps => steps.some(([name]) => name === filter));
   const number = row => rowNumber(session.list.source, row);
   const note = h('p', { class: 'whole-note', role: 'status' });
-  const bar = h('div', { class: 'whole-bar' });
+  const choices = ['before', 'after'].map(name => button(name === 'before' ? 'Before' : 'After', () => showAs(name), { key: name }));
+  const removed = button('Show removed rows', () => showAs('removed'), { kind: 'text', key: 'removed' });
+  const header = button('My first row is headings', () => { session.readAgain({ header: !session.list.source.header }); toast('We read your list again from the start.', { label: 'Undo', run: session.undo }); }, { kind: 'text', key: 'header' });
+  const bar = h('div', { class: 'whole-bar' },
+    h('div', { class: 'choice', role: 'group', 'aria-label': 'Show your list' }, choices),
+    button('Undo', () => { if (!session.undo()) toast('There’s nothing to undo.'); }, { kind: 'text', key: 'undo' }), removed, header);
   const grid = createGrid({
     label: 'Your list',
     canEdit: () => showing === 'after',
@@ -52,18 +58,26 @@ export function createWholeList(app, only = null) {
     session.change({ merged, kept: new Set(session.list.kept).add(row) });
     toast(`Row ${number(row)} is back in your list.`);
   }
-  const showAs = name => () => { if (name === 'removed') filter = null; showing = name; update(); };
+  function showAs(name) {
+    if (name === showing) return;
+    wipeTable(grid.root, name === 'before' || (name === 'after' && showing === 'removed') ? -1 : 1);
+    if (name === 'removed') filter = null;
+    showing = name;
+    update({ lively: false });
+  }
 
-  function update() {
+  /** Rows and cells move to show what changed, except when the whole table is new. */
+  function update({ arriving = false, lively = !arriving } = {}) {
     const { list, result } = session;
-    render(bar,
-      h('div', { class: 'choice', role: 'group', 'aria-label': 'Show your list' }, ['before', 'after'].map(name => button(name === 'before' ? 'Before' : 'After', showAs(name), { key: name, 'aria-pressed': String(showing === name) }))),
-      button('Undo', () => { if (!session.undo()) toast('There’s nothing to undo.'); }, { kind: 'text', key: 'undo' }),
-      result.removed.length > 0 && button(`Show removed rows (${result.removed.length.toLocaleString()})`, showAs('removed'), { kind: 'text', key: 'removed' }),
-      list.source.choosable && button(list.source.header ? 'My first row is a customer, not headings' : 'My first row is headings', () => { session.readAgain({ header: !list.source.header }); toast('We read your list again from the start.', { label: 'Undo', run: session.undo }); }, { kind: 'text', key: 'header' }));
+    choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.key === showing)));
+    removed.hidden = !result.removed.length;
+    removed.lastChild.textContent = `Show removed rows (${result.removed.length.toLocaleString()})`;
+    header.hidden = !list.source.choosable;
+    header.lastChild.textContent = list.source.header ? 'My first row is a customer, not headings' : 'My first row is headings';
     const widths = columnWidths(list, result);
     const rows = { before: () => list.source.rows.map((_, index) => index).filter(row => !filter || isFiltered(row)), after: () => result.rows.map(row => row.index).filter(row => !filter || isFiltered(row)), removed: () => result.removed.map(row => row.index) }[showing]();
-    grid.show(list.source.columns.map((name, index) => ({ name, index, width: widths[index] })), rows);
+    grid.show(list.source.columns.map((name, index) => ({ name, index, width: widths[index] })), rows, lively);
+    if (arriving) highlightCells([...grid.root.querySelectorAll('.sheet-cell.changed')]);
     drawNote();
   }
   const root = h('div', { class: 'whole' }, h('div', { class: 'whole-head' }, app.stepHead(0), h('h1', { tabindex: -1 }, 'Your whole list'), bar, note), grid.root);

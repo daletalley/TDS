@@ -1,0 +1,15 @@
+/* Quiet background motion. The habits of the drawings are in ambient.js. */
+
+/* A second, fainter form at the far corner of the sky. It drifts against the first. */
+.sheet::before { content: ""; position: absolute; left: -22vmin; top: -30vmin; width: 74vmin; height: 74vmin; border-radius: 50%; background: rgb(0 0 0 / .035); }
+.dark .sheet::before { background: rgb(255 255 255 / .02); }
+
+/* Large drawings lean toward the pointer. */
+.mark.leaning { transform: translate(calc(var(--lean-x, 0) * 2%), calc(var(--lean-y, 0) * 2%)); }
+.mark.leaning.loose > .b { translate: calc(var(--loose-x, 0) * 2.5px) calc(var(--loose-y, 0) * 2.5px); }
+
+/* The second hand lies over the dial and lets every press through. */
+.tile .mark.second { pointer-events: none; will-change: rotate; transition: none; animation: second-in .6s ease-out; }
+.tile.carried .mark.second { animation: none; }
+@keyframes second-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mark.leaning { transform: none; } .mark.leaning.loose > .b { translate: none; } }

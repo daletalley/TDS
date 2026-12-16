@@ -21,6 +21,9 @@
   <link rel="stylesheet" href="../app-kit/app.css">
   <link rel="stylesheet" href="cookbook.css">
   <link rel="stylesheet" href="cook.css">
+  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="touch.css">
+  <link rel="stylesheet" href="ambient.css">
   <link rel="stylesheet" href="print.css" media="print">
   <script src="../tds-storage.js" defer></script>
   <script type="module" src="app.js"></script>
@@ -33,7 +36,7 @@
     <div id="new"></div>
   </header>
   <main class="main" id="main" tabindex="-1"><noscript>TDS Cookbook needs JavaScript to run.</noscript></main>
-  <footer class="colophon"><span>Saved on this device.</span><button class="link" id="backup" type="button">Backup and restore</button><button type="button" data-install hidden>Install app</button><a class="link" href="../#work">By Talley Digital Studio</a></footer>
-  <aside id="dock" aria-label="Cooking now" hidden></aside>
+  <footer class="colophon" data-move="colophon"><span>Saved on this device.</span><button class="link" id="backup" type="button">Backup and restore</button><button type="button" data-install hidden>Install app</button><a class="link" href="../#work">By Talley Digital Studio</a></footer>
+  <aside id="dock" class="dock" aria-label="Cooking now" data-move="dock" data-enter="up" hidden></aside>
 </body>
 </html>

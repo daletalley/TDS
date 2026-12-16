@@ -3,7 +3,8 @@ import { backupDialog } from '../app-kit/backup.js';
 import * as spaces from './domain.js';
 import { createBoardStore } from './store.js';
 import { starter } from './starter.js';
-import { world as colorsFor } from './palette.js';
+import { world as colorsFor, mix } from './palette.js';
+import { createSpring, play, fadeAway, reducedMotion, BOUNCE } from './springs.js';
 import { createWorld } from './world.js';
 import { createBoard } from './board.js';
 import { createDrag, swallowClick } from './drag.js';
@@ -13,14 +14,14 @@ import { listenForKeys, listenForArrivals } from './input.js';
 import { addMenu, tileMenu, spaceMenu, appMenu, refreshMenu } from './menu.js';
 import { createAdding } from './adding.js';
 import { readDrafts, dropDraft, listenForLeaving } from './drafts.js';
-import { writeInNote } from './tile-views.js';
+import { writeInNote, blocks } from './tile-views.js';
 import { createSky } from './scenes.js';
+import './ambient.js';
 
 const find = id => document.getElementById(id);
 const [shell, stage, strip, tray] = ['shell', 'main', 'strip', 'tray'].map(find);
 const sky = createSky(find('sky'));
 const darkScreen = matchMedia('(prefers-color-scheme: dark)');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const store = createBoardStore({ storage: window.TDSStorage, key: 'spaces_v1', initial: starter, restore: spaces.normalize, bringBack: spaces.bringBack });
 const getData = () => store.data;
 const isDark = () => ({ dark: true, light: false })[getData()?.settings.theme] ?? darkScreen.matches;
@@ -54,41 +55,51 @@ async function change(update, message, options) {
 let panels = [];
 let palette = [];
 let tabs = [];
+const worlds = new Map(); // space id → { id, key, page, ink }, also for a deleted space until it has left the screen.
 let fixtures = []; // Things outside the panels that must stay readable while the color changes behind them.
 let stripBox = { left: 0, top: 0, height: 0, bottom: 0 };
 const marker = h('span', { class: 'marker', 'aria-hidden': 'true' });
 
-function draw(position, target) {
+/** The color to read by at a point: each space's ink, in the share its own color has there. */
+const inkAt = layers => layers.reduce((ink, { id, share }) => { const own = worlds.get(id)?.ink ?? ink; return ink && share < 1 ? mix(ink, own, share) : own; }, null);
+const worn = new WeakMap();
+function tint(element, color, property = 'color') { if (worn.get(element) !== color) { worn.set(element, color); element.style[property] = color; } }
+
+/** Where the line under the names belongs. The end in front arrives first and the other catches up. */
+function lineAt({ at, tail }) {
+  const blend = (name, position) => {
+    const place = Math.max(0, Math.min(tabs.length - 1, position)), from = Math.floor(place), to = Math.min(tabs.length - 1, from + 1);
+    return tabs[from][name] + (tabs[to][name] - tabs[from][name]) * (place - from);
+  };
+  return { left: blend('left', Math.min(at, tail)), right: blend('right', Math.max(at, tail)), scroll: blend('scroll', at) };
+}
+
+let line = { left: 0, right: 0 }; // Where the line was last drawn.
+function draw() {
+  const covered = sky.draw(world.views, { width: innerWidth, height: innerHeight });
+  for (const id of worlds.keys()) board.travel(id, world.away(id), id === world.id);
   if (!palette.length) return;
-  const at = Math.max(0, Math.min(palette.length - 1, position));
-  const from = Math.floor(at), to = Math.min(palette.length - 1, from + 1), share = at - from;
-  const covered = sky.draw(from, to, share, { width: innerWidth, height: innerHeight });
-  const scroll = strip.scrollLeft;
-  const ink = (x, y) => palette[covered(x, y) ? to : from].ink;
-  for (const { element, x, y } of fixtures) element.style.color = ink(x, y);
-  panels.forEach((panel, index) => {
-    const away = index - position;
-    const visible = Math.abs(away) < .9999 || index === target;
-    panel.element.classList.toggle('offstage', !visible);
-    if (!visible) return;
-    panel.element.style.setProperty('--away', away.toFixed(4));
-    panel.element.style.setProperty('--behind', Math.max(0, away).toFixed(4));
-    panel.element.style.setProperty('--ahead', Math.min(0, away).toFixed(4));
+  const ink = (x, y) => inkAt(covered(x, y));
+  for (const { element, x, y } of fixtures) tint(element, ink(x, y));
+  const start = stripBox.left - strip.scrollLeft;
+  tabs.forEach((tab, index) => {
+    tab.element.style.setProperty('--on', Math.max(0, 1 - Math.abs(index - world.names.at)).toFixed(3));
+    tint(tab.element, ink(start + (tab.left + tab.right) / 2, stripBox.top + stripBox.height / 2));
   });
-  const blend = name => tabs[from][name] + (tabs[to][name] - tabs[from][name]) * share;
-  tabs.forEach((tab, index) => tab.element.style.setProperty('--on', Math.max(0, 1 - Math.abs(index - at)).toFixed(3)));
-  const start = stripBox.left - scroll;
-  tabs.forEach(tab => { tab.element.style.color = ink(start + tab.left + tab.width / 2, stripBox.top + stripBox.height / 2); });
-  marker.style.backgroundColor = ink(start + blend('left') + blend('width') / 2, stripBox.bottom);
-  marker.style.transform = `translateX(${blend('left')}px) scaleX(${blend('width') / 100})`;
-  followNames(blend('scroll'), position === target);
+  const belongs = lineAt(world.names);
+  const left = belongs.left + shift.now.left, width = Math.max(8, belongs.right + shift.now.right - left);
+  line = { left, right: left + width };
+  marker.style.transform = `translateX(${left.toFixed(2)}px) scaleX(${(width / 100).toFixed(4)})`;
+  marker.style.borderRadius = `${(300 / width).toFixed(2)}px / 3px`;
+  tint(marker, ink(start + left + width / 2, stripBox.bottom), 'backgroundColor');
+  followNames(belongs.scroll, !world.moving);
 }
 
 /** Bring the open space's name into view. Names hold still while a tile is carried, and where a finger left them. */
 let restedAt = null;
 function followNames(wanted, arrived) {
   if (document.documentElement.classList.contains('carrying')) return;
-  if (!arrived) { strip.scrollLeft += (wanted - strip.scrollLeft) * .3; restedAt = null; return; }
+  if (!arrived) { strip.scrollLeft += (wanted - strip.scrollLeft) * .2; restedAt = null; return; }
   const place = `${tabs[world.target].element.dataset.key} ${Math.round(wanted)}`;
   if (place === restedAt) return;
   restedAt = place;
@@ -106,16 +117,20 @@ function arrive() {
     if (!here && panel.element.contains(document.activeElement)) document.activeElement.blur();
     panel.element.inert = !here;
   });
-  if (!folder) fixtures.forEach(({ element }) => element.style.removeProperty('color'));
+  if (!folder) fixtures.forEach(({ element }) => { worn.delete(element); element.style.removeProperty('color'); });
   const colors = palette[world.target] ?? colorsFor('iris', isDark());
   const root = document.documentElement;
+  if (worn.get(root) === colors.surface + colors.page) return;
+  worn.set(root, colors.surface + colors.page);
   root.classList.toggle('dark', isDark());
   const names = { surface: 'surface', ink: 'surfaceInk', muted: 'surfaceMuted', line: 'line', 'brand-soft': 'soft', brand: 'accent', 'brand-dark': 'accent', 'on-brand': 'onAccent', world: 'page', 'world-ink': 'ink' };
   for (const [name, source] of Object.entries(names)) root.style.setProperty(`--${name}`, colors[source]);
   document.querySelector('meta[name=theme-color]').content = colors.page;
 }
 
-const world = createWorld({ stage, count: () => getData()?.folders.length ?? 0, draw });
+const world = createWorld({ stage, draw });
+/** When the names themselves move, the line keeps its place and slides over to them. */
+const shift = createSpring({ left: 0, right: 0 }, () => draw(), { speed: 20, give: .1 });
 
 let travelling = 0;
 /** Remember the open space. This is a convenience, so a refused save stays quiet. */
@@ -131,7 +146,7 @@ async function rememberSpace() {
 function goTo(index) {
   restedAt = null;
   world.go(index);
-  draw(world.position, world.target);
+  draw(); // So the new space can take focus at once.
   return rememberSpace();
 }
 stage.addEventListener('travel', () => { swallowClick(); rememberSpace(); });
@@ -148,7 +163,7 @@ function revealTile(tileId, { write = false } = {}) {
 const { addTile, addAddresses, addNote, receiveCapture } = createAdding({ getData, change, say: toast, currentId: () => current()?.id, revealTile, board: { welcome: id => board.welcome(id), rename: id => board.rename(id, naming) } });
 const naming = { save: (tileId, title) => change(data => spaces.patchTile(data, tileId, { title }), null, { label: `Link renamed to ${title}` }), pasted: source => addAddresses(source, { name: true }) };
 const dialogs = createDialogs({ getData, change, isDark, revealTile, addTile, addAddresses });
-const openAdd = anchor => addMenu(anchor, { dialogs, folder: current(), addTile });
+const openAdd = anchor => addMenu(anchor, { dialogs, folder: current(), addTile, tiles: palette[world.target]?.tiles });
 const menuTools = { getData, sizeIsFixed: tile => board.sizeIsFixed(tile), change, dialogs, edit: dialogs.edit, travelTo: revealTile, backup: openBackup };
 const opened = tileId => change(data => spaces.markOpened(data, [tileId]), null, { quiet: true });
 
@@ -164,7 +179,7 @@ const board = createBoard({ stage, isDark, actions: {
 } });
 
 createDrag({
-  stage, tray, board, world, getData, carried: dismissHint, released: () => draw(world.position, world.target),
+  stage, tray, board, world, getData, carried: dismissHint, released: draw,
   async drop(tileId, folderId, index) {
     const from = spaces.findTile(getData(), tileId);
     if (!from) return false;
@@ -184,19 +199,51 @@ const launcher = createLauncher({ getData, isDark, opened, goTo: goToSpace, add:
 /* Keeping the page in step with the data */
 
 let namesShown = '';
-/** Rebuilt only when a name, color or the order changes, so a scroll of the names is never cut short. */
+const leftOf = element => element.getBoundingClientRect().left;
+/** Touched only when a name, color or the order changes, so a scroll of the names is never cut short. Names are kept and slide to their new places. */
 function drawTabs(data) {
   const names = JSON.stringify(data.folders.map((folder, index) => [folder.id, folder.emoji, folder.name, palette[index].page]));
   if (names === namesShown) return;
+  const first = !namesShown;
   namesShown = names;
-  const focused = strip.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-  const elements = data.folders.map((folder, index) => h('button', { type: 'button', class: 'tab', 'data-drop-space': folder.id, key: `space-${folder.id}`, onclick: () => goTo(index) },
-    h('span', { class: 'tab-name' }, folder.emoji && `${folder.emoji} `, folder.name)));
-  strip.replaceChildren(marker, ...elements);
-  if (focused) [...strip.children].find(node => node.dataset.key === focused)?.focus({ preventScroll: true });
+  const moving = [...tabs.map(({ element }) => element), find('new-space')].map(element => [element, leftOf(element)]);
+  const wide = strip.offsetWidth;
+  const known = new Map(tabs.map(({ element }) => [element.dataset.dropSpace, element]));
+  const elements = data.folders.map(({ id, emoji, name }) => {
+    const label = `${emoji ? `${emoji} ` : ''}${name}`;
+    const element = known.get(id) ?? h('button', { type: 'button', class: 'tab', 'data-drop-space': id, key: `space-${id}`, onclick: () => goTo(getData().folders.findIndex(folder => folder.id === id)) }, h('span', { class: 'tab-name' }));
+    const text = element.firstElementChild;
+    if (text.textContent !== label) { if (text.textContent) play(text, { opacity: [0, 1], transform: ['translateY(30%)', 'none'] }, { duration: 320 }); text.textContent = label; }
+    return element;
+  });
+  let gone = false;
+  for (const [id, element] of known) {
+    if (elements.includes(element)) continue;
+    gone = true;
+    const { offsetLeft: left, offsetTop: top } = element;
+    element.className = 'tab-gone';
+    delete element.dataset.dropSpace;
+    Object.assign(element.style, { left: `${left}px`, top: `${top}px` });
+    fadeAway(element, { opacity: [1, 0], transform: ['none', 'translateY(8px) scale(.9)'] }, { duration: 90, easing: 'ease-out' });
+  }
+  if (!marker.isConnected) strip.prepend(marker);
+  const focused = strip.contains(document.activeElement) ? document.activeElement : null;
+  elements.reduce((before, element) => { if (before.nextElementSibling !== element) before.after(element); return element; }, marker);
+  if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
   tabs = elements.map(element => ({ element }));
   tray.replaceChildren(...data.folders.map((folder, index) => h('span', { class: 'tray-space', 'data-drop-space': folder.id, style: { background: palette[index].page, color: palette[index].ink } }, h('span', { class: 'truncate' }, folder.name))));
+  // A shorter row keeps its width while the names slide into it, so none is cut off on the way.
+  if (!first && strip.offsetWidth < wide) play(strip, { minWidth: [`${wide}px`, `${strip.offsetWidth}px`] }, { duration: 460, delay: gone ? 55 : 0, easing: BOUNCE });
   measureTabs();
+  if (first || !tabs.length) return;
+  for (const [element, left] of moving) {
+    const moved = element.getClientRects().length ? left - leftOf(element) : 0;
+    if (Math.abs(moved) > .5) play(element, { transform: [`translateX(${moved}px)`, 'none'] }, { duration: 460, delay: gone ? 55 : 0, easing: BOUNCE }); // Never across a name that is still fading.
+  }
+  for (const { element } of tabs) if (!moving.some(([known]) => known === element)) play(element, { opacity: [0, element.style.getPropertyValue('--on') || 1], transform: ['translateY(12px) scale(.86)', 'none'] }, { duration: 420, delay: 150, easing: BOUNCE });
+  const now = lineAt(world.names);
+  Object.assign(shift.now, { left: line.left - now.left, right: line.right - now.right });
+  shift.to({ left: 0, right: 0 });
 }
 const PEEK = 20; // How much of a neighboring name stays in view, in pixels.
 const FADE = 18; // The soft end of the row of names, and a little air.
@@ -204,29 +251,49 @@ function measureTabs() {
   const pad = tabs.length ? parseFloat(getComputedStyle(tabs[0].element).paddingLeft) : 0;
   stripBox = strip.getBoundingClientRect();
   fixtures = [...document.querySelectorAll('.logo, #find, .top .byline, #settings, #space-menu, #new-space')].map(element => { const box = element.getBoundingClientRect(); return { element, x: box.left + box.width / 2, y: box.top + box.height / 2 }; });
-  tabs.forEach(tab => { tab.left = tab.element.offsetLeft + pad; tab.width = tab.element.firstElementChild.offsetWidth; });
+  tabs.forEach(tab => { tab.left = tab.element.offsetLeft + pad; tab.right = tab.left + tab.element.firstElementChild.offsetWidth; });
   // Scroll no further than needed, and leave part of the name on each side showing.
   const peek = 2 * pad + 8 + PEEK, furthest = strip.scrollWidth - strip.clientWidth;
   tabs.forEach((tab, index) => {
-    const end = tab.left + tab.width + FADE + (index < tabs.length - 1 ? peek : 0);
+    const end = tab.right + FADE + (index < tabs.length - 1 ? peek : 0);
     tab.scroll = Math.max(0, Math.min(furthest, end - strip.clientWidth, index ? tab.left - peek : 0));
   });
 }
-new ResizeObserver(() => { measureTabs(); draw(world.position, world.target); }).observe(strip);
+new ResizeObserver(() => { measureTabs(); draw(); }).observe(strip);
 
-let shown = null;
+let shown = null; // The data on screen.
+let recoloring;
 function update(data) {
-  palette = data.folders.map(folder => colorsFor(spaces.colorOf(data, folder), isDark()));
+  const dark = isDark();
+  const before = shown;
+  // Opening a space changes nothing on the boards, so the move is not held up by drawing them again.
+  if (before && before.dark === dark && Object.keys(data).every(name => name === 'activeFolderId' || data[name] === before.data[name])) {
+    before.data = data;
+    if (!travelling) { world.go(data.folders.findIndex(folder => folder.id === data.activeFolderId)); arrive(); }
+    return;
+  }
+  shown = { data, dark };
+  palette = data.folders.map(folder => colorsFor(spaces.colorOf(data, folder), dark));
+  if (before && data.folders.some((folder, index) => worlds.has(folder.id) && worlds.get(folder.id).page !== palette[index].page)) {
+    // New colors soak in everywhere at once.
+    document.documentElement.classList.add('recoloring');
+    clearTimeout(recoloring);
+    recoloring = setTimeout(() => document.documentElement.classList.remove('recoloring'), 520);
+  }
   shell.classList.toggle('no-spaces', !data.folders.length);
-  sky.sync(palette, data.folders.map(folder => spaces.colorOf(data, folder)));
+  if (!data.folders.length) document.querySelector('.first .blocks').replaceWith(blocks(colorsFor('iris', dark).tiles));
+  const leaving = [...worlds.values()].filter(({ id }) => world.away(id) !== null && !data.folders.some(folder => folder.id === id));
+  worlds.clear();
+  for (const one of leaving) worlds.set(one.id, one);
+  data.folders.forEach((folder, index) => worlds.set(folder.id, { id: folder.id, key: spaces.colorOf(data, folder), page: palette[index].page, ink: palette[index].ink }));
+  sky.sync([...worlds.values()]);
   board.sync(data);
   panels = board.inOrder(data);
+  world.sync(data.folders.map(folder => folder.id));
   drawTabs(data);
   const index = data.folders.findIndex(folder => folder.id === data.activeFolderId);
-  const followed = shown === data.activeFolderId;
-  if (!travelling || index < 0) world.go(Math.max(0, index), { instant: shown === null || (followed && index !== world.target) });
-  shown = data.folders[world.target]?.id ?? null;
-  draw(world.position, world.target);
+  if (!travelling || !data.folders.some(folder => folder.id === world.id)) world.go(Math.max(0, index), { instant: !before });
+  draw();
   arrive();
   refreshMenu();
 }
@@ -246,11 +313,16 @@ function showHint() {
   const touch = matchMedia('(pointer: coarse)').matches;
   find('hint').replaceChildren(h('span', {}, touch ? 'Press and hold a tile to move it.' : 'Drag a tile to move it.'), h('button', { type: 'button', onclick: dismissHint }, 'Got it'));
   find('hint').hidden = false;
+  play(find('hint'), { opacity: [0, 1], transform: ['translateY(24px)', 'none'] }, { duration: 560, delay: 700, easing: BOUNCE });
   const example = board.tile(current().links.find(tile => tile.title === 'Drive')?.id ?? ''); // Clear of the top edge, so the lift shows.
   example?.classList.add('beckon');
   example?.addEventListener('animationend', () => example.classList.remove('beckon'), { once: true });
 }
-function dismissHint() { find('hint').hidden = true; }
+function dismissHint() {
+  const hint = find('hint');
+  if (hint.hidden || hint.inert) return;
+  fadeAway(hint, [{}, { opacity: 0, transform: 'translateY(14px)' }], {}, () => { hint.hidden = true; });
+}
 
 async function recoverDrafts() {
   const drafts = readDrafts();
@@ -264,7 +336,7 @@ stage.addEventListener('click', event => {
   const area = event.target.closest('[data-kind=note] .tile-body')?.querySelector('.note');
   if (area && area !== document.activeElement && !event.target.closest('button')) writeInNote(area, { x: event.clientX, y: event.clientY });
 });
-stage.append(h('div', { class: 'first' }, h('h2', {}, 'Make your first space'), h('p', {}, 'A space holds things that belong together, like work or home.'), button('New space', () => dialogs.folder(), { kind: 'solid', icon: 'plus', key: 'first-space' })));
+stage.append(h('div', { class: 'first' }, h('div', { class: 'blocks' }), h('h2', {}, 'Make your first space'), h('p', {}, 'A space holds things that belong together, like work or home.'), button('New space', () => dialogs.folder(), { kind: 'solid', icon: 'plus', key: 'first-space' })));
 find('find').append(icon('search'), h('span', { class: 'find-label' }, 'Search or paste a web address'), h('kbd', { 'aria-hidden': 'true' }, /Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'));
 find('add').append(icon('plus'), h('span', {}, 'Add'));
 find('settings').append('Settings');

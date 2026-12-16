@@ -1,0 +1,349 @@
+/* Falling paperwork that swirls together into an app. Scroll on, and that app bursts into the papers the next one replaces.
+   Drawn with WebGL, no libraries. Without it, or with reduced motion, the same apps are a plain list. */
+(() => {
+  const section = document.querySelector('#tools');
+  const canvas = section?.querySelector('canvas');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!canvas) return;
+  const gl = still.matches ? null : canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
+  if (!gl) return;
+
+  const frame = section.querySelector('.flip-frame');
+  const steps = [...section.querySelectorAll('.flip-step')];
+  const dots = [...section.querySelectorAll('.flip-dots a')];
+  const PAGES = steps.length - 1;
+  const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
+
+  const VERTEX = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec2 corner; layout(location=1) in vec2 cell; layout(location=2) in vec4 s; layout(location=3) in vec4 r; layout(location=4) in float paper;
+  uniform vec2 view, grid, mouse, push; uniform vec4 frame; uniform vec3 ripple; uniform float time, gather, turn, wind, small, job[4]; uniform vec2 sizes[24];
+  out vec2 uv; out vec2 whole; out vec3 normal; flat out float kind; flat out float face; out float depth; out float settled;
+  const float D = 1500.;
+  vec4 spin(vec3 axis, float angle) { return vec4(normalize(axis) * sin(angle * .5), cos(angle * .5)); }
+  vec4 join(vec4 a, vec4 b) { return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
+  vec3 rotate(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+  void main() {
+    vec2 at = (cell + .5) / grid;
+    vec2 size = frame.zw / grid;
+    vec2 home = frame.xy + vec2(at.x - .5, .5 - at.y) * frame.zw;
+    // Pieces arrive in their own time, the middle first.
+    float late = .55 * length(at - .5) + .45 * s.x;
+    float e = clamp(gather * 1.75 - late * .75, 0., 1.); e = e * e * (3. - 2. * e);
+    // From one app to the next, a wave of pieces lets go, is paper for a moment, and lands as the next app.
+    float n = clamp(turn * 1.8 - (.5 * at.x + .34 * at.y + .16 * s.w) * .8, 0., 1.);
+    e *= 1. - .74 * smoothstep(0., .46, n) * (1. - smoothstep(.54, 1., n));
+    float type = turn > 0. ? job[int(s.x * 3.99)] : paper;
+    // Falling, swaying, around the words rather than over them.
+    float z = mix(-1500., 620., s.z * s.z);
+    float reach = (D - z) / D;
+    vec2 area = view * vec2(1.25, 1.5) * max(reach, .5);
+    vec2 fall = vec2((s.x - .5) * area.x + sin(time * (.3 + r.x * .5) + r.y * 6.3) * 46., mod(s.y * area.y - time * (26. + 44. * r.z), area.y) - area.y * .5);
+    vec2 seen = fall / reach;
+    vec2 keep = vec2(view.x * mix(.43, .6, small), max(view.y * mix(.34, .25, small), mix(290., 190., small)));
+    float off = length(seen / keep);
+    seen *= sqrt(off * off + 1.3) / max(off, .05);
+    vec2 away = seen - mouse; float near = exp(-dot(away, away) / 62000.);
+    seen += (normalize(away + .01) * 130. + push * 2.2) * near * wind;
+    vec3 loose = vec3(seen * reach, z);
+    // The swirl.
+    float whirl = (1. - e) * e * 5.4; mat2 turnBy = mat2(cos(whirl), sin(whirl), -sin(whirl), cos(whirl));
+    vec3 place = mix(loose, vec3(home, 0.), e);
+    place.xy = frame.xy + turnBy * (place.xy - frame.xy);
+    place.z += sin(e * 3.14159) * (120. + 420. * s.w);
+    vec4 tumble = join(spin(r.xyz - .5, time * (.35 + r.w * .7) + s.w * 6.28 + near * wind * 1.6), spin(vec3(0, 0, 1), s.x * 6.28));
+    if (tumble.w < 0.) tumble = -tumble;
+    vec4 pose = normalize(mix(tumble, vec4(0, 0, 0, 1), e));
+    // Turning over, from paper to app or back again.
+    float flipping = smoothstep(.5, 1., e);
+    face = flipping < .5 ? 0. : (n < .5 ? 1. : 2.);
+    float angle = 3.14159 * (flipping < .5 ? flipping : flipping - 1.);
+    float lifted = sin(flipping * 3.14159);
+    place.z += lifted * (60. + 130. * s.w);
+    pose = join(pose, spin(vec3(1., .55, 0.), angle));
+    // Under the pointer, finished pieces rise a little.
+    vec2 over = home - mouse; float hill = exp(-dot(over, over) / 15000.) * wind * e;
+    place.z += hill * 46.; pose = join(spin(vec3(-over.y, over.x, 0.) + .001, hill * length(over) * .0034), pose);
+    // At rest, now and then, a ripple passes through like a breath.
+    vec2 spread = home - ripple.xy; float ahead = (length(spread) - ripple.z * 1500.) / 130.;
+    float crest = exp(-ahead * ahead) * e * (1. - lifted) * (1. - ripple.z) * smoothstep(0., .12, ripple.z);
+    place.z += crest * mix(26., 12., small); pose = join(spin(vec3(-spread.y, spread.x, 0.) + .001, crest * ahead * mix(-.16, -.07, small)), pose);
+    vec2 wide = mix(sizes[int(type)] * mix(1., .62, small), size * (1.006 + crest * .03), e);
+    vec3 local = vec3((corner - .5) * wide, 0.);
+    float curl = (1. - e) * (.18 + .3 * r.y);
+    local.z = sin(corner.x * 3.14159 + r.x * 2.) * curl * wide.x * .32; 
+    vec3 bent = normalize(vec3(-cos(corner.x * 3.14159 + r.x * 2.) * curl, 0., 1.));
+    vec3 point = rotate(pose, local) + place;
+    normal = rotate(pose, bent);
+    uv = vec2(corner.x, 1. - corner.y); whole = (cell + uv) / grid; kind = type; depth = clamp((z + 1500.) / 2100., 0., 1.) * (1. - e) + e; if (turn > 0.) depth = mix(depth, 1., .62); settled = e * (1. - lifted);
+    float w = max((D - point.z) / D, .04);
+    gl_Position = vec4(point.xy * 2. / view, 1.0202 * w - .0808, w);
+  }`;
+  const FRAGMENT = `#version 300 es
+  precision highp float;
+  in vec2 uv; in vec2 whole; in vec3 normal; flat in float kind; flat in float face; in float depth; in float settled;
+  uniform sampler2D papers, from, to; uniform vec4 frame; uniform float sheen; out vec4 color;
+  void main() {
+    vec3 n = normalize(normal); float back = n.z < 0. ? 1. : 0.; if (back > .5) n = -n;
+    vec4 ink; float edge = 1.;
+    if (face < .5) {
+      // Fronts fill the top half of the sheet, and each one's own back sits four rows below it.
+      vec2 spot = (vec2(mod(kind, 6.), floor(kind / 6.) + back * 4.) + clamp(vec2(back > .5 ? 1. - uv.x : uv.x, uv.y), .012, .988)) / vec2(6., 8.);
+      ink = texture(papers, spot, -.5);
+    } else {
+      float round = 18. * smoothstep(.2, 1., settled);
+      vec2 p = abs(whole - .5) * frame.zw - frame.zw * .5 + round;
+      float beyond = length(max(p, 0.)) - round; edge = round < .5 ? 1. : 1. - smoothstep(-.6, .6, beyond); if (edge < .01) discard;
+      ink = face < 1.5 ? texture(from, whole) : texture(to, whole);
+    }
+    vec3 sun = normalize(vec3(-.35, .55, .8));
+    float light = 1. + .85 * (dot(n, sun) - sun.z);
+    float shine = pow(max(dot(n, normalize(sun + vec3(0, 0, 1))), 0.), 70.) * .3 * smoothstep(.0, .15, 1. - n.z);
+    vec3 lit = ink.rgb * clamp(light, .35, 1.25) * mix(.32, 1., depth) + shine * (1. - settled);
+    float band = (whole.x + whole.y * .4 - sheen) * 7.; lit += exp(-band * band) * .075 * settled;
+    color = vec4(lit, 1.) * edge;
+  }`;
+  // Behind the papers, the next app's color opens out from the middle.
+  const WASH = [`#version 300 es
+  void main() { vec2 p = vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1); gl_Position = vec4(p, 0, 1); }`, `#version 300 es
+  precision highp float; uniform vec4 under, over; uniform vec3 disc; out vec4 color;
+  void main() { color = mix(over, under, smoothstep(-1., 1., distance(gl_FragCoord.xy, disc.xy) - disc.z)); }`];
+  const build = (type, source) => { const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader); if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader)); return shader; };
+  let program, wash, at, on, papers, pages, corners, pieces, anisotropy;
+  section.classList.add('is-live');
+  frame.hidden = false;
+
+  // ---- The paperwork, drawn once: twenty-four scraps and their backs, six across
+  const HAND = '"Bradley Hand","Segoe Print","Marker Felt","Comic Sans MS",cursive', MONO = 'ui-monospace,Menlo,Consolas,monospace', SANS = '-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  const SCRAPS = [
+    [150, 150, '#ffe45c', d => d.hand(['Call Maria', 'BACK!!'], 44)], [150, 150, '#ff9fc4', d => d.hand(['order more', 'brake pads', '(again)'], 37)], [150, 150, '#8fe3ff', d => d.hand(['who has', 'the key?'], 44)], [150, 150, '#c5f277', d => d.hand(['Tues 2pm', 'or 3pm??'], 42)],
+    [120, 220, '#fffdf8', d => d.receipt('SUPPLY CO.', [['OIL FILTER', '8.99'], ['SHOP TOWEL', '12.50'], ['GLOVES L', '19.00'], ['TAX', '3.64']], '44.13')], [120, 200, '#fffdf8', d => d.receipt('HARDWARE', [['SCREWS 2IN', '6.49'], ['TAPE', '4.99'], ['??', '11.00']], '22.48')],
+    [240, 160, '#ffffff', d => d.sheet()], [240, 160, '#ffffff', d => d.sheet(true)],
+    [170, 220, '#ffffff', d => d.form('INVOICE', 'PAST DUE', '#d7263d')], [170, 220, '#fff6d8', d => d.form('WORK ORDER', 'COPY 3', '#3454d1')], [170, 220, '#ffffff', d => d.form('ESTIMATE', 'OLD?', '#d7263d')],
+    [210, 110, '#e9e9ee', d => d.bubble('Missed call (6)', 'Unknown number')], [230, 120, '#2f7cff', d => d.bubble('are you open today?', 'sent 9 days ago', true)],
+    [190, 130, '#ffffff', d => d.lines(['Johnson  913 555 01?2', 'Lopez (moved)', 'Sam O. → new #?'])], [160, 210, '#fdf7c9', d => d.lines(['☐ payroll', '☐ call roof guy', '☐ website!!', '☐ inventory', '☐ sleep'])], [170, 170, '#ffffff', d => d.calendar()],
+    [220, 150, '#fffaf0', d => d.card('Grandma’s pie', ['2 c. flour ??', 'butter (how much)', 'bake til done'])], [140, 210, '#fdf7c9', d => d.lines(['milk', 'eggs', 'eggs', 'onions?', 'that cheese'])],
+    [240, 160, '#ffffff', d => d.formula()], [190, 190, '#fffdf8', d => d.napkin()],
+    [220, 150, '#fff3e2', d => d.card('CHILI (mom’s)', ['beans, 2 cans', 'chili powder, some', 'ask Aunt Jo'])], [220, 130, '#ffffff', d => d.contact()], [150, 150, '#ffb36b', d => d.hand(['which tab', 'was it??'], 40)], [150, 150, '#8fe3ff', d => d.hand(['VLOOKUP', '= ???'], 40)]
+  ];
+  /** The papers each app replaces, in page order. The first app gathers up all of them. */
+  const JOBS = [[0, 2, 14, 22], [7, 13, 21, 11], [16, 17, 20, 4], [18, 23, 7, 6], [19, 3, 8, 9]];
+  // Big enough to stay crisp when a paper passes close by.
+  const CELL = innerWidth < 700 ? 448 : gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 && devicePixelRatio > 1 ? 640 : 512;
+  function drawPapers() {
+    const sheet = document.createElement('canvas'); sheet.width = CELL * 6; sheet.height = CELL * 8;
+    const c = sheet.getContext('2d');
+    [...SCRAPS, ...SCRAPS].forEach(([w, h, color, draw], index) => {
+      const kind = index % 24, behind = index > 23;
+      const x = index % 6 * CELL, y = Math.floor(index / 6) * CELL, k = 320 / Math.max(w, h) * 1.0, W = w * k, H = h * k;
+      c.save(); c.beginPath(); c.rect(x, y, CELL, CELL); c.clip(); c.translate(x, y); c.scale(CELL / W, CELL / H);
+      c.fillStyle = color; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic';
+      const text = (words, left, top, size, font = SANS, fill = '#1d2430', align = 'left', weight = 500) => { c.font = `${weight} ${size}px ${font}`; c.fillStyle = fill; c.textAlign = align; c.fillText(words, left, top, W - 16); };
+      const rule = (left, top, wide, tall = 2, fill = '#cfd4dc') => { c.fillStyle = fill; c.fillRect(left, top, wide, tall); };
+      if (behind) {
+        if (kind < 4 || kind > 21) { rule(0, 0, W, 54, 'rgb(0 0 0 / .07)'); rule(0, 54, W, 1.5, 'rgb(0 0 0 / .1)'); }
+        else if (kind < 6) for (let i = 0; i < 9; i++) text('THANK YOU', W / 2, 34 + i * 36, 17, MONO, i % 2 ? '#c9cfd9' : '#e3b9b9', 'center', 700);
+        else if (kind < 8 || kind === 18) { for (let i = 1; i < 9; i++) rule(0, i * 24, W, 1.5, '#dfe5e1'); for (let i = 1; i < 4; i++) rule(i * 80, 0, 1.5, H, '#dfe5e1'); }
+        else if (kind < 11) { text('TERMS', 16, 38, 17, SANS, '#8b93a1', 'left', 800); for (let i = 0; i < 15; i++) rule(16, 54 + i * 16, (W - 32) * (i % 5 === 4 ? .55 : 1), 4, '#dde1e7'); }
+        else if (kind === 13 || kind === 14 || kind === 17) { for (let i = 0; i < 8; i++) rule(0, 46 + i * 42, W, 1.5, '#a9c7ea'); rule(W - 26, 0, 1.5, H, '#f0a0ac'); }
+        else if (kind === 15) { text('NOTES', 18, 38, 20, SANS, '#d7263d', 'left', 800); for (let i = 0; i < 6; i++) rule(18, 78 + i * 40, W - 36, 2, '#d9dde4'); }
+      } else draw({
+        hand(words, size) { c.fillStyle = 'rgb(0 0 0 / .05)'; c.fillRect(0, 0, W, 46); words.forEach((word, i) => text(word, W / 2, H / 2 + (i - (words.length - 1) / 2) * size * 1.25 + 16, size, HAND, '#22252e', 'center', 700)); },
+        receipt(shop, rows, total) { text(shop, W / 2, 34, 19, MONO, '#222', 'center', 700); rows.forEach(([a, b], i) => { text(a, 12, 78 + i * 27, 15, MONO); text(b, W - 12, 78 + i * 27, 15, MONO, '#1d2430', 'right'); }); const y2 = 88 + rows.length * 27; rule(12, y2, W - 24, 2, '#333'); text('TOTAL', 12, y2 + 30, 19, MONO, '#111', 'left', 700); text(total, W - 12, y2 + 30, 19, MONO, '#111', 'right', 700); for (let i = 0; i < 26; i++) rule(14 + i * 5.6, H - 38, i % 3 ? 2 : 4, 24, '#222'); },
+        sheet(broken) { rule(0, 0, W, 26, '#1e7a46'); text(broken ? 'customers_FINAL_v7.xlsx' : 'stock (use this one).xlsx', 10, 19, 15, SANS, '#fff', 'left', 600); for (let i = 0; i < 7; i++) { rule(0, 50 + i * 24, W, 1.5); } for (let i = 1; i < 4; i++) rule(i * 80, 26, 1.5, H); const t = broken ? [['MARIA', '9135550', '#REF!'], ['maria l', '#REF!', 'KS'], ['Sam', '816 555', '#REF!'], ['SAM O', '', '#N/A']] : [['pads', '14?', '$ 40'], ['filters', '#VALUE!', '$ 9'], ['rotors', '5', '#REF!'], ['bulbs', '??', '$ 6']]; t.forEach((line, i) => line.forEach((word, j) => { const bad = word[0] === '#'; if (bad) rule(j * 80 + 1.5, 51.5 + i * 24, 78, 22, '#ffd9dc'); text(word, j * 80 + 7, 68 + i * 24, 15, SANS, bad ? '#c01f33' : '#1d2430', 'left', bad ? 700 : 500); })); },
+        form(title, stamp, ink) { text(title, 16, 40, 25, SANS, '#1d2430', 'left', 800); for (let i = 0; i < 7; i++) { rule(16, 70 + i * 28, W * (.42 + .1 * (i % 3)), 7, '#d9dde4'); rule(W - 60, 70 + i * 28, 44, 7, '#d9dde4'); } c.save(); c.translate(W / 2, H * .62); c.rotate(-.32); c.strokeStyle = ink; c.lineWidth = 5; c.strokeRect(-88, -30, 176, 56); text(stamp, 0, 12, 34, SANS, ink, 'center', 900); c.restore(); },
+        bubble(top, under, dark) { text(top, 20, H / 2 - 2, 27, SANS, dark ? '#fff' : '#d7263d', 'left', 700); text(under, 20, H / 2 + 32, 20, SANS, dark ? '#dbe8ff' : '#5c6472'); },
+        lines(words) { for (let i = 0; i < 8; i++) rule(0, 46 + i * 42, W, 1.5, '#a9c7ea'); rule(26, 0, 1.5, H, '#f0a0ac'); words.forEach((word, i) => text(word, 36, 39 + i * 42, 27, HAND, '#24314f', 'left', 700)); },
+        card(title, words) { text(title, 14, 34, 25, HAND, '#b3261e', 'left', 700); rule(0, 46, W, 2, '#e58b84'); for (let i = 0; i < 4; i++) rule(0, 76 + i * 30, W, 1.2, '#c3d4e6'); words.forEach((word, i) => text(word, 14, 70 + i * 30, 21, HAND, '#24314f', 'left', 700)); c.fillStyle = 'rgb(196 140 60 / .28)'; c.beginPath(); c.arc(W - 34, H - 30, 17, 0, 7); c.fill(); },
+        contact() { c.fillStyle = '#0f766e'; c.beginPath(); c.arc(38, 42, 20, 0, 7); c.fill(); text('Jon SMITH', 70, 40, 24, SANS, '#1d2430', 'left', 700); text('913.555.0I42', 70, 66, 18, SANS, '#5c6472'); text('or is it Smyth?', 22, 108, 23, HAND, '#b3261e', 'left', 700); },
+        formula() { rule(0, 0, W, 26, '#1e7a46'); text('budget copy copy.xlsx', 10, 19, 15, SANS, '#fff', 'left', 600); text('=SUM(B2:B9', 12, 68, 25, MONO, '#1d2430', 'left', 700); rule(8, 84, W - 16, 30, '#ffd9dc'); text('#NAME?', 14, 106, 21, SANS, '#c01f33', 'left', 800); text('ask Priya how', 14, 144, 20, HAND, '#24314f', 'left', 700); },
+        napkin() { c.strokeStyle = '#2b3a67'; c.lineWidth = 3.5; c.strokeRect(34, 30, W - 68, 84); c.beginPath(); c.moveTo(34, 50); c.lineTo(W - 34, 50); c.moveTo(50, 72); c.lineTo(W / 2, 72); c.moveTo(50, 90); c.lineTo(W / 2 - 14, 90); c.stroke(); c.strokeRect(W / 2 + 14, 62, 40, 36); text('an app that', W / 2, 146, 23, HAND, '#2b3a67', 'center', 700); text('does THIS??', W / 2, 172, 23, HAND, '#2b3a67', 'center', 700); },
+        calendar() { rule(0, 0, W, 52, '#d7263d'); text('DECEMBER', W / 2, 36, 27, SANS, '#fff', 'center', 800); for (let i = 0; i < 28; i++) text(String(i + 1), 26 + i % 7 * 44, 92 + Math.floor(i / 7) * 56, 20, SANS, '#39414f', 'center', 600); c.strokeStyle = '#d7263d'; c.lineWidth = 4; for (const [a, b] of [[114, 141], [202, 197], [246, 85]]) { c.beginPath(); c.arc(a, b, 21, 0, 7); c.stroke(); } }
+      });
+      c.restore();
+    });
+    return sheet;
+  }
+
+  const upload = (texture, source) => {
+    gl.bindTexture(gl.TEXTURE_2D, texture); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (anisotropy) gl.texParameterf(gl.TEXTURE_2D, anisotropy.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  };
+  const blank = color => { const texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(color)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return texture; };
+
+  // ---- The last page carries the visitor's own name
+  let shape = '', drawn = '';
+  const c = document.createElement('canvas').getContext('2d');
+  function drawYours() {
+    const tall = shape === 'tall', name = document.querySelector('#contact-business')?.value.trim() || 'Your business';
+    if (drawn === shape + name) return;
+    drawn = shape + name; [c.canvas.width, c.canvas.height] = tall ? [780, 1080] : [2400, 1500];
+    const [W, H] = tall ? [780, 1080] : [1920, 1200], words = name.split(/\s+/);
+    c.scale(c.canvas.width / W, c.canvas.width / W); c.fillStyle = '#3a31d8'; c.fillRect(0, 0, W, H);
+    const u = tall ? W / 4 : H / 4, left = tall ? 0 : W - u * 3, top = tall ? H - u * 2 : 0, many = tall ? 8 : 12, across = tall ? 4 : 3;
+    const colors = ['#ff6b4a', '#ffe9d6', '#ffc53d', '#bfe8d4', '#ff9fc0', '#2b22a8'];
+    for (let i = 0; i < many; i++) { const x = left + i % across * u, y = top + Math.floor(i / across) * u; c.fillStyle = colors[i * 5 % 6]; c.fillRect(x, y, u, u); c.fillStyle = colors[(i * 5 + 2) % 6]; c.beginPath(); const form = i % 4; if (form === 0) c.arc(x + u / 2, y + u / 2, u / 2, 0, 7); else if (form === 1) { c.moveTo(x, y + u); c.arc(x, y + u, u, -Math.PI / 2, 0); } else if (form === 2) c.arc(x + u / 2, y + u, u / 2, Math.PI, 0); else { c.moveTo(x, y); c.lineTo(x + u, y); c.lineTo(x, y + u); } c.fill(); }
+    const room = tall ? W - 100 : left - 150, lines = [];
+    let size = tall ? 190 : 250;
+    const face = () => { c.font = `800 ${size}px ${SANS}`; c.letterSpacing = `${-.05 * size}px`; };
+    for (; size > 40; size -= 6) { face(); lines.length = 0; for (const word of words) { const last = lines.at(-1); if (last !== undefined && c.measureText(`${last} ${word}`).width <= room) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); } if (lines.every(line => c.measureText(line).width <= room) && lines.length * size <= H * (tall ? .4 : .62)) break; }
+    c.fillStyle = '#fff'; const start = tall ? 90 + size * .8 : (H - lines.length * size) / 2 + size * .8; lines.forEach((line, i) => c.fillText(line, tall ? 50 : 90, start + i * size));
+    upload(pages[PAGES - 1], c.canvas);
+  }
+  async function load() {
+    const wanted = shape;
+    drawYours();
+    await Promise.all(steps.slice(1, -1).map(async (step, index) => {
+      const image = new Image(); image.src = `assets/flip/${step.dataset.page}-${wanted}.jpg?v=20261216g`;
+      try { await image.decode(); if (wanted === shape) { upload(pages[index], image); dirty = true; } } catch { /* The dark tile stays, and the words and link still work. */ }
+    }));
+  }
+
+  // ---- The pieces
+  let count = 0, across = 0, down = 0, dirty = true;
+  const FOLDS = 6;
+  /** Everything the graphics chip holds. Phones can drop it in the background, and then it is made again. */
+  function setup() {
+    anisotropy = gl.getExtension('EXT_texture_filter_anisotropic');
+    program = gl.createProgram();
+    gl.attachShader(program, build(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, build(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    at = Object.fromEntries(['view', 'grid', 'mouse', 'push', 'frame', 'time', 'gather', 'turn', 'wind', 'small', 'ripple', 'sheen', 'papers', 'from', 'to'].map(name => [name, gl.getUniformLocation(program, name)]));
+    gl.uniform2fv(gl.getUniformLocation(program, 'sizes'), SCRAPS.flatMap(([w, h]) => [w, h])); at.job = gl.getUniformLocation(program, 'job');
+    wash = gl.createProgram(); gl.attachShader(wash, build(gl.VERTEX_SHADER, WASH[0])); gl.attachShader(wash, build(gl.FRAGMENT_SHADER, WASH[1])); gl.linkProgram(wash);
+    on = Object.fromEntries(['under', 'over', 'disc'].map(name => [name, gl.getUniformLocation(wash, name)]));
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    papers = gl.createTexture(); upload(papers, drawPapers());
+    pages = steps.slice(1).map(() => blank([30, 34, 42, 255]));
+    corners = gl.createBuffer(); pieces = gl.createBuffer();
+    const mesh = []; for (let i = 0; i < FOLDS; i++) { const a = i / FOLDS, b = (i + 1) / FOLDS; mesh.push(a, 0, b, 0, a, 1, a, 1, b, 0, b, 1); } gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  }
+  function scatter() {
+    [across, down] = shape === 'tall' ? [13, 18] : [26, 16]; count = across * down;
+    let seed = 11; const any = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const data = [];
+    for (let i = 0; i < count; i++) { data.push(i % across, Math.floor(i / across), any(), any(), any(), any(), any(), any(), any(), any(), Math.floor(any() * 24)); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, pieces); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    [[1, 2, 0], [2, 4, 2], [3, 4, 6], [4, 1, 10]].forEach(([slot, size, start]) => { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 44, start * 4); gl.vertexAttribDivisor(slot, 1); });
+  }
+
+  // ---- Scroll, pointer, frames
+  const FASTEST = .95;
+  // Each page's color is written once, in the stylesheet.
+  const washes = steps.map(step => { section.dataset.step = step.dataset.page; const hex = parseInt(getComputedStyle(section).getPropertyValue('--bg').trim().slice(1), 16); return [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(part => part / 255).concat(1); });
+  section.dataset.step = 'mess';
+  let view = [0, 0], box = [0, 0, 0, 0], near = false, loaded = false, running = 0, now = -1, pace = 0, arriving = -1, fromAbove = true, below = null, shown = -1, clock = 0, before = 0, last = -1, idle = 0, calm = 0, life = 0, source = [0, 0], lost = false, progress = 0, sharp;
+  const pointer = { x: 9999, y: 9999, px: 9999, py: 9999, vx: 0, vy: 0, on: 0, want: 0 };
+  function measure() {
+    const outer = canvas.getBoundingClientRect(), inner = frame.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2);
+    if (view[0] && view[0] !== outer.width && progress > 0 && progress < 1) { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top + progress * (rect.height - innerHeight), behavior: 'instant' }); }
+    sharp?.removeEventListener('change', measure); sharp = matchMedia(`(resolution: ${devicePixelRatio || 1}dppx)`); sharp.addEventListener('change', measure);
+    view = [outer.width, outer.height]; canvas.width = Math.round(outer.width * ratio); canvas.height = Math.round(outer.height * ratio);
+    box = [inner.left - outer.left + inner.width / 2 - outer.width / 2, outer.height / 2 - (inner.top - outer.top + inner.height / 2), inner.width, inner.height];
+    const fits = inner.width < inner.height ? 'tall' : 'wide';
+    if (fits !== shape) { shape = fits; scatter(); if (loaded) load(); }
+    dirty = true;
+  }
+  const track = () => { const rect = section.getBoundingClientRect(); return clamp(-rect.top / (rect.height - innerHeight)) * (PAGES + .55); };
+  // Stop scrolling part way through a turn and it finishes by itself, whichever way is nearer.
+  const rest = where => { const page = Math.floor(where), part = where - page; if (where < .22 || page >= PAGES) return where; if (page < 1) return where > .6 ? 1 : .2; return part < .42 ? where : part > .71 ? page + 1 : page + .42; };
+  function announce(step) {
+    if (step === shown) return;
+    shown = step;
+    if (step === arriving) { arriving = -1; steps[step].querySelector('a')?.focus({ preventScroll: true }); }
+    steps.forEach((node, index) => { node.classList.toggle('is-on', index === step); node.classList.toggle('is-past', index < step); });
+    dots.forEach((node, index) => { if (index + 1 === step) node.setAttribute('aria-current', 'true'); else node.removeAttribute('aria-current'); });
+    section.dataset.step = steps[step].dataset.page;
+    frame.style.visibility = step ? '' : 'hidden';
+    frame.href = steps[step].querySelector('a')?.href || '#contact'; frame.target = steps[step].querySelector('a')?.target || ''; frame.rel = 'noopener';
+  }
+  function draw(stamp) {
+    running = near ? requestAnimationFrame(draw) : 0;
+    const passed = Math.min(50, stamp - before || 16); before = stamp;
+    const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = scrolled / (PAGES + .55);
+    const goal = idle > 140 ? rest(scrolled) : scrolled;
+    // However fast the page moves, the story plays at a pace that can be watched: it follows the scroll closely,
+    // but never faster than about one app a second, speeding up and slowing down smoothly. The stage stays pinned
+    // while it catches up. Arriving from above, it always starts at the beginning.
+    if (now < 0) { now = fromAbove ? Math.min(goal, .1) : goal; pace = 0; }
+    const want = Math.max(-FASTEST, Math.min(FASTEST, (goal - now) / (idle > 140 ? .24 : .12)));
+    pace += (want - pace) * (1 - Math.exp(-passed / 110));
+    const step = pace * passed / 1000;
+    if (Math.abs(goal - now) < .0004 || Math.sign(goal - now) !== Math.sign(goal - now - step)) { now = goal; pace = 0; } else now += step;
+    pointer.on += (pointer.want - pointer.on) * (1 - Math.exp(-passed / 200)); const mx = pointer.px, my = pointer.py;
+    const follow = 1 - Math.exp(-passed / 90); pointer.px += (pointer.x - pointer.px) * follow; pointer.py += (pointer.y - pointer.py) * follow; pointer.vx = clamp(pointer.px - mx, -60, 60); pointer.vy = clamp(pointer.py - my, -60, 60);
+    const gather = clamp((now - .22) / .78), page = clamp(Math.floor(now), 1, PAGES), turn = page < PAGES ? clamp((now - page - .42) / .58) : 0;
+    section.classList.toggle('is-gathering', now > .3);
+    announce(now < .62 ? 0 : clamp(Math.round(now - .22 + .0001), 1, PAGES));
+    section.classList.toggle('is-turning', (now > .6 && gather < .8) || (turn > .06 && turn < .74));
+    const moving = gather < 1 || turn > 0 || goal !== now || pace !== 0 || Math.abs(pointer.want - pointer.on) > .01 || (pointer.on > .01 && Math.abs(pointer.x - pointer.px) + Math.abs(pointer.y - pointer.py) > .2);
+    if (gather < 1 || turn > 0) clock += passed / 1000;
+    // Eight seconds of quiet life: a ripple, a pause, a passing light, a pause.
+    const resting = gather === 1 && turn === 0 && goal === now; calm += ((resting ? 1 : 0) - calm) * (1 - Math.exp(-passed / 180));
+    if (resting) life += passed / 8000; else if (calm < .02) life = .8;
+    const beat = life % 1; if (beat < .02 && resting) source = [box[0] + (Math.sin(Math.floor(life) * 2.4) * .42) * box[2], box[1] + (Math.cos(Math.floor(life) * 3.1) * .4) * box[3]];
+    const alive = calm > .02 && (beat < .36 || (beat > .5 && beat < .8));
+    if (!moving && !alive && !dirty) return;
+    dirty = false;
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); 
+    const swept = page > 1 || turn > 0 ? clamp((turn - .2) / .56) : clamp((gather - .42) / .5), from = page > 1 || turn > 0 ? page : 0, ratio = canvas.width / view[0];
+    gl.useProgram(wash); gl.disable(gl.DEPTH_TEST);
+    gl.uniform4fv(on.under, washes[from]); gl.uniform4fv(on.over, washes[Math.min(from + 1, PAGES)]);
+    const middle = [view[0] / 2 + box[0], view[1] / 2 + box[1]], far = Math.hypot(Math.max(middle[0], view[0] - middle[0]), Math.max(middle[1], view[1] - middle[1])) + 4;
+    gl.uniform3f(on.disc, middle[0] * ratio, middle[1] * ratio, (swept * swept * (3 - 2 * swept) * far - 2) * ratio); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.uniform1fv(at.job, JOBS[Math.min(page, PAGES - 1) - 1]);
+    [papers, pages[page - 1], pages[Math.min(page, PAGES - 1)]].forEach((texture, slot) => { gl.activeTexture(gl.TEXTURE0 + slot); gl.bindTexture(gl.TEXTURE_2D, texture); });
+    gl.uniform1i(at.papers, 0); gl.uniform1i(at.from, 1); gl.uniform1i(at.to, 2);
+    gl.uniform2fv(at.view, view); gl.uniform2f(at.grid, across, down); gl.uniform4fv(at.frame, box);
+    gl.uniform2f(at.mouse, pointer.px - view[0] / 2, view[1] / 2 - pointer.py); gl.uniform2f(at.push, pointer.vx, -pointer.vy);
+    gl.uniform3f(at.ripple, source[0], source[1], beat < .35 ? 1 - calm * (1 - beat / .35) : 1); gl.uniform1f(at.sheen, beat > .5 && beat < .8 ? -.6 + (beat - .5) / .3 * 2.6 : -9);
+    gl.uniform1f(at.time, clock + 40); gl.uniform1f(at.gather, gather); gl.uniform1f(at.turn, turn); gl.uniform1f(at.wind, pointer.on); gl.uniform1f(at.small, view[0] < 700 ? 1 : 0);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, FOLDS * 6, count);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  section.addEventListener('pointermove', event => { if (event.pointerType === 'touch') return; const rect = canvas.getBoundingClientRect(); pointer.x = event.clientX - rect.left; pointer.y = event.clientY - rect.top; if (pointer.px > 9000) { pointer.px = pointer.x; pointer.py = pointer.y; } pointer.want = 1; });
+  section.addEventListener('pointerleave', () => { pointer.want = 0; });
+  document.querySelector('#contact-business')?.addEventListener('change', () => { drawYours(); dirty = true; });
+  const ahead = new IntersectionObserver(([entry]) => { if (entry.isIntersecting && !loaded) { loaded = true; load(); } }, { rootMargin: '60% 0px' });
+  const watch = new IntersectionObserver(([entry]) => {
+    // Where the section was the last time it was out of sight says which way the visitor came in, however far one flick went.
+    if (!entry.isIntersecting) below = entry.boundingClientRect.top > 0;
+    else if (!running) fromAbove = below ?? entry.boundingClientRect.top > -innerHeight * .5;
+    near = entry.isIntersecting && !lost;
+    if (!near) return;
+    drawYours(); dirty = true;
+    if (!running) { now = -1; running = requestAnimationFrame(draw); }
+  });
+  const sizer = new ResizeObserver(measure);
+  const goTo = (index, behavior) => { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top + (index + 1.15) / (PAGES + .55) * (rect.height - innerHeight), behavior }); };
+  dots.forEach((dot, index) => dot.addEventListener('click', event => { event.preventDefault(); goTo(index, 'smooth'); }));
+  // The Apps menu in the top bar: the story plays from the papers to the app that was picked.
+  const pick = name => { const index = steps.findIndex(step => step.dataset.page === name); return name === 'all' ? -1 : index - 1; };
+  const travel = (name, behavior) => { const index = pick(name); if (index < -1) return false; fromAbove = true; arriving = index + 1; if (index < 0) { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top, behavior }); } else goTo(index, behavior); return true; };
+  document.querySelectorAll('.nav-apps a[data-app]').forEach(link => link.addEventListener('click', event => { if (live() && travel(link.dataset.app, 'smooth')) event.preventDefault(); }));
+  // Moving through the links with a keyboard brings each app to the front.
+  steps.forEach((step, index) => index && step.addEventListener('focusin', () => { if (index !== shown) goTo(index - 1, 'instant'); }));
+  const live = () => section.classList.contains('is-live');
+  const stop = () => { near = false; cancelAnimationFrame(running); running = 0; };
+  /** Back to the plain list, on the same app. */
+  const plain = () => {
+    stop(); [ahead, watch, sizer].forEach(observer => observer.disconnect()); sharp?.removeEventListener('change', measure);
+    const beside = progress > 0 && progress < 1; section.classList.remove('is-live'); frame.hidden = true;
+    if (beside) steps[Math.max(shown, 0)].scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
+  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; stop(); });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false; drawn = '';
+    try { setup(); } catch { plain(); return; }
+    scatter(); if (loaded) load();
+    watch.disconnect(); watch.observe(section);
+  });
+  still.addEventListener('change', event => { if (event.matches) plain(); });
+  try { setup(); } catch (error) { console.warn('Paperwork:', error.message); plain(); return; }
+  measure(); announce(0);
+  const asked = location.hash.match(/^#app-([\w-]+)$/)?.[1];
+  if (asked) { history.replaceState(null, '', location.pathname + location.search); requestAnimationFrame(() => travel(asked, 'smooth')); }
+  sizer.observe(canvas); ahead.observe(section); watch.observe(section);
+})();

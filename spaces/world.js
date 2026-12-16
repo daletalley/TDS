@@ -1,62 +1,132 @@
 /**
- * Moves between color worlds. Position is one number: 0 is the first space, 1.5 is halfway from the second to
- * the third. Keys, tabs, swipes and the trackpad all act on that number, so any move can be caught mid-way.
+ * Moves between color worlds. Every space in view has one number, `away`: 0 is open, 1 is a screen to the right,
+ * -1 a screen to the left. Going somewhere sends that space to 0 and all others to their own side, however many
+ * are on their way, so any move can be caught or turned around and spaces in between are passed over.
  */
-const STIFFNESS = 24; // Reaches 95% in about a fifth of a second.
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+import { reducedMotion } from './springs.js';
 
-export function createWorld({ stage, count, draw }) {
-  let position = 0;
-  let target = 0;
-  let velocity = 0;
-  let held = false;
+const STIFFNESS = 17; // Reaches 95% in a little over a quarter of a second.
+const CLOSE = .0004; // Less than a pixel on any screen.
+
+/** A critically damped spring, solved exactly so it behaves the same at any frame rate. */
+function approach(value, speed, goal, step) {
+  const offset = value - goal;
+  const force = speed + STIFFNESS * offset;
+  const fade = Math.exp(-STIFFNESS * step);
+  return [goal + (offset + force * step) * fade, (speed - STIFFNESS * force * step) * fade];
+}
+
+export function createWorld({ stage, draw }) {
+  let ids = [];
+  let target = null; // The id of the open space, or the one being opened.
+  let held = null;
   let frame = 0;
   let before = 0;
+  const places = new Map(); // id → its place in the row. A deleted space keeps a place until it has left.
+  const views = new Map(); // id → { away, speed } for every space in view.
+  // Where the line under the names is, in spaces. `tail` follows `at`, so the line stretches as it goes.
+  const names = { at: 0, speed: 0, tail: 0 };
 
-  const last = () => Math.max(0, count() - 1);
-  const clampIndex = index => Math.min(last(), Math.max(0, index));
+  const index = () => Math.max(0, ids.indexOf(target));
+  const clampIndex = value => Math.min(Math.max(0, ids.length - 1), Math.max(0, value));
+  const placeOf = id => places.get(id) ?? 0;
+
+  /** A space comes from its own side, unless its color would show before a sheet above it has moved off. */
+  function enter(id) {
+    if (views.has(id)) return;
+    const covered = [...views].some(([other, view]) => placeOf(other) > placeOf(id) && view.away < .06);
+    views.set(id, { away: covered ? -1 : 1, speed: 0 });
+  }
+  function leave(id) { views.delete(id); if (!ids.includes(id)) places.delete(id); }
 
   function tick(now) {
-    const step = Math.min(.032, (now - before) / 1000);
+    const step = Math.min(.032, Math.max(0, now - before) / 1000);
     before = now;
-    if (!held) {
-      // Critically damped spring, solved exactly so it behaves the same at any frame rate.
-      const offset = position - target;
-      const pull = velocity + STIFFNESS * offset;
-      const fade = Math.exp(-STIFFNESS * step);
-      position = target + (offset + pull * step) * fade;
-      velocity = (velocity - STIFFNESS * pull * step) * fade;
-      if (Math.abs(position - target) < .001 && Math.abs(velocity) < .03) { finish(); return; }
+    if (held) names.at += (held.at - names.at) * (1 - Math.exp(-40 * step));
+    else {
+      [names.at, names.speed] = approach(names.at, names.speed, index(), step);
+      for (const [id, view] of views) {
+        const side = id === target ? 0 : Math.sign(placeOf(id) - placeOf(target));
+        [view.away, view.speed] = approach(view.away, view.speed, side, step);
+      }
+      const here = views.get(target);
+      if (!here || (Math.abs(here.away) < CLOSE && Math.abs(here.speed) < .01 && Math.abs(names.at - names.tail) < .002 && Math.abs(names.at - index()) < .002)) { finish(); return; }
+      for (const [id, { away }] of [...views]) if (id !== target && away > .9985) leave(id);
     }
-    draw(position, target);
+    names.tail += (names.at - names.tail) * (1 - Math.exp(-22 * step));
+    draw();
     frame = requestAnimationFrame(tick);
   }
   function finish() {
-    frame = 0; velocity = 0; position = target;
-    draw(position, target);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const id of [...views.keys()]) if (id !== target) leave(id);
+    if (target !== null) views.set(target, { away: 0, speed: 0 });
+    Object.assign(names, { at: index(), tail: index(), speed: 0 });
+    draw();
   }
   function wake() { if (!frame) { before = performance.now(); frame = requestAnimationFrame(tick); } }
 
+  /** The space a pull in one direction leads to: one already in view, or the one beside this. */
+  function beside(direction) {
+    const inView = held.start.filter(([id]) => Math.sign(placeOf(id) - placeOf(target)) === direction && ids.includes(id)).map(([id]) => id);
+    inView.sort((one, two) => (placeOf(one) - placeOf(two)) * direction);
+    return inView[0] ?? ids[index() + direction] ?? null;
+  }
+
   const world = {
-    get target() { return target; },
-    get position() { return position; },
-    get moving() { return Boolean(frame); },
-    go(index, { instant = false } = {}) {
-      target = clampIndex(index);
-      held = false;
-      if (instant || reducedMotion.matches) { cancelAnimationFrame(frame); finish(); } else wake();
-      return target;
+    names,
+    get id() { return target; },
+    get target() { return index(); },
+    get moving() { return Boolean(held) || Math.abs(views.get(target)?.away ?? 0) > .012; },
+    /** Every space in view with its place in the row, from the left. */
+    get views() { return [...views].map(([id, { away }]) => ({ id, away, place: placeOf(id) })).sort((one, two) => one.place - two.place); },
+    away: id => views.get(id)?.away ?? null,
+    /** Take the spaces as they are now. One that was deleted while in view is on its way out. */
+    sync(next) {
+      const gone = [...views.keys()].filter(id => !next.includes(id)).map(id => [id, ids.includes(id) ? placeOf(id) - .5 : placeOf(id)]);
+      const was = index();
+      ids = next;
+      places.clear();
+      ids.forEach((id, place) => places.set(id, place));
+      gone.forEach(([id, place]) => places.set(id, place));
+      if (ids.includes(target)) { const shift = index() - was; names.at += shift; names.tail += shift; }
     },
-    hold() { held = true; wake(); },
-    /** Follow a finger. Past the first and last space it resists. */
-    moveTo(value) {
-      const end = last();
-      position = value < 0 ? value * .28 : value > end ? end + (value - end) * .28 : value;
+    go(goal, { instant = false } = {}) {
+      held = null;
+      target = ids[clampIndex(goal)] ?? null;
+      if (target !== null) enter(target);
+      if (instant || target === null || reducedMotion.matches) finish(); else wake();
+      return index();
     },
-    release(speed, origin) {
-      velocity = speed;
-      const goal = Math.abs(speed) > .7 ? origin + Math.sign(speed) : Math.round(position);
-      return world.go(goal);
+    /** Take hold of whatever is in view, at rest or on its way. */
+    hold() { held = { start: [...views].map(([id, { away }]) => [id, away]), at: names.at }; wake(); },
+    /** Follow a finger, in screens. Past the first and last space it resists. */
+    moveBy(distance) {
+      if (!held) return; // A key or a name took over.
+      const start = held.start.find(([id]) => id === target)?.[1] ?? 0;
+      const direction = start - distance < 0 ? 1 : -1;
+      const next = beside(direction);
+      const shift = next === null ? start + (distance - start) * .28 : distance;
+      for (const [id, away] of held.start) if (views.has(id)) views.get(id).away = Math.max(-1, Math.min(1, away - shift));
+      const here = start - shift;
+      for (const side of [-1, 1]) {
+        const id = beside(side);
+        if (id === null || held.start.some(([known]) => known === id)) continue;
+        views.set(id, { away: Math.max(-1, Math.min(1, here + side)), speed: 0 });
+      }
+      held.here = here;
+      held.at = index() - here * (next === null ? 1 : Math.abs(ids.indexOf(next) - index()));
+    },
+    /** Let go at a speed, in screens a second. A flick moves on; a nudge springs back. */
+    release(speed, wanted) {
+      if (!held) return index();
+      const here = held.here ?? 0;
+      const direction = wanted ?? (Math.abs(speed) > .7 ? Math.sign(speed) : Math.abs(here) > .5 ? -Math.sign(here) : 0);
+      const next = direction ? beside(direction) : null;
+      for (const view of views.values()) if (Math.abs(view.away) < 1) view.speed = -speed;
+      names.speed = speed;
+      return world.go(next === null ? index() : ids.indexOf(next));
     }
   };
   listenForSwipes(stage, world);
@@ -68,13 +138,13 @@ function listenForSwipes(stage, world) {
   let touch = null;
   const end = cancelled => {
     if (!touch) return;
-    const { active, origin, speed } = touch;
+    const { active, speed } = touch;
     touch = null;
-    if (active) stage.dispatchEvent(new CustomEvent('travel', { detail: world.release(cancelled ? 0 : speed, origin) }));
+    if (active) stage.dispatchEvent(new CustomEvent('travel', { detail: world.release(cancelled ? 0 : speed) }));
   };
   stage.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse' || !event.isPrimary || event.target.closest('textarea:focus, input:focus')) return;
-    touch = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, latest: event.clientX, speed: 0, active: false, start: world.position, origin: world.target };
+    touch = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp, latest: event.clientX, speed: 0, active: false };
   });
   window.addEventListener('pointermove', event => {
     if (!touch || event.pointerId !== touch.id) return;
@@ -82,14 +152,14 @@ function listenForSwipes(stage, world) {
     const dx = event.clientX - touch.x;
     if (!touch.active) {
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(event.clientY - touch.y) * 1.2) return;
-      touch.active = true; touch.x = event.clientX; touch.start = world.position;
+      touch.active = true; touch.x = event.clientX;
       world.hold();
     }
     const width = stage.clientWidth;
     const elapsed = Math.max(1, event.timeStamp - touch.at);
     touch.speed = touch.speed * .6 - ((event.clientX - touch.latest) / width / elapsed) * 1000 * .4;
     touch.latest = event.clientX; touch.at = event.timeStamp;
-    world.moveTo(touch.start - (event.clientX - touch.x) / width);
+    world.moveBy((touch.x - event.clientX) / width);
   });
   window.addEventListener('pointerup', event => touch?.id === event.pointerId && end(false));
   window.addEventListener('pointercancel', event => touch?.id === event.pointerId && end(true));
@@ -100,15 +170,15 @@ function listenForTrackpad(stage, world) {
   stage.addEventListener('wheel', event => {
     if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
     event.preventDefault();
-    if (!pull) { pull = { start: world.position, origin: world.target, sum: 0 }; world.hold(); }
+    if (!pull) { pull = { sum: 0 }; world.hold(); }
     // One push moves one space, however hard the trackpad is flicked.
     pull.sum = Math.max(-1, Math.min(1, pull.sum + event.deltaX / (stage.clientWidth * .55)));
-    world.moveTo(pull.start + pull.sum);
+    world.moveBy(pull.sum);
     clearTimeout(pull.timer);
     pull.timer = setTimeout(() => {
-      const { sum, origin } = pull;
+      const { sum } = pull;
       pull = null;
-      stage.dispatchEvent(new CustomEvent('travel', { detail: world.go(Math.abs(sum) > .25 ? origin + Math.sign(sum) : origin) }));
+      stage.dispatchEvent(new CustomEvent('travel', { detail: world.release(0, Math.abs(sum) > .25 ? Math.sign(sum) : 0) }));
     }, 70);
   }, { passive: false });
 }

@@ -1,5 +1,6 @@
 /** Step 2: what was fixed, each with an example and a switch. */
 import { h, button } from '../app-kit/ui.js';
+import { followNumber, glide, roll, tally } from './motion.js';
 import { countFixes, describeFixes } from './summary.js';
 
 /** Anything unusual about how the list was read, with one button to change it. */
@@ -12,29 +13,86 @@ function readingNotes({ session }) {
   ].filter(Boolean).map(([text, label, choices]) => h('p', { class: 'reading-note' }, text, ' ', label && button(label, () => session.readAgain(choices), { kind: 'text', key: 'read-again' })));
 }
 
-export function fixesScreen(app) {
+/** One line for each kind of fix. It stays on the page while its switch changes it, so it can un-fix its own example and fix it again. */
+function fixLine(app, { name, before, after }, turn) {
   const { session } = app;
-  const { list, result } = session;
-  const fixed = countFixes(result);
-  const rows = `${list.source.rows.length.toLocaleString()} ${list.source.rows.length === 1 ? 'row' : 'rows'}`;
-  const questions = app.countQuestions();
-  const line = ({ name, on, text, before, after }, turn) => h('li', { style: { '--turn': turn } },
-    h('div', { class: `fix${on ? '' : ' off'}` },
-      h('button', { type: 'button', class: 'fix-open', 'data-key': `open-${name}`, title: 'See these in the list', onclick: () => app.go('whole', { filter: name }) },
-        h('span', { class: 'fix-text' }, text),
-        h('span', { class: 'example' }, h('del', {}, before), h('span', { class: 'arrow', 'aria-label': 'became' }, '→'), h('ins', {}, after))),
-      h('label', { class: 'switch-box' }, h('input', { type: 'checkbox', role: 'switch', class: 'switch', key: `fix-${name}`, 'aria-label': `Fix: ${text}`, checked: on, onchange: event => session.change({ fixes: { ...list.fixes, [name]: event.target.checked } }) }))));
-  const screen = h('div', { class: 'page' },
-    app.stepHead(2),
-    h('h1', { tabindex: -1 }, fixed ? `We fixed ${fixed.toLocaleString()} ${fixed === 1 ? 'thing' : 'things'} in ${rows}` : `Nothing needed fixing in ${rows}`),
-    h('p', {}, button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' })),
-    readingNotes(app),
-    h('ul', { class: `fixes${app.view.seen ? '' : ' fresh'}` }, describeFixes(session).map(line)),
-    h('div', { class: 'next' },
-      questions > 0 && h('p', {}, `We weren’t sure about ${questions === 1 ? 'one thing' : 'a few things'}, so we left ${questions === 1 ? 'it' : 'them'} alone.`),
-      questions > 0 && button('Skip to download', () => app.go('done'), { kind: 'text', key: 'skip-questions' }),
-      button(questions ? `Answer ${questions} ${questions === 1 ? 'question' : 'questions'}` : 'Looks good', () => app.go(questions ? 'ask' : 'done'), { kind: 'primary large', key: 'next' })));
-  // The examples turn from messy to clean the first time only.
-  app.view.seen = true;
-  return screen;
+  const words = h('span');
+  const toggle = h('input', { type: 'checkbox', role: 'switch', class: 'switch', key: `fix-${name}`, onchange: () => session.change({ fixes: { ...session.list.fixes, [name]: toggle.checked } }) });
+  const fix = h('div', { class: 'fix' },
+    h('button', { type: 'button', class: 'fix-open', 'data-key': `open-${name}`, title: 'See these in the list', onclick: () => app.go('whole', { filter: name }) },
+      h('span', { class: 'fix-text' }, words, h('span', { class: 'unfixed' }, ' (not fixed)')),
+      h('span', { class: 'example' }, h('del', {}, h('span', { class: 'strike' }, before)), h('span', { class: 'arrow', 'aria-label': 'became' }, '→'), h('ins', {}, after))),
+    h('label', { class: 'switch-box' }, toggle));
+  return {
+    fix, root: h('li', { style: { '--turn': turn } }, fix),
+    update({ on, text }) {
+      fix.classList.toggle('off', !on);
+      words.textContent = text;
+      toggle.checked = on;
+      toggle.setAttribute('aria-label', `Fix: ${text}`);
+    }
+  };
+}
+
+export function fixesScreen(app) {
+  const { session, view } = app;
+  const title = h('h1', { class: 'result', tabindex: -1 });
+  const whole = h('p', {}, button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' }));
+  const list = h('ul', { class: 'fixes' });
+  const unsure = h('p');
+  const skip = button('Skip to download', () => app.go('done'), { kind: 'text', key: 'skip-questions' });
+  const onward = h('span');
+  const next = h('div', { class: 'next' }, unsure, skip,
+    h('button', { type: 'button', class: 'button primary large', 'data-key': 'next', onclick: () => app.go(app.countQuestions() ? 'ask' : 'done') }, onward));
+  const root = h('div', { class: 'page' }, app.stepHead(2), title, whole, list, next);
+  let source = null;
+  let notes = [];
+  let lines = [];
+
+  function drawTitle(fixed) {
+    const count = session.list.source.rows.length;
+    const rows = `${count.toLocaleString()} ${count === 1 ? 'row' : 'rows'}`;
+    const number = tally(fixed);
+    followNumber(title.querySelector('.words'), () => {
+      const words = h('span', { class: 'words' }, fixed ? `${fixed === 1 ? 'thing' : 'things'} in ${rows}` : `Nothing needed fixing in ${rows}`);
+      title.replaceChildren(...(fixed ? ['We fixed ', number, ' ', words] : [words]));
+      return words;
+    });
+    const before = view.shown.fixed;
+    view.shown.fixed = fixed;
+    if (before === undefined) roll(number, 0, { turns: 1, duration: 480, delay: 60 }); else roll(number, before);
+  }
+  /** The examples turn from messy to clean when a list is first shown, and not when someone comes back to it. */
+  function drawLines(fixes) {
+    lines = fixes.map((fix, turn) => fixLine(app, fix, turn));
+    list.replaceChildren(...lines.map(line => line.root));
+    if (view.shown.fixed !== undefined && !source) return;
+    list.classList.add('arriving');
+    lines.forEach(({ fix }) => fix.classList.add('messy'));
+    void list.offsetHeight;
+    lines.forEach(({ fix }) => fix.classList.remove('messy'));
+    void list.offsetHeight;
+    list.classList.remove('arriving');
+  }
+  function change() {
+    const fixes = describeFixes(session);
+    const fixed = countFixes(session.result);
+    const questions = app.countQuestions();
+    if (session.list.source !== source) {
+      const asked = notes.some(note => note.contains(document.activeElement));
+      notes.forEach(note => note.remove());
+      notes = readingNotes(app);
+      whole.after(...notes);
+      drawLines(fixes);
+      if (asked) title.focus({ preventScroll: true });
+      if (source) view.shown.fixed = undefined;
+      source = session.list.source;
+    }
+    if (fixed !== view.shown.fixed || !title.hasChildNodes()) drawTitle(fixed);
+    fixes.forEach((fix, index) => lines[index].update(fix));
+    unsure.textContent = questions ? `We weren’t sure about ${questions === 1 ? 'one thing' : 'a few things'}, so we left ${questions === 1 ? 'it' : 'them'} alone.` : '';
+    unsure.hidden = skip.hidden = !questions;
+    onward.textContent = questions ? `Answer ${questions} ${questions === 1 ? 'question' : 'questions'}` : 'Looks good';
+  }
+  return { root, update: ({ arriving = false } = {}) => (arriving ? change() : glide([whole, ...notes, ...lines.map(line => line.root), next], change)) };
 }

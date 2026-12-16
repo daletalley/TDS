@@ -4,6 +4,7 @@ import * as spaces from './domain.js';
 import { launch, highlight } from './launch.js';
 import { world } from './palette.js';
 import { mark, glyph } from './tile-views.js';
+import { createSpring, play, fadeAway, BOUNCE } from './springs.js';
 
 const KIND_LABELS = { note: 'Note', list: 'Checklist', clock: 'Clock' };
 
@@ -17,6 +18,10 @@ export function createLauncher({ getData, isDark, opened, goTo, add }) {
     let results = [];
     const box = h('input', { type: 'text', class: 'launch-input', role: 'combobox', 'aria-label': 'Search every space, or paste a web address', 'aria-controls': 'launch-results', 'aria-expanded': 'true', 'aria-autocomplete': 'list', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Search, or paste a web address', value: typed });
     const list = h('div', { id: 'launch-results', role: 'listbox', 'aria-label': 'Results' });
+    // The chosen row is marked by one shape that glides from row to row.
+    const pill = h('div', { class: 'launch-pill', role: 'presentation' });
+    const glide = createSpring({ y: 0, h: 0 }, ({ y, h: high }) => { pill.style.transform = `translateY(${y.toFixed(1)}px)`; pill.style.height = `${high.toFixed(1)}px`; }, { speed: 44, give: .12, near: .1 });
+    let rows = new Map(); // What a row shows → its element.
     const hint = h('p', { class: 'launch-hint', role: 'status' });
 
     const act = result => {
@@ -42,15 +47,52 @@ export function createLauncher({ getData, isDark, opened, goTo, add }) {
     const draw = () => {
       results = launch(getData(), query);
       active = Math.min(active, Math.max(0, results.length - 1));
-      list.replaceChildren(...results.map((result, index) => h('div', { class: 'launch-row', role: 'option', id: `launch-${index}`, 'aria-selected': String(index === active), onclick: () => act(result), onpointermove: () => index !== active && select(index) }, rowFace(result))));
+      showRows();
       hint.textContent = results[0]?.type === 'add' ? '' : query.trim() ? `${results.filter(result => result.type === 'tile' || result.type === 'space').length} found` : results.some(result => result.tile.lastOpened) ? 'Links you open most' : results.length ? 'Some of your links' : 'Nothing saved yet';
       box.setAttribute('aria-activedescendant', results.length ? `launch-${active}` : '');
     };
+    const keyOf = ({ type, tile, folder }) => `${type} ${tile?.id ?? folder?.id ?? ''}`;
+    /** Results that still match stay and slide to their new place. The rest fade out under them. */
+    function showRows() {
+      const known = rows, opening = !known.size, high = list.offsetHeight;
+      const before = new Map([...known.values()].map(row => [row, row.offsetTop]));
+      rows = new Map(results.map((result, index) => {
+        const key = keyOf(result);
+        const row = known.get(key) ?? h('div', { class: 'launch-row', role: 'option' });
+        known.delete(key);
+        row.id = `launch-${index}`;
+        row.setAttribute('aria-selected', String(index === active));
+        row.onclick = () => act(result);
+        row.onpointermove = () => index !== active && select(index);
+        row.replaceChildren(...rowFace(result));
+        return [key, row];
+      }));
+      list.replaceChildren(pill, ...rows.values());
+      [...known.values()].forEach(row => {
+        row.removeAttribute('id'); row.removeAttribute('role');
+        Object.assign(row.style, { position: 'absolute', top: `${before.get(row)}px`, left: '10px', right: '10px' });
+        list.append(row);
+        fadeAway(row, { opacity: [.6, 0], transform: ['none', 'scale(.97)'] }, { duration: 110 });
+      });
+      [...rows.values()].forEach((row, index) => {
+        const from = before.get(row);
+        if (from === undefined) play(row, { opacity: [0, 1], transform: [`translateY(${opening ? 18 : 10}px)`, 'none'] }, { duration: 340, delay: (opening ? 70 : 30) + index * 24 });
+        else if (from !== row.offsetTop) play(row, { transform: [`translateY(${from - row.offsetTop}px)`, 'none'] }, { duration: 380, easing: BOUNCE });
+      });
+      if (!opening && high !== list.offsetHeight) play(list, { height: [`${high}px`, `${list.offsetHeight}px`] }, { duration: 260 });
+      movePill(opening);
+    }
+    function movePill(instant) {
+      const row = [...rows.values()][active];
+      pill.hidden = !row;
+      if (row) glide[instant ? 'jump' : 'to']({ y: row.offsetTop, h: row.offsetHeight });
+    }
     const select = index => {
       active = (index + results.length) % results.length;
-      [...list.children].forEach((row, at) => row.setAttribute('aria-selected', String(at === active)));
+      [...rows.values()].forEach((row, at) => row.setAttribute('aria-selected', String(at === active)));
       box.setAttribute('aria-activedescendant', `launch-${active}`);
-      list.children[active].scrollIntoView({ block: 'nearest' });
+      movePill();
+      [...rows.values()][active].scrollIntoView({ block: 'nearest' });
     };
     box.addEventListener('input', () => { query = box.value; active = 0; draw(); });
     // The box holds one line, so a pasted list is read before its line breaks are lost.

@@ -10,152 +10,126 @@
   <meta property="og:title" content="Talley Digital Studio — Websites for local businesses">
   <meta property="og:description" content="Websites that make it easy for customers to call, visit, or book. Refreshes from $950.">
   <meta property="og:url" content="https://talleydigitalstudio.com/">
-  <meta property="og:image" content="https://talleydigitalstudio.com/assets/share.jpg?v=20261215e">
+  <meta property="og:image" content="https://talleydigitalstudio.com/assets/share.jpg?v=20261216a">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Talley Digital Studio. Websites for local businesses.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://talleydigitalstudio.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="shared.css?v=20261215g">
-  <link rel="stylesheet" href="style.css?v=20261215k">
-  <script src="script.js?v=20261215d" defer></script>
-  <script src="contact.js?v=20261215k" defer></script>
+  <link rel="stylesheet" href="shared.css?v=20261216c">
+  <link rel="stylesheet" href="style.css?v=20261216i">
+  <link rel="stylesheet" href="home.css?v=20261216c">
+  <link rel="stylesheet" href="flip.css?v=20261216g">
+  <link rel="stylesheet" href="work.css?v=20261216a">
+  <script src="script.js?v=20261216i" defer></script>
+  <script src="contact.js?v=20261216c" defer></script>
+  <script src="home.js?v=20261216c" defer></script>
+  <script src="flip.js?v=20261216i" defer></script>
+  <script src="work.js?v=20261216a" defer></script>
 </head>
-<body>
+<body class="home" data-look="food">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="./" aria-label="Talley Digital Studio home"><strong>TDS</strong><span>Talley Digital<br>Studio</span></a>
     <nav class="nav" id="nav" aria-label="Primary navigation">
-      <a href="#services">Services</a><a href="#work">Work</a><a href="automate/">Automation</a><a href="#contact">Contact</a>
+      <a href="#services">Services</a><a href="#work">Work</a><div class="nav-group"><button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-apps">Apps<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg></button><div class="nav-apps" id="nav-apps"><a class="nav-app" href="#app-inventory" data-app="inventory"><img src="inventory/icon-192.png" width="40" height="40" alt=""><b>TDS Inventory</b><span>Knows what’s on the shelf</span></a><a class="nav-app" href="#app-spaces" data-app="spaces"><img src="spaces/icon-192.png" width="40" height="40" alt=""><b>TDS Spaces</b><span>Everything you open, on one page</span></a><a class="nav-app" href="#app-list-cleaner" data-app="list-cleaner"><img src="list-cleaner/icon-192.png" width="40" height="40" alt=""><b>TDS List Cleaner</b><span>Fixes a messy customer list</span></a><a class="nav-app" href="#app-cookbook" data-app="cookbook"><img src="cookbook/icon-192.png" width="40" height="40" alt=""><b>TDS Cookbook</b><span>Draws your recipes</span></a><a class="nav-app" href="#app-cellwise" data-app="cellwise"><i class="nav-app-cell" aria-hidden="true"></i><b>Cellwise</b><span>Excel, five minutes at a time</span></a><a class="nav-app" href="#app-yours" data-app="yours"><i class="nav-app-yours" aria-hidden="true"></i><b>Yours is next</b><span>Tell me what’s still on paper</span></a><a class="nav-apps-all" href="#tools" data-app="all">Watch them all come together <span aria-hidden="true">↓</span></a></div></div><a href="automate/">Automation</a><a href="#contact">Contact</a>
     </nav>
     <a class="button button-primary header-cta" href="#contact">Discuss a project <span aria-hidden="true">↗</span></a>
     <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
   </header>
   <main id="main">
-    <section class="hero home-hero container" aria-labelledby="hero-title">
-      <div class="hero-main">
-        <h1 id="hero-title">Websites for local businesses</h1>
-        <p class="hero-copy">I’m Dale. I design them, build them, and pick up the phone when you call.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#contact" data-interest="website">Get a website quote <span aria-hidden="true">→</span></a>
-          <a class="button button-secondary" href="#work">See my work <span aria-hidden="true">↓</span></a>
+    <section class="try" aria-labelledby="try-title">
+      <div class="container try-head">
+        <h1 id="try-title">A website for<span class="sr-only"> your local business</span></h1>
+        <input class="try-name" id="try-name" type="text" value="Rosie’s Diner" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your business name" aria-describedby="try-hint" placeholder="your business">
+        <p class="try-hint" id="try-hint">Type your business name and watch.</p>
+      </div>
+      <div class="container try-bar">
+        <div class="try-kinds" id="try-kinds" role="group" aria-label="Kind of business">
+          <button type="button" data-look="food" aria-pressed="true">Restaurant</button><button type="button" data-look="auto">Auto shop</button><button type="button" data-look="salon">Salon</button><button type="button" data-look="home">Home services</button><button type="button" data-look="other">Something else</button>
         </div>
+        <div class="hero-actions"><a class="button button-primary" href="#contact" data-interest="website" data-real>Get the real one <span aria-hidden="true">→</span></a></div>
       </div>
-      <figure class="showcase">
-        <a href="https://daleskc.com/" target="_blank" rel="noopener" aria-label="Open the Dale’s Auto Body KC website">
-          <img class="showcase-desktop" src="assets/dales-auto-body.jpg?v=20261215d" width="1200" height="800" alt="Dale’s Auto Body KC website on a computer.">
-          <img class="showcase-phone" src="assets/dales-auto-body-phone.jpg?v=20261215d" width="780" height="1560" alt="The same website on a phone, with a button to call the shop.">
-        </a>
-        <figcaption>Dale’s Auto Body KC, on a computer and a phone</figcaption>
-      </figure>
+      <div class="container try-stage" id="try-stage" aria-hidden="true">
+        <div class="try-browser"><div class="try-chrome"><i></i><i></i><i></i><b data-address>Rosie’s Diner</b></div><div class="try-screen" data-screen="wide"></div></div>
+        <div class="try-phone"><div class="try-screen" data-screen="phone"></div></div>
+      </div>
+      <p class="container try-note">I’m Dale, and I build websites for local businesses in Kansas City. These are quick samples. Yours gets designed from scratch.</p>
     </section>
-    <div class="work-band">
-    <section class="section work-section container" id="work" aria-labelledby="work-title">
-      <div class="section-heading"><div><h2 id="work-title">Websites for Kansas businesses</h2></div><p>All three are live. Open one on your phone, the way a customer would.</p></div>
-      <div class="site-grid">
-        <article class="site-card">
-          <a class="site-shot" href="https://daleskc.com/" target="_blank" rel="noopener"><img src="assets/dales-auto-body.jpg?v=20261215g" width="1200" height="800" loading="lazy" alt="Dale’s Auto Body KC homepage, with the shop’s hours, a call button, and directions."></a>
-          <p class="project-type">Auto body shop, custom-coded</p><h3>Dale’s Auto Body KC</h3><p>Open since 1975. Customers can call, get directions, and see if the shop is open right now.</p>
-          <a class="text-link" href="https://daleskc.com/" target="_blank" rel="noopener">daleskc.com <span aria-hidden="true">↗</span></a>
+
+    <section class="work" id="work" aria-labelledby="work-title">
+      <h2 class="sr-only" id="work-title">Websites for Kansas businesses</h2>
+      <div class="work-stage">
+        <article class="site-card work-card work-dale" data-site="dale">
+          <div class="work-say"><h3><a class="work-link" href="https://daleskc.com/" target="_blank" rel="noopener">Dale’s Auto Body KC<span class="sr-only">, daleskc.com</span></a></h3> <p>Open since 1975. Now one tap to call.</p></div>
+          <noscript><picture class="work-shot"><source media="(max-width: 699px)" srcset="assets/work/dale-p.jpg?v=20261216a" width="780" height="1688"><img src="assets/work/dale-d.jpg?v=20261216a" width="1800" height="1125" loading="lazy" alt="Dale’s Auto Body KC homepage: open now, with a call button and directions."></picture></noscript>
         </article>
-        <article class="site-card">
-          <a class="site-shot" href="https://www.cmskansas.com/" target="_blank" rel="noopener"><img src="assets/cms-kansas.jpg?v=20261215g" width="1200" height="800" loading="lazy" alt="Case Management Services homepage, with its services and a Get Started button."></a>
-          <p class="project-type">Case management, on Squarespace</p><h3>CMS Kansas</h3><p>Helps families of people with disabilities understand the services and get started.</p>
-          <a class="text-link" href="https://www.cmskansas.com/" target="_blank" rel="noopener">cmskansas.com <span aria-hidden="true">↗</span></a>
+        <article class="site-card work-card work-cms" data-site="cms">
+          <div class="work-say"><h3><a class="work-link" href="https://www.cmskansas.com/" target="_blank" rel="noopener">CMS Kansas<span class="sr-only">, cmskansas.com</span></a></h3> <p>Case management for people with disabilities. On Squarespace.</p></div>
+          <noscript><picture class="work-shot"><source media="(max-width: 699px)" srcset="assets/work/cms-p.jpg?v=20261216a" width="780" height="1688"><img src="assets/work/cms-d.jpg?v=20261216a" width="1800" height="1125" loading="lazy" alt="Case Management Services homepage, with its services and a Get Started button."></picture></noscript>
         </article>
-        <article class="site-card">
-          <a class="site-shot" href="https://www.nicolemeeker.com/" target="_blank" rel="noopener"><img src="assets/nicole-meeker.jpg?v=20261215g" width="1200" height="800" loading="lazy" alt="Nicole Meeker homepage, with an introduction and a Let’s Get Started button."></a>
-          <p class="project-type">Career consulting, on Squarespace</p><h3>Nicole Meeker</h3><p>Introduces Nicole, explains the hourly sessions, and makes it easy to get in touch.</p>
-          <a class="text-link" href="https://www.nicolemeeker.com/" target="_blank" rel="noopener">nicolemeeker.com <span aria-hidden="true">↗</span></a>
+        <article class="site-card work-card work-nicole" data-site="nicole">
+          <div class="work-say"><h3><a class="work-link" href="https://www.nicolemeeker.com/" target="_blank" rel="noopener">Nicole Meeker<span class="sr-only">, nicolemeeker.com</span></a></h3> <p>Career consulting for women. On Squarespace.</p></div>
+          <noscript><picture class="work-shot"><source media="(max-width: 699px)" srcset="assets/work/nicole-p.jpg?v=20261216a" width="780" height="1688"><img src="assets/work/nicole-d.jpg?v=20261216a" width="1800" height="1125" loading="lazy" alt="Nicole Meeker homepage, with an introduction and a Let’s Get Started button."></picture></noscript>
         </article>
       </div>
     </section>
-    </div>
-    <section class="container offer-section" aria-labelledby="offer-title">
-      <div class="offer surface">
-        <div class="offer-copy"><h2 id="offer-title">Website refresh, from $950</h2><p>For a small-business site that looks dated, works badly on phones, or makes customers hunt for your number.</p></div>
-        <ul class="offer-list"><li>Updated design that works on phones</li><li>Clear call, directions, and contact buttons</li><li>Scope and price agreed before work starts</li><li>Half to book, half at launch</li></ul>
-        <a class="button button-primary" href="#contact" data-interest="website">Ask about a refresh <span aria-hidden="true">→</span></a>
+
+    <section class="does" id="services" aria-labelledby="services-title">
+      <div class="container">
+        <h2 class="sr-only" id="services-title">Services</h2>
+        <ul class="does-list">
+          <li><a href="#contact" data-interest="website"><strong>Websites</strong><span>Refreshes from $950</span><i aria-hidden="true">→</i></a></li>
+          <li><a href="automate/"><strong>Automation</strong><span>Replies and follow-ups that send themselves</span><i aria-hidden="true">→</i></a></li>
+          <li><a href="#tools"><strong>Custom software</strong><span>Five you can open right now</span><i aria-hidden="true">↓</i></a></li>
+        </ul>
+        <p class="does-terms">You approve the price before I start. Half to book, half at launch.</p>
       </div>
     </section>
-    <section class="section services-section container" id="services" aria-labelledby="services-title">
-      <div class="section-heading"><div><h2 id="services-title">What I can do for you</h2></div><p>Most people start with a website. I also connect business software and build custom tools.</p></div>
-      <div class="services-grid">
-        <article class="service"><div class="service-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01M7 13h5M7 16h9"/></svg></div><h3>Websites</h3><p>New sites, redesigns, and updates after launch. Built for phones first, since that’s where most customers look you up.</p><a class="text-link" href="#contact" data-interest="website">Talk about your website <span aria-hidden="true">→</span></a></article>
-        <article class="service"><div class="service-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="2"/><rect x="15" y="15" width="6" height="6" rx="2"/><path d="M9 6h6a3 3 0 0 1 3 3v6M15 18H9a3 3 0 0 1-3-3v-2"/></svg></div><h3>Business automation</h3><p>Let software handle the routine parts, like replying to new inquiries, following up, and notifying staff.</p><a class="text-link" href="automate/">Explore automation <span aria-hidden="true">→</span></a></article>
-        <article class="service"><div class="service-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-14-2 16"/></svg></div><h3>Custom software</h3><p>Small tools for the jobs your current software doesn’t cover, built around how you already work.</p><a class="text-link" href="#contact" data-interest="software">Discuss a custom tool <span aria-hidden="true">→</span></a></article>
-      </div>
-      <p class="service-links">See more: <a class="text-link" href="kansas-city-web-design/">Kansas City web design</a> and <a class="text-link" href="auto-shop-websites/">auto shop websites</a></p>
-    </section>
-    <section class="section container" id="tools" aria-labelledby="tools-title">
-      <div class="section-heading"><div><h2 id="tools-title">Software for the jobs that eat your day</h2></div><p>Two working examples, free to try with sample data. Yours would be built around how you work.</p></div>
-      <article class="project tool">
-        <a class="project-visual" href="inventory/"><img src="assets/inventory.jpg?v=20261215i" width="1200" height="800" loading="lazy" alt="TDS Inventory, with a parts list, counts, and a button showing how many parts need ordering."></a>
-        <div class="project-details"><h3>Know what’s on the shelf and what to order</h3><p>Made with small repair shops in mind. Tap minus when you use a part, add what arrives, and get one list of what’s running low.</p><p>My first version did too much and was hard to use. I cut it down to three screens.</p>
-        <div class="hero-actions"><a class="button button-secondary" href="inventory/">Try TDS Inventory <span aria-hidden="true">→</span></a></div></div>
-      </article>
-      <article class="project tool tool-flip">
-        <a class="project-visual" href="list-cleaner/"><img src="assets/list-cleaner.jpg?v=20261215i" width="1200" height="800" loading="lazy" alt="TDS List Cleaner, showing the fixes it made to a sample customer list."></a>
-        <div class="project-details"><h3>Turn a messy customer list into a clean one</h3><p>Drop in a spreadsheet with repeats, odd phone numbers, and names in capitals. It shows you every fix and asks when it isn’t sure.</p><p>Your list never leaves your computer.</p>
-        <div class="hero-actions"><a class="button button-secondary" href="list-cleaner/">Try TDS List Cleaner <span aria-hidden="true">→</span></a></div></div>
-      </article>
-      <div class="tools-cta surface"><p>Is there a job you still do by hand or in a spreadsheet?</p><a class="button button-primary" href="#contact" data-interest="software">Tell me about it <span aria-hidden="true">→</span></a></div>
-    </section>
-    <section class="section container" aria-labelledby="process-title">
-      <div class="section-heading"><div><h2 id="process-title">How a project works</h2></div><p>You’ll know the price and the plan before any work begins.</p></div>
-      <ol class="process">
-        <li><span class="step-number">01</span><h3>Talk it through</h3><p>You tell me what you need and what isn’t working today.</p></li>
-        <li><span class="step-number">02</span><h3>Agree on the price</h3><p>You get a written list of what’s included and what it costs before I start.</p></li>
-        <li><span class="step-number">03</span><h3>Build and test</h3><p>You see it as it comes together, and we fix what isn’t right.</p></li>
-        <li><span class="step-number">04</span><h3>Launch</h3><p>I put it live and show you how to use it. Ongoing help is available if you want it.</p></li>
-      </ol>
-    </section>
-    <section class="section container own-section" aria-labelledby="own-title">
-      <div class="section-heading"><div><h2 id="own-title">My own projects</h2></div><p>Things I design and build for myself, each with a look of its own.</p></div>
-      <div class="site-grid">
-        <article class="site-card">
-          <a class="site-shot" href="https://cellwise.app/" target="_blank" rel="noopener"><img src="assets/cellwise.jpg?v=20261215g" width="1200" height="800" loading="lazy" alt="Cellwise homepage, with an Excel question to answer beside a small spreadsheet."></a>
-          <div class="product-name"><h3>Cellwise</h3></div><p>Learn Excel in five-minute lessons inside a real spreadsheet.</p>
-          <a class="text-link" href="https://cellwise.app/" target="_blank" rel="noopener">cellwise.app <span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="site-card">
-          <a class="site-shot" href="spaces/"><img src="assets/spaces.jpg?v=20261215i" width="1200" height="800" loading="lazy" alt="TDS Spaces, with colorful tiles for links, a note, and a checklist."></a>
-          <div class="product-name"><img src="spaces/logo.svg" width="32" height="32" alt=""><h3>TDS Spaces</h3></div><p>A start page for your links, notes, and checklists.</p>
-          <a class="text-link" href="spaces/">Open TDS Spaces <span aria-hidden="true">→</span></a>
-        </article>
-        <article class="site-card">
-          <a class="site-shot" href="cookbook/"><img src="assets/cookbook.jpg?v=20261215i" width="1200" height="800" loading="lazy" alt="TDS Cookbook, with a large illustrated recipe and a Start cooking button."></a>
-          <div class="product-name"><img src="cookbook/logo.svg" width="32" height="32" alt=""><h3>TDS Cookbook</h3></div><p>Keeps your recipes and walks you through cooking them.</p>
-          <a class="text-link" href="cookbook/">Open TDS Cookbook <span aria-hidden="true">→</span></a>
-        </article>
-      </div>
-    </section>
-    <section class="section about-section container" aria-labelledby="about-title">
-      <div><h2 id="about-title">You’ll work with me</h2></div>
-      <div class="about-copy"><p>I’m Dale Talley. I do the design, write the code, and answer the phone, so you’re never passed around.</p><p>If something needs fixing after launch, you call the person who built it.</p><a class="text-link" href="tel:19139404441">Call 913-940-4441</a></div>
-    </section>
-    <section class="section container contact-layout" id="contact" aria-labelledby="contact-title">
-      <div class="contact-intro"><h2 id="contact-title">Tell me what you need</h2><p>A couple of sentences is plenty. I’ll reply with questions or a price.</p><div class="contact-details"><a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com <span aria-hidden="true">↗</span></a><a href="tel:19139404441">913-940-4441</a></div></div>
-      <form class="contact-form surface" data-contact-form data-source="/" data-endpoint="https://api.web3forms.com/submit" data-key="e9563050-68a3-454c-b00b-8be570f4ca46">
-        <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
-        <div class="form-grid">
-          <div class="field"><label for="contact-name">Name</label><input id="contact-name" name="name" autocomplete="name" maxlength="120" required></div>
-          <div class="field"><label for="contact-email">Email</label><input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
-          <div class="field full"><label for="contact-interest">Project interest</label><select id="contact-interest" name="interest" required><option value="">Choose a service</option><option value="website">Website</option><option value="automation">Business automation</option><option value="software">Custom software</option><option value="support">Support for an existing project</option><option value="unsure">Let’s figure it out</option></select></div>
-          <div class="field full"><label for="contact-message">What do you have in mind?</label><textarea id="contact-message" name="message" rows="5" maxlength="5000" required></textarea></div>
+
+    <section class="flip" id="tools" data-step="mess" aria-labelledby="tools-title">
+      <div class="flip-stage">
+        <canvas class="flip-canvas" aria-hidden="true"></canvas>
+        <a class="flip-frame" tabindex="-1" aria-hidden="true" hidden></a>
+        <div class="flip-steps">
+          <div class="flip-step flip-mess" data-page="mess"><h2 id="tools-title">Still running on sticky notes?</h2><p>Keep scrolling.</p></div>
+          <article class="flip-step" id="app-inventory" data-page="inventory"><h3>TDS Inventory</h3><p>Knows what’s on the shelf and what to order.</p><a class="flip-open" href="inventory/">Open it <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/inventory-wide.jpg?v=20261216g" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step" id="app-spaces" data-page="spaces"><h3>TDS Spaces</h3><p>Everything you open, on one page.</p><a class="flip-open" href="spaces/">Open it <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/spaces-wide.jpg?v=20261216g" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step" id="app-list-cleaner" data-page="list-cleaner"><h3>TDS List Cleaner</h3><p>Takes a messy customer list and fixes it.</p><a class="flip-open" href="list-cleaner/">Open it <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/list-cleaner-wide.jpg?v=20261216g" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step" id="app-cookbook" data-page="cookbook"><h3>TDS Cookbook</h3><p>Draws your recipes and cooks along with you.</p><a class="flip-open" href="cookbook/">Open it <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/cookbook-wide.jpg?v=20261216g" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step" id="app-cellwise" data-page="cellwise"><h3>Cellwise</h3><p>Teaches Excel five minutes at a time.</p><a class="flip-open" href="https://cellwise.app/" target="_blank" rel="noopener">Open it <span aria-hidden="true">↗</span></a><img class="flip-still" src="assets/flip/cellwise-wide.jpg?v=20261216g" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step flip-yours" id="app-yours" data-page="yours"><h3>Yours is next</h3><p>Tell me what’s still on paper.</p><a class="flip-open" href="#contact" data-interest="software">Tell Dale <span aria-hidden="true">→</span></a></article>
         </div>
-        <p class="form-note">Your message goes straight to Dale through Web3Forms, an email delivery service. Please leave out passwords and payment details.</p>
-        <button class="button button-primary" type="submit" disabled>Send message <span aria-hidden="true">→</span></button>
-        <p class="form-status" data-contact-status role="status" aria-live="polite"></p>
-        <noscript><p>Email <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a> directly to discuss your project.</p></noscript>
-      </form>
+        <nav class="flip-dots" aria-label="Apps"><a href="inventory/"><span>TDS Inventory</span></a><a href="spaces/"><span>TDS Spaces</span></a><a href="list-cleaner/"><span>TDS List Cleaner</span></a><a href="cookbook/"><span>TDS Cookbook</span></a><a href="https://cellwise.app/"><span>Cellwise</span></a><a href="#contact"><span>Yours</span></a></nav>
+      </div>
+    </section>
+
+    <section class="write" id="contact" aria-labelledby="contact-title">
+      <div class="container">
+        <h2 id="contact-title">Your turn</h2>
+        <form class="contact-form letter" data-contact-form data-source="/" data-endpoint="https://api.web3forms.com/submit" data-key="e9563050-68a3-454c-b00b-8be570f4ca46">
+          <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+          <div class="letter-lines">
+            <p><span class="blank"><label for="contact-name">Hi Dale, I’m</label> <span class="blank-field"><input id="contact-name" name="name" aria-label="Your name" placeholder="your name" autocomplete="name" maxlength="120" required></span></span>
+            <span class="blank"><label for="contact-business">from</label> <span class="blank-field"><input id="contact-business" name="business" aria-label="Your business (optional)" placeholder="your business" autocomplete="organization" maxlength="160"></span></span></p>
+            <p><span class="blank"><label for="contact-interest">I need</label> <span class="blank-field"><select id="contact-interest" name="interest" aria-label="What you need" required><option value="">pick one</option><option value="website">a website</option><option value="automation">automation</option><option value="software">custom software</option><option value="support">help with something you built</option><option value="unsure">help figuring it out</option></select></span></span></p>
+            <p class="letter-message"><label class="sr-only" for="contact-message">What you have in mind</label><textarea id="contact-message" name="message" rows="3" maxlength="5000" placeholder="Here’s what I have in mind…" required></textarea></p>
+            <p><span class="blank"><label for="contact-email">Write me back at</label> <span class="blank-field"><input id="contact-email" name="email" type="email" aria-label="Your email" placeholder="you@email.com" autocomplete="email" maxlength="254" required></span></span></p>
+          </div>
+          <div class="letter-send"><button class="button button-primary" type="submit" disabled>Send it to Dale <span aria-hidden="true">→</span></button>
+          <p class="form-note">Delivered through Web3Forms. Please leave out passwords and payment details.</p></div>
+          <p class="form-status" data-contact-status role="status" aria-live="polite"></p>
+          <noscript><p>Email <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a> directly to discuss your project.</p></noscript>
+        </form>
+        <p class="write-else">Rather talk? I answer my own phone. <a href="tel:19139404441">913-940-4441</a></p>
+      </div>
     </section>
   </main>
   <footer class="site-footer">
-    <div class="container footer-inner"><div class="footer-identity"><a class="brand" href="./" aria-label="Talley Digital Studio home"><strong>TDS</strong></a><p>Talley Digital Studio<br>Websites, software, and automation.</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="#services">Services</a><a href="#work">Work</a><a href="automate/">Automation</a><a href="#contact">Contact</a></nav></div>
+    <div class="container footer-inner"><div class="footer-identity"><a class="brand" href="./" aria-label="Talley Digital Studio home"><strong>TDS</strong></a><p>Talley Digital Studio<br>Websites, software, and automation.</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="#services">Services</a><a href="#work">Work</a><a href="automate/">Automation</a><a href="kansas-city-web-design/">Kansas City web design</a><a href="auto-shop-websites/">Auto shop websites</a><a href="#contact">Contact</a></nav></div>
     <div class="container footer-meta"><p>© 2026 Talley Digital Studio · <a href="privacy/">Privacy</a></p><div class="footer-contact"><a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a><a href="tel:19139404441">913-940-4441</a></div></div>
   </footer>
-  <script src="motion.js?v=20260919g" defer></script>
+  <script src="motion.js?v=20261216c" defer></script>
 </body>
 </html>

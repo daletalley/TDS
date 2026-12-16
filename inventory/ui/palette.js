@@ -7,6 +7,7 @@ import { notify, store } from './session.js';
 import { itemForm } from './forms.js';
 import { tools } from './tools.js';
 import { countOf } from './format.js';
+import { draw, lasts, moves } from './motion.js';
 
 const go = hash => () => { location.hash = hash; };
 const actions = () => [
@@ -51,11 +52,11 @@ export function openPalette() {
   };
   const paint = () => {
     let group = '';
-    render(list, results.flatMap((result, index) => {
-      const heading = result.group !== group && h('p', { role: 'presentation', class: 'group' }, group = result.group);
-      return [heading, h('div', { role: 'option', id: `result-${index}`, class: 'result', 'aria-selected': String(index === active), 'aria-disabled': result.disabled ? 'true' : null, onclick: () => run(result), onpointermove: () => { if (active !== index) { active = index; paint(); } } },
+    draw([list], () => render(list, results.flatMap((result, index) => {
+      const heading = result.group !== group && h('p', { role: 'presentation', class: 'group', ...moves(`group-${result.group}`, 'fade') }, group = result.group);
+      return [heading, h('div', { role: 'option', id: `result-${index}`, class: 'result', ...lasts(`result-${result.label}`), 'aria-selected': String(index === active), 'aria-disabled': result.disabled ? 'true' : null, onclick: () => run(result), onpointermove: () => { if (active !== index) { active = index; paint(); } } },
         h('span', { class: 'part' }, result.label), h('span', { class: 'amount' }, result.detail ?? ''))];
-    }), !results.length && h('p', { class: 'group' }, 'Nothing matches.'));
+    }), !results.length && h('p', { class: 'group', ...moves('nothing-matches') }, 'Nothing matches.')));
     input.setAttribute('aria-activedescendant', results.length ? `result-${active}` : '');
     list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
   };

@@ -1,14 +1,14 @@
 import { h } from '../../app-kit/ui.js';
 import { recipeArt } from '../art/scene.js';
 import { clock, stepTimes } from '../method.js';
-import { convertStep, nativeSystem } from '../measure.js';
+import { convertStep, nativeSystem, splitLine } from '../measure.js';
 import { bySoonest, secondsLeft } from '../timers.js';
 import { kitchen } from '../kitchen.js';
-import { findRecipe, view } from '../state.js';
+import { anyRecipe, view } from '../state.js';
 
 const GLYPHS = {
   clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', pause: '<path d="M8.500 5v14M15.500 5v14"/>', play: '<path d="M8 5l11 7-11 7V5Z"/>', next: '<path d="M4 12h16M14 6l6 6-6 6"/>', back: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
-  down: '<path d="M12 4v16M6 14l6 6 6-6"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>'
+  down: '<path d="M12 4v16M6 14l6 6 6-6"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>', ring: '<circle cx="12" cy="12" r="11"/><circle cx="12" cy="12" r="11" pathLength="1"/>'
 };
 export function glyph(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -18,12 +18,20 @@ export function glyph(name) {
   svg.innerHTML = GLYPHS[name];
   return svg;
 }
-export const iconButton = (name, label, onclick, props = {}) => h('button', { type: 'button', class: 'icon-button', 'aria-label': label, title: label, onclick, ...props }, glyph(name));
+/** A button that cannot be used yet keeps its place and its focus: it says so instead of being switched off. */
+export const iconButton = (name, label, onclick, { ring, disabled, ...props } = {}) => h('button', { type: 'button', class: 'icon-button', 'aria-label': label, title: label, 'aria-disabled': disabled ? 'true' : null, onclick: disabled ? null : onclick, ...props }, ring, glyph(name));
 
 export const linkButton = (label, onclick, key) => h('button', { type: 'button', class: 'link', key, onclick }, label);
 
 export const ORIGINAL_SIZE = 'Amounts written inside the steps are for the original size.';
 export const picture = (recipe, layout, props = {}) => h('div', { ...props, class: `picture ${props.class ?? ''}`.trim() }, recipeArt(recipe, layout));
+/** A value that rolls over when it changes. `at` is how much it stands for, so it knows which way to roll. */
+export const rolling = (key, at, text) => h('span', { class: 'roll', 'data-roll': key, 'data-at': at }, h('span', {}, text));
+/** An ingredient line whose amount rolls while its food stays put. */
+export function rollingLine(key, at, line) {
+  const [amount] = splitLine(line);
+  return amount && line.startsWith(amount) ? [rolling(key, at, amount), ' ', h('span', { 'data-trail': true }, line.slice(amount.length).trimStart())] : line;
+}
 export const unitsFor = recipe => kitchen.units || nativeSystem(recipe);
 export const timingOf = recipe => [recipe.prepTime && `${recipe.prepTime} prep`, recipe.cookTime && `${recipe.cookTime} cook`].filter(Boolean);
 
@@ -37,8 +45,8 @@ export function stepText(recipe, step) {
     const begin = () => kitchen.start({ name, seconds, recipeId: recipe.id, title: recipe.title, step, time, factor: kitchen.sizeOf(recipe.id) });
     const [mark] = text.slice(end).match(/^[,.;:)!]*/); // Kept beside the time, so a comma never starts a line.
     nodes.push(text.slice(position, start), h('span', { class: 'unbroken' }, running
-      ? h('span', { class: 'time running' }, glyph('clock'), h('span', { class: 'sr-only' }, `${words}, `), h('span', { 'data-timer': running.id }, clock(secondsLeft(running, Date.now()))))
-      : h('button', { type: 'button', class: 'time', key: `time-${step}-${time}`, 'aria-label': `${words}: start timer`, title: 'Start a timer', onclick: begin }, glyph('clock'), words), mark));
+      ? h('span', { class: 'time running', 'data-move': `pill-${running.id}`, 'data-enter': 'wipe' }, glyph('clock'), h('span', { class: 'sr-only' }, `${words}, `), h('span', { 'data-timer': running.id }, clock(secondsLeft(running, Date.now()))))
+      : h('button', { type: 'button', class: 'time', key: `time-${step}-${time}`, 'data-move': `time-${step}-${time}`, 'data-enter': 'fade', 'aria-label': `${words}: start timer`, title: 'Start a timer', onclick: begin }, glyph('clock'), words), mark));
     position = end + mark.length;
   });
   return [...nodes, text.slice(position)];
@@ -51,9 +59,10 @@ export function timerStrip(onopen, beside = 0) {
   const hidden = kitchen.timers.length - room;
   const open = hidden > 0 && view.allTimers;
   const toggle = () => { view.allTimers = !view.allTimers; kitchen.redraw(); };
-  return h('div', { class: `timer-strip ${open ? 'open' : ''}` },
+  return h('div', { class: `timer-strip ${open ? 'open' : ''}`, 'data-move': 'timer-strip', 'data-enter': 'up', 'data-frame': true },
     h('ul', { class: 'timers', 'aria-label': 'Timers' }, bySoonest(kitchen.timers, Date.now()).slice(0, open ? undefined : room).map(timer => timerCard(timer, () => onopen(timer)))),
-    hidden > 0 && h('button', { type: 'button', class: 'more-timers', key: 'all-timers', 'aria-expanded': String(open), onclick: toggle }, open ? 'Show fewer' : `${hidden} more`));
+    // The button changes place and words as the list opens, so it fades in where it lands rather than crossing the timers.
+    hidden > 0 && h('button', { type: 'button', class: 'more-timers', 'data-move': `more-timers-${open ? 'open' : 'shut'}`, 'data-enter': 'fade', key: 'all-timers', keep: 'all-timers', 'aria-expanded': String(open), onclick: toggle }, open ? 'Show fewer' : `${hidden} more`));
 }
 /** How many timers fit on one row. The rest wait behind a button, so they never push the recipe off the screen. */
 const TIMER_WIDTH = 350;
@@ -62,21 +71,42 @@ const timerRoom = (count, beside = 0) => {
   const width = innerWidth - beside;
   return Math.max(1, count * TIMER_WIDTH <= width ? count : Math.floor((width - MORE_WIDTH) / TIMER_WIDTH));
 };
+const GLOW = 7000;
+const ringLeft = (timer, left) => 1 - Math.min(1, left / timer.seconds);
+/** A thin ring around the pause button that empties as the time runs out. */
+function ring(timer, left) {
+  const svg = glyph('ring');
+  svg.setAttribute('class', 'ring');
+  svg.lastChild.dataset.ring = timer.id;
+  svg.lastChild.style.strokeDashoffset = ringLeft(timer, left);
+  return svg;
+}
 function timerCard(timer, onopen) {
   const left = secondsLeft(timer, Date.now());
-  const state = left === 0 ? 'done' : timer.endsAt ? 'running' : 'paused';
-  return h('li', { class: `timer ${state}`, 'data-card': timer.id },
+  const state = left === 0 ? `done ${Date.now() - timer.endsAt < GLOW ? 'just-done' : ''}` : timer.endsAt ? 'running' : 'paused';
+  return h('li', { class: `timer ${state}`, 'data-card': timer.id, 'data-move': `timer-${timer.id}`, 'data-enter': 'up' },
     h('button', { type: 'button', class: 'timer-name', key: `open-${timer.id}`, 'aria-label': `${timer.name}. Go to step ${timer.step + 1} of ${timer.title}`, onclick: onopen },
       h('strong', {}, timer.name), h('span', {}, `Step ${timer.step + 1}, ${timer.title}`)),
     h('span', { class: 'timer-clock', 'data-timer': timer.id }, left === 0 ? 'Done' : clock(left)),
     h('span', { class: 'timer-actions' },
-      left > 0 && iconButton(timer.endsAt ? 'pause' : 'play', `${timer.endsAt ? 'Pause' : 'Resume'} ${timer.name}`, () => kitchen.toggle(timer.id), { key: `toggle-${timer.id}` }),
+      left > 0 && iconButton(timer.endsAt ? 'pause' : 'play', `${timer.endsAt ? 'Pause' : 'Resume'} ${timer.name}`, () => kitchen.toggle(timer.id), { key: `toggle-${timer.id}`, keep: `toggle-${timer.id}`, ring: ring(timer, left) }),
       left === 0 && h('button', { type: 'button', class: 'text-button', key: `more-${timer.id}`, 'aria-label': `Add 1 minute to ${timer.name}`, onclick: () => kitchen.addMinute(timer.id) }, 'Add 1 min'),
-      iconButton('close', left === 0 ? `Clear ${timer.name}` : `Stop ${timer.name}`, () => kitchen.remove(timer.id), { key: `stop-${timer.id}` })));
+      iconButton('close', left === 0 ? `Clear ${timer.name}` : `Stop ${timer.name}`, event => clearTimer(timer, event.currentTarget), { key: `stop-${timer.id}` })));
+}
+/** Take a timer away. Focus goes on to the next timer, or with none left, to what you would use next. */
+function clearTimer(timer, from) {
+  const card = from.closest('.timer');
+  const beside = (card.nextElementSibling ?? card.previousElementSibling)?.dataset.card;
+  const had = from === document.activeElement || card.contains(document.activeElement);
+  kitchen.remove(timer.id);
+  if (!had) return;
+  const next = (beside && document.querySelector(`[data-key="stop-${CSS.escape(beside)}"]`)) ?? document.querySelector('.timer [data-key^="stop-"]')
+    ?? document.querySelector('.cook-foot [data-key=next], #dock [data-key=resume]') ?? document.querySelector('#main');
+  next?.focus({ preventScroll: true });
 }
 /** Jump to the step a timer belongs to, in its own recipe. */
 export function openTimer(timer) {
-  const recipe = findRecipe(timer.recipeId);
+  const recipe = anyRecipe(timer.recipeId);
   if (!recipe) return;
   kitchen.cookAt(recipe.id, Math.min(timer.step, recipe.steps.length - 1), timer.factor);
   location.hash = `#cook/${recipe.id}`;
@@ -86,15 +116,16 @@ export function updateClocks(timers, now) {
   for (const timer of timers) {
     const left = secondsLeft(timer, now);
     for (const node of document.querySelectorAll(`[data-timer="${timer.id}"]`)) { const text = left === 0 ? 'Done' : clock(left); if (node.textContent !== text) node.textContent = text; }
+    for (const node of document.querySelectorAll(`[data-ring="${timer.id}"]`)) node.style.strokeDashoffset = ringLeft(timer, left);
   }
 }
 export const scaleButtons = (value, onpick, label) => h('div', { class: 'scale', role: 'group', 'aria-label': label },
-  [.5, 1, 2, 3].map(factor => h('button', { type: 'button', key: `scale-${factor}`, 'aria-pressed': String(value === factor), onclick: () => onpick(factor) }, factor === .5 ? '½×' : `${factor}×`)));
+  [.5, 1, 2, 3].map(factor => h('button', { type: 'button', key: `scale-${factor}`, keep: `scale-${factor}`, 'aria-pressed': String(value === factor), onclick: () => onpick(factor) }, factor === .5 ? '½×' : `${factor}×`)));
 
 /** One quiet menu for everything that is not the main thing to do here. */
-export const moreMenu = items => h('details', { class: 'more' },
+export const moreMenu = items => h('details', { class: 'more', keep: 'more-menu' },
   h('summary', { class: 'button', key: 'more-menu' }, 'More'),
-  h('div', { class: 'more-items' }, items.map(([label, run, key]) => h('button', { type: 'button', key, onclick: event => { event.currentTarget.closest('details').open = false; run(); } }, label))));
+  h('div', { class: 'more-items', keep: 'more-items' }, items.map(([label, run, key]) => h('button', { type: 'button', key, onclick: event => { event.currentTarget.closest('details').open = false; run(); } }, label))));
 export function closeMenus(event) {
   for (const menu of document.querySelectorAll('.more[open]')) {
     if (event.type === 'keydown' ? event.key === 'Escape' : !menu.contains(event.target)) { menu.open = false; if (event.type === 'keydown') menu.querySelector('summary').focus(); }

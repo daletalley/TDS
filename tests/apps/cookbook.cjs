@@ -24,7 +24,7 @@ async function contents(page) {
   assert.match(await key(page, 'recipe-sample-chicken').innerText(), /Dinner, 1 hr total/);
   assert.equal(await page.locator('.entry').count(), 9);
   await key(page, 'search').fill('feta');
-  assert.equal(await page.locator('.entry').count(), 2, 'Search looks inside ingredients');
+  assert.equal(await page.locator('.recipe-list .entry').count(), 2, 'Search looks inside ingredients');
   assert.equal(await page.evaluate(() => document.activeElement.dataset.key), 'search');
   await key(page, 'search').fill('zzz');
   await key(page, 'clear-search').click();
@@ -161,7 +161,7 @@ async function adding(page) {
     const words = new URL(route.request().url()).searchParams.get('s');
     if (words === null) return route.fulfill({ status: 404 });
     asked.push(words);
-    const meals = words === 'lasagne' ? Array.from({ length: 12 }, (_, at) => meal(String(at), `Lasagne ${at + 1}`)) : words === 'pork' ? [meal('40', 'Pork roast')] : null;
+    const meals = words === 'qoxy' ? Array.from({ length: 12 }, (_, at) => meal(String(at), `Lasagne ${at + 1}`)) : words === 'qoxu' ? [meal('40', 'Pork roast')] : null;
     return words === 'broken' ? route.abort() : route.fulfill({ json: { meals }, headers: { 'access-control-allow-origin': '*' } });
   });
   await page.route('https://r.jina.ai/**', route => {
@@ -175,7 +175,8 @@ async function adding(page) {
   const fresh = async () => { await page.keyboard.press('Escape'); await page.locator('dialog').waitFor({ state: 'detached' }); await key(page, 'new').click(); };
 
   await key(page, 'new').click();
-  await key(page, 'paste').fill('lasagne');
+  // Made-up words, so only TheMealDB answers and the recipe library stays out of it.
+  await key(page, 'paste').fill('qoxy');
   assert.equal(await page.locator('.add-row .button').innerText(), 'Search');
   await page.keyboard.press('Enter');
   await page.locator('.found-list li').first().waitFor();
@@ -189,10 +190,10 @@ async function adding(page) {
   await key(page, 'results').click();
   await page.locator('.found-list li').first().waitFor();
   assert.equal(await key(page, 'finish-draft').count(), 0, 'Looking at a result is not an unfinished recipe');
-  await key(page, 'paste').fill('pulled pork');
+  await key(page, 'paste').fill('pulled qoxu');
   await key(page, 'paste-read').click();
   await page.getByText('These are close').waitFor();
-  assert(asked.includes('pork'));
+  assert(asked.includes('qoxu'));
   await key(page, 'paste').fill('zzz');
   await key(page, 'paste-read').click();
   await page.getByText('No recipes found for “zzz”').waitFor();
@@ -226,7 +227,7 @@ async function adding(page) {
   await page.keyboard.press('Escape');
 
   await open(page, '');
-  await page.getByPlaceholder('Search recipes').fill('lasagne');
+  await page.getByPlaceholder('Search recipes').fill('qoxy');
   await key(page, 'search-online').click();
   await page.locator('.found-list li').first().waitFor();
 }

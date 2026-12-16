@@ -3,6 +3,7 @@ import { DISH_LABELS, PAPERS, paperFor, recipeArt } from '../art/scene.js';
 import { problemsIn, saveRecipe, TITLE_LIMIT } from '../domain.js';
 import { draftOf, dropDraft, keepDraft } from '../drafts.js';
 import { recipes, view, change, deleteRecipes } from '../state.js';
+import { play, rearrange } from '../motion.js';
 import { linkButton } from './parts.js';
 
 const FIELDS = ['title', 'category', 'servings', 'prepTime', 'cookTime', 'tags', 'ingredients', 'steps', 'notes'];
@@ -32,10 +33,12 @@ export function openEditor(recipe, found) {
   const place = recipe?.id ?? 'new';
   let leave = () => {};
   const { element } = openDialog({ label: recipe ? 'Edit recipe' : 'Add a recipe', className: 'editor', build: ({ close }) => {
-    const cover = h('div', { class: 'live-cover', 'aria-hidden': 'true' });
+    const title = h('strong', {});
+    const cover = h('div', { class: 'live-cover', 'aria-hidden': 'true' }, title);
     const counter = h('p', { class: 'counter' });
     const form = h('form', { novalidate: true, oninput: event => { clearProblem(event.target.name); drawCover(); keepSoon(); }, onsubmit: save });
     let drawing = 0;
+    let painting = 0;
     function showProblem(name, message) {
       const input = form.elements[name];
       const note = form.querySelector(`#${name}-error`);
@@ -63,8 +66,19 @@ export function openEditor(recipe, found) {
         cover.parentElement.style.setProperty('--paper', paper);
         cover.parentElement.style.setProperty('--on-paper', ink);
         cover.style.setProperty('--fit', draft.title.length < 18 ? 1 : draft.title.length < 34 ? .76 : draft.title.length < 70 ? .56 : .42);
-        cover.replaceChildren(h('strong', {}, draft.title), recipeArt(draft, 'tile'));
+        title.textContent = draft.title;
+        clearTimeout(painting);
+        painting = setTimeout(paint, cover.children.length > 1 ? 180 : 0, draft);
       });
+    }
+    // The picture waits for a pause in the typing, then its pieces slide to where they now belong.
+    function paint(draft) {
+      const before = cover.querySelector('svg');
+      const art = recipeArt(draft, 'tile');
+      if (before?.innerHTML === art.innerHTML) return;
+      cover.append(art);
+      rearrange(before, art);
+      before?.remove();
     }
     async function save(event) {
       event.preventDefault();
@@ -106,7 +120,7 @@ export function openEditor(recipe, found) {
     };
     function draftNote(draft) {
       const note = h('p', { class: 'draft-note wide', role: 'status' });
-      const say = (text, label, run) => note.replaceChildren(h('span', {}, text), linkButton(label, run, 'draft-action'));
+      const say = (text, label, run) => { note.replaceChildren(h('span', {}, text), linkButton(label, run, 'draft-action')); play(note, [{ opacity: .2 }, {}]); };
       const restore = () => { put(draft); keepSoon(); say(recipe ? 'These changes are not saved yet.' : 'Here is the recipe you had started.', recipe ? 'Go back to the saved recipe' : 'Start a new one', clear); };
       const clear = () => { const before = values(); put(JSON.parse(original)); dropDraft(place); say('Cleared.', 'Undo', () => { draft = before; restore(); }); };
       restore();

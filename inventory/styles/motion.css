@@ -1,0 +1,67 @@
+/* Movement. ui/motion.js decides what travels; this is what the pieces in between look like. */
+@property --fill { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --fill-top { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --fill-base { syntax: '<color>'; inherits: false; initial-value: transparent; }
+
+
+/* What has just left fades here, out of reach. */
+.motion-layer { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.motion-layer.front { z-index: 1; } .motion-layer:empty { display: none; }
+.ghost { position: absolute !important; display: block !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+.ghost > * { width: 100%; height: 100%; margin: 0; }
+.ghost-screen { display: grid !important; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.ghost-screen > * { width: auto; height: auto; } .ghost-screen > section { display: grid; gap: 14px; }
+.halo { border: 2px solid var(--yellow) !important; border-radius: 6px; opacity: 0; }
+
+/* A number on the roll: the real one stays in place for anyone reading it aloud, and the strips are drawn over it. */
+[data-roll] { position: relative; font-variant-numeric: tabular-nums; } :not(p) > span[data-roll] { display: inline-block; }
+.rolling { -webkit-text-fill-color: transparent; }
+.reel { position: absolute; inset: 0; display: flex; justify-content: center; -webkit-text-fill-color: currentColor; mask: linear-gradient(transparent, #000 14%, #000 86%, transparent); pointer-events: none; }
+.big-count .reel, .button .reel, .amount .reel { justify-content: start; }
+.reel i { display: block; height: 1lh; overflow: clip; font-style: normal; } .reel .spare { margin-left: -1ch; }
+.reel b { display: block; font-weight: inherit; } .reel b::before { content: attr(data-strip); display: block; white-space: pre; }
+
+/* The line under the current tab and the plate behind the current stage slide to the next one. */
+#nav { position: relative; } #nav a { position: relative; } #nav a[aria-current] { border-color: transparent; }
+.nav-name { min-width: 0; }
+.here { position: absolute; inset: auto 0 -4px; height: 4px; background: var(--yellow); pointer-events: none; }
+.stages { position: relative; isolation: isolate; } .stages a[aria-current] { background: none; }
+.stage-here { position: absolute; z-index: -1; inset: 0 auto 0 0; width: calc(100% / 3); background: var(--raised); } .stage-here.ordered { left: calc(100% / 3); } .stage-here.arrived { left: calc(200% / 3); }
+@media (max-width: 700px) { #nav { position: fixed; } #nav a { overflow: visible; } .nav-name { overflow: hidden; } .here { inset: -4px 0 auto; } }
+
+button[aria-disabled=true] { pointer-events: none; }
+.problem span, .text-button span { display: inline-block; }
+/* Pieces sliding in from the side never widen the page. */
+main { overflow-x: clip; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Looking back through the days: one clock moves the level, its surface and its colour together. */
+  .racks .spot, .loose .spot { transition: --fill .18s var(--ease-move), outline-color .15s var(--ease-move), outline-offset .28s var(--ease-move); }
+  .spot .well::before { transition: opacity .6s var(--ease-move); }
+  .fill { transition: --fill-top .3s var(--ease-move), --fill-base .3s var(--ease-move); }
+  .past { transition: background-color .2s var(--ease-move), color .2s var(--ease-move); }
+
+  /* Windows grow from --from, what was pressed to open them, and fold back into it. The menu on a phone is a sheet. ui.js plays --leave. */
+  .dialog { --leave: fold .17s var(--ease-move) forwards; transform-origin: var(--from, 50% 50%); }
+  .dialog[open] { animation: unfold .3s var(--ease-move); } .dialog[open]::backdrop { animation: dim .3s var(--ease-move); }
+  .dialog.follows::backdrop { animation: none; }
+  .palette { --leave: lift .15s var(--ease-move) forwards; } .palette[open] { animation-name: lower; }
+  .result { transition: background-color .12s var(--ease-move), color .12s var(--ease-move); }
+  .menu[open] li { animation: step .3s var(--ease-move) calc(var(--at, 0) * 22ms + 40ms) backwards; }
+  .menu li:nth-child(2) { --at: 1; } .menu li:nth-child(3) { --at: 2; } .menu li:nth-child(4) { --at: 3; } .menu li:nth-child(5) { --at: 4; } .menu li:nth-child(6) { --at: 5; } .menu li:nth-child(n+7) { --at: 6; }
+  /* What a window adds: an error, the rest of a form, what was found in a file. */
+  .dialog small, .dialog .notice, .dialog [role=status], details[open] > .form-grid { animation: step .26s var(--ease-move); }
+
+  .toast { opacity: 0; transform: translateY(var(--toast-from, 14px)) scale(.97); transition: opacity .18s var(--ease-move), transform .18s var(--ease-move), display .18s allow-discrete, overlay .18s allow-discrete; }
+  .toast.high { --toast-from: -14px; }
+  .toast:popover-open { opacity: 1; transform: none; transition-duration: .3s; transition-timing-function: var(--ease-move); }
+  @starting-style { .toast:popover-open { opacity: 0; transform: translateY(var(--toast-from, 14px)) scale(.97); } }
+  @media (max-width: 700px) { .menu { --leave: sink .2s var(--ease-move) forwards; } .menu[open] { animation-name: sheet; } }
+
+  @keyframes unfold { from { opacity: 0; transform: scale(.93); } } @keyframes fold { to { opacity: 0; transform: scale(.95); } }
+  @keyframes lower { from { opacity: 0; transform: translateY(-16px); } } @keyframes lift { to { opacity: 0; transform: translateY(-12px); } }
+  @keyframes sheet { from { transform: translateY(100%); } } @keyframes sink { to { transform: translateY(100%); } }
+  @keyframes step { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes dim { from { opacity: 0; } }
+}
+@media print { .motion-layer { display: none; } }

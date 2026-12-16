@@ -66,7 +66,7 @@ export function createDialogs({ getData, change, isDark, revealTile, addTile, ad
     clock(folder, tile) {
       formDialog({
         title: tile ? 'Edit clock' : 'Add a clock', submitLabel: tile ? 'Save changes' : 'Add clock',
-        fields: () => [citySelect(tile?.zone ?? 'Europe/London'), field('Name (optional)', input('title', { maxlength: 60, placeholder: 'London office', value: tile?.title ?? '' })), tile && looks(tile, folder)],
+        fields: () => [citySelect(tile?.zone ?? 'Europe/London'), field('Name (optional)', input('title', { maxlength: 60, placeholder: `${spaces.cityOf(tile?.zone ?? 'Europe/London')} office`, value: tile?.title ?? '' })), tile && looks(tile, folder)],
         submit: async (form, close) => {
           if (tile) await saveTile(tile, folder, form, 'Clock saved.', close);
           else if (await addTile({ kind: 'clock', ...form })) close();
@@ -121,7 +121,7 @@ export function createDialogs({ getData, change, isDark, revealTile, addTile, ad
       });
     },
     deleted() {
-      const when = at => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(at);
+      const when = at => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(at).replace(/\s(?=[AP]M)/i, '\u00a0'); // A time never breaks from its AM or PM.
       openDialog({ label: 'Recently deleted', build: ({ close, refresh }) => {
         const entries = getData().deleted ?? [];
         // The samples go together, so a pile of them never hides something of your own.

@@ -31,12 +31,23 @@ export function icon(name) {
   return svg;
 }
 
+/** What an element with `keep` was built with: its handlers, looked up when called, and the state it set. */
+const built = new WeakMap();
+function listen(element, type, handler) {
+  const { handlers } = built.get(element);
+  if (!(type in handlers)) element.addEventListener(type, event => handlers[type]?.call(element, event));
+  handlers[type] = handler;
+}
+
+/** `keep: 'name'` lets an element last from one render() to the next. See render(). */
 export function h(tag, props = {}, ...children) {
   const element = document.createElement(tag);
+  if (props.keep) built.set(element, { handlers: {}, state: Object.fromEntries(['value', 'checked', 'indeterminate'].filter(name => name in props).map(name => [name, name === 'value' ? props.value ?? '' : Boolean(props[name])])) });
   for (const [name, value] of Object.entries(props)) {
     if (value === undefined || value === null || value === false) continue;
-    if (name.startsWith('on')) element.addEventListener(name.slice(2).toLowerCase(), value);
-    else if (name === 'key') element.dataset.key = value;
+    if (name.startsWith('on') && props.keep) listen(element, name.slice(2).toLowerCase(), value);
+    else if (name.startsWith('on')) element.addEventListener(name.slice(2).toLowerCase(), value);
+    else if (name === 'key' || name === 'keep') element.dataset[name] = value;
     else if (name === 'style') for (const [key, part] of Object.entries(value)) element.style.setProperty(key, part);
     else if (['value', 'checked', 'indeterminate'].includes(name)) element[name] = value;
     else element.setAttribute(name, value === true ? '' : value);
@@ -50,33 +61,184 @@ export const button = (label, onclick, { kind = '', icon: name, ...props } = {})
 
 const findKey = (root, key) => key && [...root.querySelectorAll('[data-key]')].find(node => node.dataset.key === key);
 
-/** Replace a region while keeping keyboard focus, the text cursor and table scroll where they were. */
+/** Gives a lasting element everything its new copy was built with, except its children. */
+function update(element, copy) {
+  for (const { name } of [...element.attributes]) if (!copy.hasAttribute(name)) element.removeAttribute(name);
+  for (const { name, value } of copy.attributes) if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+  const { handlers, state } = built.get(copy) ?? { handlers: {}, state: {} };
+  if (!built.has(element)) built.set(element, { handlers: {}, state: {} });
+  for (const type of Object.keys(built.get(element).handlers)) if (!(type in handlers)) listen(element, type, null);
+  for (const [type, handler] of Object.entries(handlers)) listen(element, type, handler);
+  for (const [name, value] of Object.entries(state)) if (element[name] !== value) element[name] = value;
+}
+
+/** Puts `nodes` in a parent, using the lasting element in `old` wherever a node is only its new copy. */
+function fill(parent, nodes, old, done) {
+  const last = node => {
+    const name = node.dataset?.keep && `${node.localName} ${node.dataset.keep}`;
+    const element = old.get(name);
+    old.delete(name);
+    if (element) done.add(element);
+    return element && element !== node ? element : null;
+  };
+  const list = nodes.map(node => ({ node, element: last(node) }));
+  const wanted = new Set(list.map(({ node, element }) => element ?? node));
+  const stale = [...parent.childNodes].filter(node => !wanted.has(node));
+  const clear = () => stale.forEach(node => { if (!done.has(node)) node.remove(); });
+  if (!old.size && !done.size) clear();
+  let at = parent.firstChild;
+  for (const node of wanted) {
+    while (at && !wanted.has(at)) at = at.nextSibling;
+    if (node === at) at = at.nextSibling; else move(node, parent, at);
+  }
+  for (const { node, element } of list) {
+    if (element) replace(node, element, old, done);
+    else if (old.size && node.querySelectorAll) for (const copy of node.querySelectorAll('[data-keep]')) {
+      const lasting = node.contains(copy) && last(copy);
+      if (!lasting) continue;
+      move(lasting, copy.parentNode, copy);
+      copy.remove();
+      replace(copy, lasting, old, done);
+    }
+  }
+  clear();
+}
+function replace(copy, element, old, done) {
+  const picked = element.localName === 'select' && ('value' in (built.get(copy)?.state ?? {}) || copy.querySelector('[selected]') ? copy.value : element.value);
+  update(element, copy);
+  fill(element, [...copy.childNodes], old, done);
+  if (picked !== false) element.value = picked;
+}
+/** Where the browser can, a move keeps focus, scrolling and animations. */
+function move(node, parent, before) {
+  if (parent.moveBefore && node.parentNode && node.getRootNode() === parent.getRootNode()) parent.moveBefore(node, before);
+  else parent.insertBefore(node, before);
+}
+
+/**
+ * Replace a region while keeping keyboard focus, the text cursor and table scroll where they were.
+ * Looping animations that start here share one clock, so a rebuilt element carries on where the old one was.
+ *
+ * An element built with `keep: 'name'` (one of each name and tag) is not rebuilt: the one on the page stays, and takes on
+ * the new one's attributes, children, handlers, and any value or checked state it was given. Its handlers must not use
+ * references to elements made in the same build, itself included: those may be copies that were thrown away. Use event.currentTarget.
+ */
 export function render(root, ...nodes) {
   const active = root.contains(document.activeElement) ? document.activeElement : null;
   const key = active?.dataset.key;
   const cursor = active?.matches('input[type=search],input[type=text]') ? [active.selectionStart, active.selectionEnd] : null;
   const scroll = root.querySelector('.table-wrap')?.scrollLeft;
-  root.replaceChildren(...nodes.flat().filter(Boolean));
+  const running = new Set(root.getAnimations({ subtree: true }));
+  const next = nodes.flat().filter(Boolean).map(node => (node instanceof Node ? node : document.createTextNode(node)));
+  const old = new Map([...root.querySelectorAll('[data-keep]')].reverse().map(node => [`${node.localName} ${node.dataset.keep}`, node]));
+  fill(root, next, old, new Set());
+  for (const animation of root.getAnimations({ subtree: true })) {
+    if (!running.has(animation) && animation instanceof CSSAnimation && animation.effect.getTiming().iterations === Infinity && animation.playState === 'running') animation.startTime = 0;
+  }
   if (scroll) root.querySelector('.table-wrap')?.scrollTo({ left: scroll });
-  const next = findKey(root, key);
-  next?.focus({ preventScroll: true });
-  if (next && cursor) next.setSelectionRange(...cursor);
+  const again = active && root.contains(active) ? active : findKey(root, key);
+  if (again !== document.activeElement) again?.focus({ preventScroll: true });
+  if (again && cursor && (again.selectionStart !== cursor[0] || again.selectionEnd !== cursor[1])) again.setSelectionRange(...cursor);
+}
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const openDialogs = () => document.querySelectorAll('dialog[open]');
+
+/** What was last pressed, and where it was, so a window can open from there. A shortcut key has no place. */
+let pressed = null;
+window.addEventListener('click', event => {
+  const element = event.target.closest?.('button, a, label, summary, [role=option], [data-key]');
+  pressed = element && { element, box: element.getBoundingClientRect(), at: performance.now() };
+}, true);
+window.addEventListener('keydown', () => { pressed = null; }, true);
+
+/** Sets --from, the point a window grows out of and folds back into. */
+function aim(element, box) {
+  element.style.setProperty('--from', `${box.left + box.width / 2 - element.offsetLeft}px ${box.top + box.height / 2 - element.offsetTop}px`);
+}
+
+/** Back to what opened a window, or its redrawn copy, or the page when it is gone. */
+function giveFocus(opener) {
+  if (!opener) return;
+  for (const element of [opener, findKey(document, opener.dataset.key), document.querySelector('main')]) {
+    element?.focus({ preventScroll: true });
+    if (element && document.activeElement === element) return;
+  }
+}
+
+/** The page's styles, for a stand-in that lives where page selectors cannot reach. */
+let styles = null;
+const pageStyles = () => styles ??= [...document.styleSheets].map(({ cssRules, media, href }) => {
+  const copy = new CSSStyleSheet({ media: media.mediaText, baseURL: href ?? document.baseURI });
+  copy.replaceSync([...cssRules].map(rule => rule.cssText).join('\n'));
+  return copy;
+});
+
+let handing = null;
+/**
+ * Lets something be seen leaving. `hide` takes it away at once, and a stand-in plays the animation named by the
+ * element's --leave property. Without one, it is simply gone. The stand-in is in a closed shadow root, so nothing
+ * can press it, read it out or mistake it for the real one.
+ */
+export function leave(element, hide) {
+  const look = getComputedStyle(element);
+  if (calm.matches || document.hidden || look.display === 'none' || !look.getPropertyValue('--leave')) { hide(); return; }
+  const stage = document.createElement('div');
+  const ghost = document.createElement('div');
+  for (const { name, value } of element.attributes) if (name !== 'popover') ghost.setAttribute(name, value);
+  // It starts from how the real one looks now, even halfway through arriving.
+  for (const name of ['display', 'inset', 'margin', 'width', 'height', 'color', 'opacity', 'transform', 'translate', 'scale']) ghost.style.setProperty(name, look.getPropertyValue(name));
+  Object.assign(ghost.style, { position: 'fixed', maxWidth: 'none', maxHeight: 'none', animation: 'var(--leave)' });
+  const settled = look.transform === 'none';
+  const { backgroundColor, backdropFilter, opacity } = getComputedStyle(element, '::backdrop');
+  const scrolled = [element, ...element.querySelectorAll('*')].filter(node => node.scrollTop || node.scrollLeft).map(node => [node === element ? ghost : node, node.scrollTop, node.scrollLeft]);
+  hide();
+  ghost.append(...element.childNodes);
+  const room = stage.attachShadow({ mode: 'closed' });
+  room.adoptedStyleSheets = pageStyles();
+  room.append(ghost);
+  Object.assign(stage, { inert: true, ariaHidden: 'true', popover: 'manual' });
+  Object.assign(stage.style, { width: '0', height: '0', margin: '0', padding: '0', border: '0', overflow: 'visible', background: 'none' });
+  document.body.append(stage);
+  stage.showPopover();
+  for (const [node, top, left] of scrolled) { node.scrollTop = top; node.scrollLeft = left; }
+  const home = settled && document.activeElement !== document.body && !document.activeElement.matches('main') && document.activeElement.getBoundingClientRect();
+  if (home && home.bottom > 0 && home.top < innerHeight) aim(ghost, home);
+  const leaving = ghost.getAnimations({ subtree: true }).filter(animation => animation.effect.target === ghost || animation.cancel());
+  const dim = element.localName === 'dialog' && stage.animate([{ backgroundColor, backdropFilter, opacity }, { backgroundColor, backdropFilter, opacity: 0 }], { pseudoElement: '::backdrop', duration: 180, easing: 'ease-out', fill: 'forwards' });
+  Promise.allSettled(leaving.map(animation => animation.finished)).then(() => stage.remove());
+  handing = dim;
+  requestAnimationFrame(() => { if (handing === dim) handing = null; });
 }
 
 /** Native dialog: the browser handles the focus trap and Escape. `build` runs again on refresh(). */
 export function openDialog({ label, className = '', build }) {
-  const openerKey = document.activeElement?.dataset?.key;
+  const opener = document.activeElement !== document.body ? document.activeElement : pressed?.element;
   const dialog = h('dialog', { class: `dialog ${className}`.trim(), 'aria-label': label });
   const close = () => dialog.close();
-  const refresh = () => render(dialog, build({ close, refresh }));
+  const messages = () => dialog.querySelectorAll(':scope > :popover-open');
+  const refresh = () => render(dialog, build({ close, refresh }), [...messages()]);
+  dialog.close = () => {
+    if (!dialog.open) return;
+    messages().forEach(message => { if (message.from && (dialog.contains(message.from) || !message.from.isConnected)) message.from = opener; moveMessage(message, document.body); });
+    leave(dialog, () => {
+      HTMLDialogElement.prototype.close.call(dialog);
+      dialog.remove();
+      if (document.activeElement === document.body) giveFocus(opener);
+    });
+    document.querySelectorAll('body > :is(.toast, .shell-note):popover-open').forEach(raise);
+    linger();
+  };
   dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    if (!document.activeElement || document.activeElement === document.body) findKey(document, openerKey)?.focus({ preventScroll: true });
-  });
+  dialog.addEventListener('cancel', event => { if (event.target === dialog) close(); });
+  dialog.addEventListener('close', () => { window.removeEventListener('popstate', close); dialog.remove(); });
+  window.addEventListener('popstate', close);
   refresh();
   document.body.append(dialog);
+  // One window straight after another shares the dimmed page behind them.
+  if (handing) { handing.cancel(); dialog.classList.add('follows'); }
   dialog.showModal();
+  if (pressed && performance.now() - pressed.at < 1000) aim(dialog, pressed.box);
   return { close, refresh, element: dialog };
 }
 
@@ -84,22 +246,71 @@ export const dialogHeader = (title, detail, close) => h('header', { class: 'dial
   h('div', {}, h('h2', {}, title), detail && h('p', { class: 'muted' }, detail)),
   button('', close, { kind: 'quiet square', icon: 'close', 'aria-label': 'Close', key: 'dialog-close' }));
 
-let toastTimer;
-export function toast(message, action) {
-  let region = document.querySelector('.toast');
-  if (!region) { region = h('div', { class: 'toast', role: 'status' }); region.popover = 'manual'; document.body.append(region); }
-  const hide = () => region.matches(':popover-open') && region.hidePopover();
-  hide();
-  region.replaceChildren(h('span', {}, message), ...(action ? [h('button', { type: 'button', onclick: () => { hide(); action.run(); } }, action.label)] : []));
-  region.showPopover();
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(hide, action ? 7000 : 3500);
+/** Above everything opened since it appeared. */
+const raise = message => { message.hidePopover(); message.showPopover(); };
+/** Into or out of a window without arriving a second time. Only what is inside an open window can be pressed. */
+function moveMessage(message, host) {
+  if (message.parentElement === host) return;
+  if (host.moveBefore) { host.moveBefore(message, null); return; }
+  host.append(message);
+  message.style.transition = 'none';
+  message.showPopover();
+  requestAnimationFrame(() => { message.style.transition = ''; });
 }
 
-export function download(name, text, type) {
+let toastTimer;
+let toastTime = 0;
+let hideToast = () => {};
+/** Counts down again from the start, and waits while someone is reaching for the button or a window covers it. */
+function linger() {
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    const region = document.querySelector('.toast:popover-open');
+    const reached = region?.querySelector('button') && (region.matches(':focus-within') || (matchMedia('(hover: hover)').matches && region.matches(':hover')));
+    if (reached || (region?.parentElement === document.body && openDialogs().length)) linger(); else hideToast();
+  }, toastTime);
+}
+
+/** The message changes size from the old words to the new. Only a number changing needs no announcement. */
+function settle(region, before, words) {
+  const after = region.getBoundingClientRect();
+  if (Math.abs(after.top - before.top) < 80) region.animate([{ transformOrigin: '0 0', transform: `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${before.width / after.width}, ${before.height / after.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  words.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+}
+const withoutNumbers = text => text.replace(/[\d,.]+/g, '');
+
+export function toast(message, action) {
+  const host = [...openDialogs()].at(-1) ?? document.body;
+  let region = document.querySelector('.toast');
+  if (!region) { region = h('div', { class: 'toast', role: 'status' }); region.popover = 'manual'; host.append(region); }
+  const before = !calm.matches && region.getClientRects().length > 0 && region.getBoundingClientRect();
+  const old = region.querySelector('span')?.textContent ?? '';
+  const held = region.contains(document.activeElement);
+  if (!held) region.from = document.activeElement === document.body ? null : document.activeElement;
+  hideToast = () => {
+    if (!region.matches(':popover-open')) return;
+    const focused = region.contains(document.activeElement);
+    region.hidePopover();
+    if (focused) giveFocus(region.from ?? document.querySelector('main'));
+  };
+  const words = h('span', {}, message);
+  // It can still be pressed while it leaves, but only once.
+  let used = false;
+  const act = action && h('button', { type: 'button', onclick: () => { if (used) return; used = true; hideToast(); action.run(); } }, action.label);
+  region.replaceChildren(words, ...(act ? [act] : []));
+  if (region.matches(':popover-open')) { moveMessage(region, host); raise(region); } else { host.append(region); region.showPopover(); }
+  if (held) (act ?? region.from)?.focus({ preventScroll: true });
+  if (before && withoutNumbers(old) !== withoutNumbers(message)) queueMicrotask(() => settle(region, before, words));
+  toastTime = action ? 7000 : 3500;
+  linger();
+}
+
+/** `message` is for screens that do not already say where the file went. */
+export function download(name, text, type, message) {
   const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
   h('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (message) toast(`${message} Look in your Downloads folder.`);
 }
 
 export const plural = (count, one, many = `${one}s`) => `${count.toLocaleString()} ${count === 1 ? one : many}`;

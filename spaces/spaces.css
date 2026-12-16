@@ -1,31 +1,37 @@
 /* The shell: the whole page takes the color of the open space. Its colors are set per frame in app.js. */
 :root {
+  /* One margin: header, names, board and footer share the same left and right edges at every width. */
+  --board: 1320px; --edge: max(var(--side), (100vw - var(--board)) / 2 + var(--side));
   --radius: 26px; --corner: 14px; --dialog-corner: 28px; --control: 44px; --side: 40px;
-  --ease: cubic-bezier(.2, .9, .3, 1);
-  font-family: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 16px;
+  /* The only two curves: --settle, a springy foam landing, for things that arrive and move; --ease for small touches and fades. */
+  --ease: cubic-bezier(.2, .9, .3, 1); --settle: cubic-bezier(.3, 1.3, .6, 1);
+  font-family: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: var(--text);
+  /* The only six sizes of type, each at least a quarter bigger than the one below. */
+  --text-small: 12.800px; --text: 16px; --text-lead: 20px; --text-title: 25px; --text-big: 32px; --text-huge: 46px;
 }
+@supports (transition-timing-function: linear(0, 1)) { :root { --settle: linear(0, .049, .166, .313, .466, .608, .731, .831, .907, .962, .998, 1.021, 1.032, 1.036, 1.034, 1.029, 1.023, 1.017, 1.012, 1.007, 1.004, 1.002, 1, 1); } }
 :root.dark { color-scheme: dark; }
 :root { background: var(--world, #5440dc); }
-body { overflow: hidden; }
+body { overflow: hidden; font-size: var(--text); }
 button { -webkit-tap-highlight-color: transparent; }
 .shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; min-height: 420px; background: #5440dc; color: #fff; }
 .shell { isolation: isolate; }
 .sky { z-index: -1; }
-.sky, .sheet { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sky, .sheet, .drift { position: absolute; inset: 0; pointer-events: none; } .sky, .sheet { overflow: hidden; }
 .shell :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .skip { color: var(--ink); }
 
-.top { display: grid; grid-template-columns: 1fr minmax(260px, 440px) 1fr; align-items: center; gap: 20px; padding: 20px var(--side) 0; }
-.logo { justify-self: start; padding: 0; min-height: 44px; }
+.top { display: grid; grid-template-columns: 1fr minmax(260px, 440px) 1fr; align-items: center; gap: 20px; width: 100%; max-width: var(--board); margin-inline: auto; padding: 20px var(--side) 0; }
+.logo { justify-self: start; padding: 0; min-height: 44px; font-size: var(--text); }
 .logo img { padding: 4px; width: 34px; height: 34px; border-radius: 11px; background: #fffaf1; }
 .top-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
-.byline { font-size: 14px; font-weight: 600; white-space: nowrap; text-underline-offset: 3px; text-decoration: none; }
+.byline { font-size: var(--text); font-weight: 600; white-space: nowrap; text-underline-offset: 3px; text-decoration: none; }
 .byline:hover { text-decoration: underline; }
 .top .byline { margin-right: 12px; }
 .find { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 46px; padding: 0 12px 0 16px; border: 0; border-radius: 23px; background: color-mix(in srgb, currentColor 13%, transparent); font-weight: 550; text-align: left; }
 .find:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
 .find-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-kbd { font: inherit; font-size: 12px; font-weight: 650; }
+kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 .find kbd { padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); }
 .round { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 46px; min-height: 46px; padding: 0 13px; border: 0; border-radius: 23px; background: color-mix(in srgb, currentColor 13%, transparent); font-weight: 650; white-space: nowrap; }
 .round:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
@@ -34,54 +40,79 @@ kbd { font: inherit; font-size: 12px; font-weight: 650; }
 .dots { stroke-width: 2.600; }
 
 /* Space names are the headline and the navigation. Tiles can be dropped on them. */
-.heading { display: flex; align-items: center; gap: 16px; padding: 26px var(--side) 18px; }
+.heading { display: flex; align-items: center; gap: 16px; width: 100%; max-width: var(--board); margin-inline: auto; padding: 26px var(--side) 18px; }
 .strip { position: relative; display: flex; flex: 0 1 auto; padding-right: 28px; align-items: center; gap: 10px; min-width: 0; margin-left: -12px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to left, transparent, #000 16px); }
 .strip::-webkit-scrollbar { display: none; }
 .tab { display: flex; flex: none; align-items: flex-start; padding: 2px 12px 12px; border: 0; border-radius: 18px; background: none; opacity: calc(.74 + .26 * var(--on, 0)); }
-.tab-name { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .06em 4px 0; font-size: 46px; line-height: 1.12; font-weight: 720; letter-spacing: -.035em; }
+/* A deleted space's name, while it fades. */
+.tab-gone { position: absolute; padding: 2px 12px 12px; border: 0; background: none; pointer-events: none; }
+.tab-name { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .06em 4px 0; font-size: var(--text-huge); line-height: 1.12; font-weight: 720; letter-spacing: -.035em; }
 .tab:hover { opacity: 1; }
 .strip :focus-visible { outline-offset: -3px; }
-.marker { position: absolute; left: 0; bottom: 4px; width: 100px; height: 5px; border-radius: 3px; background: currentColor; transform-origin: 0 50%; }
-.tab.over { background: color-mix(in srgb, currentColor 24%, transparent) !important; opacity: 1 !important; }
+.marker { position: absolute; left: 0; bottom: 4px; width: 100px; height: 5px; border-radius: 3px; transform-origin: 0 50%; }
+/* A carried tile over a name: the name fills up while it waits, and opens when it is full. */
+.tab.over { --fill: color-mix(in srgb, currentColor 16%, transparent); background: linear-gradient(var(--fill), var(--fill)) 0 0 / 0 100% no-repeat, var(--fill); opacity: 1 !important; }
+.tab.over.dwelling { background-size: 100% 100%, auto; }
+/* The side of the screen a carried tile is about to leave by. */
+.edge { position: absolute; inset: 0 auto 0 0; z-index: 4; width: 30px; opacity: 0; pointer-events: none; background: linear-gradient(to right, rgb(255 250 241 / .6), transparent); } .edge.right { inset: 0 0 0 auto; transform: scaleX(-1); }
+.edge.near { opacity: 1; }
 #new-space { flex: none; background: none; }
 #new-space:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
 #space-menu { flex: none; margin-left: auto; }
 .tray { display: none; }
-.hint { position: absolute; right: var(--side); bottom: 14px; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 20px; border-radius: 24px; background: #17121f; color: #fff; font-size: 16px; font-weight: 600; box-shadow: 0 10px 28px rgb(0 0 0 / .3); }
+.hint { position: absolute; right: var(--edge); bottom: 14px; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 20px; border-radius: 24px; background: #17121f; color: #fff; font-size: var(--text); font-weight: 600; box-shadow: 0 10px 28px rgb(0 0 0 / .3); }
 .hint button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 20px; background: none; color: #ffd166; font-weight: 700; }
 .shell .hint button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 
 .stage { position: relative; overflow: clip; touch-action: pan-y; }
 .stage:focus, .panel:focus { outline: 0; }
-.panel { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent; transform: translateX(calc(var(--away, 0) * 100%)); }
+.panel { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent; }
 .panel.offstage { visibility: hidden; }
-.panel-inner { position: relative; max-width: 1320px; min-height: 100%; margin: 0 auto; padding: 6px var(--side) 22px; display: flex; flex-direction: column; }
+.panel-inner { position: relative; max-width: var(--board); min-height: 100%; margin: 0 auto; padding: 6px var(--side) 22px; display: flex; flex-direction: column; }
 .board { position: relative; flex: none; }
-.receiving { box-shadow: inset 0 0 0 4px currentColor; border-radius: 24px; }
-.panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: auto; padding-top: 20px; font-size: 14px; }
+.stage::after { content: ""; position: absolute; inset: 0; z-index: 5; border: 4px solid; border-radius: 24px; opacity: 0; scale: 1.015; pointer-events: none; }
+.stage.receiving::after { opacity: 1; scale: 1; }
+.panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: auto; padding-top: 20px; font-size: var(--text); }
 .panel-foot .byline { display: none; }
 .text-button { padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .scene { position: absolute; right: -6vmin; bottom: -14vmin; width: 92vmin; height: 92vmin; fill: rgb(0 0 0 / .07); }
 .dark .scene { fill: rgb(255 255 255 / .035); }
 
-.blank, .first { display: grid; justify-items: start; gap: 12px; padding: 12px 0 32px; }
-.blank h2, .first h2 { font-size: 30px; font-weight: 700; letter-spacing: -.025em; }
+.blank, .first { display: grid; justify-items: start; gap: 14px; padding: 0 0 32px; }
+.blank h2, .first h2 { max-width: 12em; font-size: var(--text-huge); line-height: 1; font-weight: 720; letter-spacing: -.035em; text-wrap: balance; }
 .blank .button, .first .button { margin-top: 8px; min-height: 48px; border: 0; border-radius: 23px; color: #1c1530; background: #fffaf1; }
-.first { display: none; padding: 40px var(--side); }
+.first { display: none; width: 100%; max-width: var(--board); margin-inline: auto; padding: 6px var(--side) 32px; }
 .no-spaces .first { display: grid; }
+/* With no space open there is no board to measure, so the first screen works out the same grid itself. */
+.first { --gap: 16px; --cell: calc((min(100vw, var(--board)) - 2 * var(--side) - 5 * var(--gap)) / 6); }
+@media (max-width: 800px) { .first { --gap: 12px; --cell: calc((100vw - 2 * var(--side) - 2 * var(--gap)) / 3); } .first .blocks { grid-template-columns: repeat(3, var(--cell)); } .first .blocks i:nth-child(2) { display: none; } }
 .no-spaces .strip { visibility: hidden; }
+/* A few soft blocks above an empty screen, and a dent where the next one will go. */
+/* They are real tile sizes on the real grid: a large, a wide and a small tile. */
+.blocks { display: grid; grid-template: repeat(2, var(--cell, 110px)) / repeat(4, var(--cell, 110px)); gap: var(--gap, 12px); margin-bottom: 18px; pointer-events: none; }
+.blocks i { border-radius: var(--radius); box-shadow: inset 0 1.500px 0 rgb(255 255 255 / .28), inset 0 -2px 0 rgb(0 0 0 / .07), 0 1px 2px rgb(0 0 0 / .1), 0 8px 18px -10px rgb(0 0 0 / .32); }
+.blocks i:nth-child(1) { grid-area: 1 / 1 / 3 / 3; } .blocks i:nth-child(2) { grid-area: 1 / 3 / 2 / 5; }
+/* Three columns on a phone: the wide one stays out. Two: only the large one. */
+[data-columns="3"] .blocks { grid-template-columns: repeat(3, var(--cell)); } [data-columns="3"] .blocks i:nth-child(2), [data-columns="2"] .blocks i:not(:first-child) { display: none; }
+[data-columns="2"] .blocks { grid-template-columns: repeat(2, var(--cell)); }
+.blocks .room { background: rgb(0 0 0 / .14); box-shadow: inset 0 2px 6px rgb(0 0 0 / .18); }
+.dark .blocks i:not(.room) { box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 -2px 0 rgb(0 0 0 / .12), 0 8px 18px -10px rgb(0 0 0 / .6); }
+.blank p, .first p { max-width: 34ch; font-size: var(--text-lead); line-height: 1.35; opacity: .86; }
+/* Laid over the board, so the last tile sinks where it was instead of being pushed down. */
+.blank { position: absolute; top: 6px; left: var(--side); right: var(--side); }
 
 @media (max-width: 1100px) { .top .byline { display: none; } .panel-foot .byline { display: inline; margin-left: auto; } .top { grid-template-columns: auto minmax(0, 1fr) auto; } }
 @media (max-width: 800px) {
+  .blank h2, .first h2 { font-size: var(--text-big); }
   :root { --side: 16px; --radius: 22px; }
   .shell { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 480px; }
   .top, .top-end, .heading { display: contents; }
-  .logo { grid-area: 1 / 1; margin: 8px 0 0 var(--side); font-size: 16px; white-space: nowrap; }
+  .logo { grid-area: 1 / 1; margin: 8px 0 0 var(--side); font-size: var(--text); white-space: nowrap; }
   .logo img { width: 30px; height: 30px; border-radius: 10px; }
   #new-space { grid-area: 1 / 2; } #settings { grid-area: 1 / 3; margin-right: 6px; background: none; }
-  #new-space, #settings { min-height: 44px; margin-top: 8px; padding: 0 10px; font-size: 15px; }
+  #new-space, #settings { min-height: 44px; margin-top: 8px; padding: 0 10px; font-size: var(--text); }
   .strip { grid-area: 2 / 1 / 3 / 3; margin: 4px 0 10px; padding-left: 8px; gap: 8px; }
-  #space-menu { grid-area: 2 / 3; align-self: center; min-height: 44px; margin: 0 var(--side) 6px 4px; padding: 0 12px; font-size: 15px; }
+  #space-menu { grid-area: 2 / 3; align-self: center; min-height: 44px; margin: 0 var(--side) 6px 4px; padding: 0 12px; font-size: var(--text); }
   .wide-only { display: none; }
   .stage { grid-area: 3 / 1 / 4 / -1; }
   .hint { position: static; grid-area: 4 / 1 / 5 / -1; justify-content: space-between; margin: 10px var(--side) 0; }
@@ -91,22 +122,38 @@ kbd { font: inherit; font-size: 12px; font-weight: 650; }
   .find kbd { display: none; }
   #add { justify-self: end; align-self: start; margin: 10px var(--side) 0 0; min-height: 50px; border-radius: 25px; }
   .tab { padding: 0 8px 10px; }
-  .tab-name { font-size: 34px; max-width: 42vw; }
+  .tab-name { font-size: var(--text-big); max-width: 42vw; }
   .panel-inner { padding-bottom: 72px; }
   .panel-foot .byline { padding: 12px 0; }
   .text-button { min-height: 44px; }
   .tray { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; visibility: hidden; z-index: 3; gap: 8px; padding: 8px var(--side) calc(8px + env(safe-area-inset-bottom)); opacity: 0; }
-  .tray-space { display: flex; flex: 1 0 22%; align-items: center; justify-content: center; min-width: 0; min-height: 54px; padding: 0 6px; border: 2px solid #fffaf1; border-radius: 18px; overflow: hidden; font-size: 15px; font-weight: 700; }
+  .tray-space { display: flex; flex: 1 0 22%; align-items: center; justify-content: center; min-width: 0; min-height: 54px; padding: 0 6px; border: 2px solid #fffaf1; border-radius: 18px; overflow: hidden; font-size: var(--text); font-weight: 700; }
   .tray-space.over { translate: 0 -10px; scale: 1.08; }
   .carrying .tray { visibility: visible; opacity: 1; }
   .carrying .find, .carrying #add, .carrying .hint { visibility: hidden; }
 }
 @media (hover: none), (pointer: coarse) { .find kbd { display: none; } }
-@media (max-width: 370px) { .logo { font-size: 0; } .tab-name { font-size: 27px; max-width: 40vw; } .tray-space { padding: 0 2px; font-size: 13px; } }
+/* A phone on its side: the names step down a size, and nothing falls below the screen. */
+@media (max-height: 500px) and (min-width: 801px) { .shell { min-height: 0; } .top { padding-top: 10px; } .heading { padding-block: 8px 6px; } .tab-name { font-size: var(--text-big); } .hint { bottom: 10px; } }
+/* Very narrow, as on a phone with text at twice its size: New space keeps only its plus, and its name for screen readers. */
+@media (max-width: 300px) { #new-space span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } #new-space, #settings { padding-inline: 8px; } }
+@media (max-width: 370px) { .logo { font-size: 0; } .tab-name { font-size: var(--text-title); max-width: 40vw; } .tray-space { padding: 0 2px; font-size: var(--text-small); } }
 @media (prefers-reduced-motion: no-preference) {
-  .tray { translate: 0 24px; transition: opacity .16s, translate .2s var(--ease); }
+  .tray { translate: 0 24px; transition: opacity .16s var(--ease), translate .3s var(--ease), visibility .16s var(--ease); }
+  .edge { transition: opacity .3s var(--ease); }
+  .tab.over.dwelling { transition: background-size .42s linear, scale .4s var(--settle); }
+  .stage::after { transition: opacity .2s var(--ease), scale .32s var(--settle); }
+  .first { animation: come-in .5s var(--settle); }
+  /* The blocks land one after another, then breathe slowly, each in its own time. */
+  :is(.blank:not([hidden]), .no-spaces .first) .blocks i { animation: block-in .6s var(--settle) backwards, block-rest 7s 1s ease-in-out infinite alternate; }
+  .blocks i:nth-child(2) { animation-delay: .08s, 2.4s; } .blocks i:nth-child(3) { animation-delay: .16s, 1.7s; } .blocks i:nth-child(4) { animation-delay: .24s, 3.1s; }
+  @keyframes block-in { from { opacity: 0; transform: translateY(-18px) scale(.9); } 40% { opacity: 1; } }
+  @keyframes block-rest { to { translate: 0 -3px; } }
+  @keyframes come-in { from { opacity: 0; transform: translateY(16px); } }
+  .recoloring :is(body, .sheet, .scene, .panel, .tab, .marker, .logo, .find, .round, .byline, .tile-body, .tile-meta, .tile-menu, .mark *, .item input, .menu, .menu-label, .dialog, .button, .choice) { transition: background-color .5s var(--ease), fill .5s var(--ease), stroke .5s var(--ease), border-color .5s var(--ease), color .14s var(--ease) .15s; } /* Words change over quickly, in the middle, so they never sink into what is behind them. */
+  .recoloring .item span { transition: none; }
   .carrying .tray { translate: 0 0; }
-  .tray-space { transition: scale .16s var(--ease), translate .16s var(--ease); }
+  .tray-space { transition: scale .3s var(--settle), translate .3s var(--settle); }
 }
 
 /* Small arrow beside the logo, back to the studio site. */
@@ -115,3 +162,23 @@ kbd { font: inherit; font-size: 12px; font-weight: 650; }
 .home-arrow:hover, .home-arrow:focus-visible { opacity: 1; }
 .brand-row { justify-self: start; }
 @media (max-width: 800px) { .brand-row { grid-area: 1 / 1; margin: 8px 0 0 var(--side); } .brand-row .logo { margin: 0; } .home-arrow { margin-right: -12px; } }
+
+/* Printing: the open space on paper, its name and its tiles in reading order, in their own colors. */
+@media print {
+  @page { margin: 14mm; }
+  :root, body, .shell { height: auto; min-height: 0; overflow: visible; background: #fff; color: #1c1530; }
+  .shell { display: block; }
+  .skip, .sky, .find, .top-end, .home-arrow, #new-space, #space-menu, .marker, .tab:not([aria-current]), .tab-gone, .hint, .tray, .edge, .toast, .menu, .shell-note, .panel-foot, .first, .blank, .tile-menu, .grip, .well, .leaving, .scene { display: none !important; }
+  .top, .heading { display: block; padding: 0 0 8px; }
+  .logo img { background: none; padding: 0; }
+  .strip { margin: 0; padding: 0; overflow: visible; mask-image: none; }
+  .tab { padding: 0; opacity: 1; color: #1c1530 !important; } .tab-name { max-width: none; color: #1c1530; }
+  .stage, .panel { position: static; overflow: visible; }
+  .panel[inert], .panel.offstage { display: none; }
+  .panel-inner { max-width: none; padding: 0; }
+  .board { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 160px; grid-auto-flow: dense; gap: 12px; height: auto !important; }
+  .board .tile { position: relative; width: auto !important; height: auto !important; translate: none !important; transform: none !important; break-inside: avoid; }
+  .tile[data-size=wide] { grid-column: span 2; } .tile[data-size=tall] { grid-row: span 2; } .tile[data-size=large] { grid-column: span 2; grid-row: span 2; }
+  .tile-body { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); outline: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .list-foot { display: none; }
+}

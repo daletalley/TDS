@@ -2,7 +2,7 @@
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
-const apps = process.argv.slice(2).length ? process.argv.slice(2) : ['inventory', 'list-cleaner', 'spaces', 'cookbook'];
+const apps = process.argv.slice(2).length ? process.argv.slice(2) : ['inventory', 'list-cleaner', 'spaces', 'cookbook', 'cookbook-library'];
 let failed = 0;
 for (const app of apps) {
   for (const [kind, args] of [['rules', ['--test', `${app}-domain.mjs`]], ['browser', [`${app}.cjs`]]]) {

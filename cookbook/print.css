@@ -3,7 +3,7 @@
 :root { --page: #fff; --surface: #fff; font-size: 11pt; }
 html { scrollbar-gutter: auto; }
 body { background: #fff; display: block; min-height: 0; }
-.masthead, .colophon, #dock, .toast, .actions, .switches, .hint, .skip, .more, .makes button, .sources, .extra, .meal-actions, .add-meal, .contents-head .search, .sections, .samples, .to-buy .icon-button { display: none !important; }
+.masthead, .colophon, .going, #dock, .toast, .actions, .switches, .hint, .skip, .more, .makes button, .sources, .extra, .meal-actions, .add-meal, .setting, .basket, .contents-head .search, .sections, .samples, .to-buy .icon-button { display: none !important; }
 .picture { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .spread { display: block; }
 .plate { float: right; position: static; width: 64mm; height: 86mm; margin: 0 0 6mm 9mm; }
@@ -17,4 +17,10 @@ body { background: #fff; display: block; min-height: 0; }
 .time { color: inherit; text-decoration: none; box-shadow: none; background: none; } .time .icon { display: none; }
 .notes p { font-size: 11.500pt; }
 .sheet { padding: 0; } .sheet-head h1 { font-size: 36pt; } .shopping-body { display: block; padding-top: 6mm; } .aisles { columns: 2; } .aisles section { padding-bottom: 6mm; } .to-buy label { min-height: 0; padding: 1.6mm 0; } .to-buy strong, .to-buy .amount { font-size: 11.500pt; }
+.roll[data-was]::before { content: none; }
+.got .stroke { text-decoration: line-through; }
+.by-hand section { margin: 0 0 6mm; } .to-buy .specimen { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .days { grid-template-columns: repeat(7, minmax(0, 1fr)); } .days > li { display: block; min-height: 0; padding: 3mm 0; border: 0; } .meal a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2mm; } .sheet-head p[role=status] { display: none; } .days .numeral { font-size: 30pt !important; } .meal strong { font-size: 10pt; }
+/* Paper keeps its own fixed sizes, apart from the screen's scale. */
+:root { line-height: 1.55; } .kicker { font-size: 13.5pt; } .page h2 { line-height: 1.2; } .aisles h2 { font-size: 18pt; } .days h2 { font-size: 12.75pt; }
+.source-credit a::after { content: " (" attr(href) ")"; word-break: break-all; } /* On paper the credit still says where the recipe came from. */

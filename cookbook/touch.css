@@ -1,0 +1,149 @@
+/* How controls feel: press, hover, focus, fields, switches. Paper and ink: things press in quickly, settle back softly, and underlines are drawn rather than switched on. */
+:root {
+  --feel-press: 70ms;     /* a finger going down */
+  --feel-settle: 340ms;   /* coming back up, with a little give */
+  --feel-hover: 200ms;    /* tints, borders, rings */
+  --feel-ink: 420ms;      /* underlines being drawn */
+  --feel-ease: var(--touch);
+  --feel-give: cubic-bezier(.3, 1.45, .5, 1);
+  --feel-pen: var(--move);
+}
+
+@media screen {
+  /* Every control shares one rhythm. Rings close in around whatever has focus. */
+  .button, .icon-button, .text-button, .link, .time, .add-meal, .more-timers, .scroll-on, .timer-name, .home-arrow, .logo,
+  .sections button, .scale button, .more-items button, .pick button, .found-list button, .toast button, .extras summary,
+  .entry, .meal a, .sources div > a, .resume a, .cover-read, #nav a, .to-buy input, .to-buy label {
+    --squash: .96;
+    transition: background-color var(--feel-hover) var(--feel-ease), color var(--feel-hover) var(--feel-ease), border-color var(--feel-hover) var(--feel-ease),
+      box-shadow var(--feel-hover) var(--feel-ease), opacity var(--feel-hover) var(--feel-ease), outline-offset var(--feel-hover) var(--feel-ease),
+      text-decoration-color var(--feel-ink) var(--feel-ease), text-underline-offset var(--feel-ink) var(--feel-give), text-decoration-thickness var(--feel-hover) var(--feel-ease),
+      background-size var(--feel-ink) var(--feel-pen), clip-path var(--feel-settle) var(--feel-ease),
+      scale var(--feel-settle) var(--feel-give), translate var(--feel-settle) var(--feel-give), rotate var(--feel-settle) var(--feel-give);
+  }
+  input:not([type=checkbox], [type=file]), select, textarea {
+    transition: border-color var(--feel-hover) var(--feel-ease), box-shadow var(--feel-hover) var(--feel-ease), background-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-hover) var(--feel-ease);
+  }
+  .button:active, .entry:active .picture { transform: none; }
+  :focus-visible { outline-offset: 3px; }
+  .text-button:focus-visible, .link:focus-visible, .time:focus-visible, .sections button:focus-visible, .scale button:focus-visible, #nav a:focus-visible { outline-offset: 1px; }
+  .more-items button:focus-visible, .pick button:focus-visible, .found-list button:focus-visible { outline-offset: -2px; }
+
+  /* Underlines drawn in ink: they settle down onto the words. */
+  .link { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: 9px; }
+  .entry strong, .meal strong, .pick strong, .timer-name strong, .resume strong, .sources div > a, .cover h1 a {
+    text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; text-underline-offset: 10px;
+    transition: text-decoration-color var(--feel-ink) var(--feel-ease), text-underline-offset var(--feel-ink) var(--feel-give), color var(--feel-hover) var(--feel-ease);
+  }
+
+  /* Tabs and switches: a stroke of the pen under the chosen one. */
+  #nav a, .sections button, .scale button {
+    text-decoration: none; background-image: linear-gradient(var(--brand), var(--brand)); background-repeat: no-repeat; background-origin: content-box; background-size: 0 2px;
+  }
+  #nav a { background-position: 0 calc(50% + 17px); background-size: 0 3px; }
+  .sections button { background-position: 0 calc(50% + 14px); }
+  .scale button { background-position: 0 calc(50% + 13px); }
+  #nav a:hover, #nav a[aria-current], .sections button[aria-pressed=true], .scale button[aria-pressed=true] { text-decoration: none; }
+  #nav a[aria-current] { background-size: 100% 3px; }
+  .sections button[aria-pressed=true], .scale button[aria-pressed=true] { background-size: 100% 2px; }
+
+  /* A recipe card: the top corner of the page curls over. */
+  .entry { background: linear-gradient(to bottom left, transparent 50%, rgb(35 26 20 / .16) 50%, #efe2cc calc(50% + 1.5px), #fbf5ea) no-repeat right top / 0 0; }
+  .entry .picture { clip-path: polygon(0 0, 100% 0, 100% 0, 100% 0, 100% 100%, 0 100%); transition: clip-path var(--feel-ink) var(--feel-pen); } /* In step with the fold drawn behind it. */
+
+  /* Fields */
+  input[aria-invalid=true], textarea[aria-invalid=true] { box-shadow: 0 0 0 1px var(--red); }
+  input:not([type=checkbox], [type=file]):focus, select:focus, textarea:focus { border-color: var(--brand); }
+  .search input:focus { box-shadow: 0 1px 0 var(--brand); }
+  .search .icon { transition: color var(--feel-hover) var(--feel-ease), scale var(--feel-settle) var(--feel-give); }
+  .search:focus-within .icon { color: var(--brand); }
+
+  /* Open menus look held down. */
+  .more[open] > summary { background: var(--subtle); border-color: var(--ink); }
+  .extras summary::after { transition: rotate var(--feel-settle) var(--feel-give), color var(--feel-hover) var(--feel-ease); }
+  .extras[open] summary::after { rotate: 180deg; }
+
+  /* Disabled things stay still and say so. */
+  .button.primary:disabled { background: var(--brand); border-color: var(--brand); }
+  .add-meal:disabled { opacity: .45; cursor: not-allowed; }
+  .icon-button:is(:disabled, [aria-disabled=true]) { cursor: not-allowed; }
+
+  /* Cook mode: the whole foot is a target, so a floury knuckle anywhere near Next still turns the page. */
+  .cook-foot .button { position: relative; --squash: .975; }
+  .cook-foot .button::after { content: ""; position: absolute; inset: -15px -6px calc(-15px - env(safe-area-inset-bottom)); }
+  .cook-foot .button:first-child::after { left: calc(-1 * var(--edge)); }
+  .cook-foot .button:last-child::after { right: calc(-1 * var(--edge)); }
+  .cook-foot .icon { transition: translate var(--feel-settle) var(--feel-give); }
+}
+
+@media screen and (hover: hover) and (pointer: fine) {
+  .link:hover { text-decoration-color: currentColor; text-underline-offset: 4px; }
+  .text-button:hover, .cover-read:hover { text-underline-offset: 3px; }
+  .entry:hover strong, .meal a:hover strong, .pick button:hover strong, .timer-name:hover strong, .resume:hover strong, .sources div > a:hover, .cover h1 a:hover {
+    text-decoration-color: currentColor; text-underline-offset: 4px;
+  }
+  .meal a:hover strong { text-underline-offset: 3px; }
+  #nav a:hover { background-size: 100% 3px; }
+  .sections button:not([aria-pressed=true]):hover, .scale button:not([aria-pressed=true]):hover { background-image: linear-gradient(var(--line-strong), var(--line-strong)); background-size: 100% 1px; }
+
+  .entry:hover { background-size: 26px 26px; }
+  .entry:hover .picture { clip-path: polygon(0 0, calc(100% - 26px) 0, calc(100% - 26px) 26px, 100% 26px, 100% 100%, 0 100%); }
+  .lead .entry:hover { background-size: 40px 40px; }
+  .lead .entry:hover .picture { clip-path: polygon(0 0, calc(100% - 40px) 0, calc(100% - 40px) 40px, 100% 40px, 100% 100%, 0 100%); }
+
+  .button:not(:disabled):hover { box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent); }
+  .button.quiet:not(:disabled):hover, .more[open] > summary:hover { box-shadow: none; }
+  .icon-button:not(:disabled, [aria-disabled=true]):hover { scale: 1.06; }
+  .home-arrow:hover { translate: -3px 0; }
+  .logo:hover img { rotate: -8deg; }
+  .add-meal:not(:disabled):hover { background-color: color-mix(in srgb, var(--brand) 5%, transparent); }
+  .more-items button:hover, .found-list button:hover, .pick button:hover { box-shadow: inset 3px 0 0 var(--brand); }
+  .pick button:hover { background-color: var(--subtle); }
+  .to-buy label:hover input { scale: 1.1; }
+  .extras summary:hover { color: var(--brand); }
+  .extras summary:hover::after { scale: 1.2; }
+  .scroll-on:hover { background: var(--brand); }
+  .more-timers:hover { text-decoration-thickness: 2px; }
+  .toast button:hover { text-decoration-thickness: 2px; }
+  input:not([type=checkbox], [type=file], :focus, [aria-invalid=true]):hover, select:not(:focus):hover, textarea:not(:focus, [aria-invalid=true]):hover { border-color: var(--ink); }
+  .search:hover .icon { scale: 1.08; }
+  .cook-foot .button:hover .icon { translate: 4px 0; }
+}
+
+/* Touch screens keep no hover after a tap. */
+@media screen and (hover: none) {
+  .button:hover { background: var(--surface); border-color: var(--control-line); }
+  .button.primary:hover { background: var(--brand); border-color: var(--brand); }
+  .button.quiet:hover { background: transparent; border-color: transparent; }
+  .button.solid:hover { background: var(--on-paper); color: var(--paper); }
+  .icon-button:hover { background: none; }
+  .add-meal:hover { border-style: dashed; border-color: var(--line-strong); color: var(--muted); }
+  .more-items button:hover, .found-list button:hover { background: none; }
+  .time:not(.running):hover { background: none; color: var(--brand); text-decoration: underline; }
+  .entry:hover .picture svg { transform: none; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :where(a, button, input, select, textarea, summary) { outline-offset: 8px; }
+
+  .button:not(:disabled):active, .icon-button:not(:disabled, [aria-disabled=true]):active, .text-button:active, .time:not(.running):active, .add-meal:not(:disabled):active,
+  .more-timers:active, .scroll-on:active, .toast button:active, .sections button:active, .scale button:active, .home-arrow:active, .cover-read:active {
+    scale: var(--squash); transition-duration: var(--feel-press);
+  }
+  .button:not(:disabled):active { translate: 0 1px; }
+  .cook-foot .button:not(:disabled):active { translate: 0 2px; }
+  .icon-button { --squash: .84; }
+  .time { --squash: .94; }
+  .entry { --squash: .985; }
+  .entry:active, .meal a:active { scale: var(--squash); transition-duration: var(--feel-press); }
+  .entry:active .picture { clip-path: polygon(0 0, 100% 0, 100% 0, 100% 0, 100% 100%, 0 100%); }
+  .to-buy label:active input, .to-buy input:active { scale: .82; transition-duration: var(--feel-press); }
+  .more-items button:active, .found-list button:active, .pick button:active { background-color: color-mix(in srgb, var(--brand) 9%, transparent); transition-duration: var(--feel-press); }
+  .timer-name:active, .resume a:active, .sources div > a:active, .meal a:active strong { translate: 0 1px; transition-duration: var(--feel-press); }
+  .logo:active img { rotate: -14deg; scale: .92; transition-duration: var(--feel-press); }
+  .logo img { transition: rotate var(--feel-settle) var(--feel-give), scale var(--feel-settle) var(--feel-give); }
+
+  /* A wrong field gives a small shake of the head. */
+  input[aria-invalid=true], textarea[aria-invalid=true] { animation: feel-no .36s var(--feel-ease); }
+  @keyframes feel-no { 20% { translate: -4px 0; } 45% { translate: 3px 0; } 70% { translate: -2px 0; } }
+}

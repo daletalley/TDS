@@ -83,3 +83,7 @@ PLAYWRIGHT_MODULE=/path/to/node_modules/playwright node tests/browser-checks.cjs
 The form service is always intercepted, so tests never send a message. `capture-work.cjs` refreshes the portfolio images; set `TDS_CAPTURE_SITES=1` to include the external sites.
 
 Optional settings: `TDS_PREVIEW_URL`, `TDS_BROWSER`, `TDS_BROWSER_PATH`, `TDS_OUTPUT_DIR`.
+
+## Homepage
+
+`home.css` and `home.js` run only on the homepage. `home.js` draws the sample website for whatever name is typed (five designs in `LOOKS`, the words that pick one in `GUESS`) and nothing else. `flip.js` is the falling paperwork that turns into the apps: pictures come from `assets/flip` (a wide and a tall one for each app), and the order comes from the `.flip-step` blocks in `index.html`. The typed name is only copied into the contact note. Check it with `node tests/home-checks.cjs`.

@@ -45,9 +45,8 @@
   }
 
   const reveals = document.querySelectorAll(
-    '.section-heading, .services-grid, .project, .process, .about-section > div, ' +
-    '.contact-intro, .contact-form, .capability-list, .workflow-demo, .delivery-intro, ' +
-    '.delivery-list, .scope-included, .automation-pricing, .automation-faq > div, .site-footer'
+    '.section-heading, .services-grid, .process, .about-section > div, ' +
+    '.contact-intro, .contact-form, .site-footer'
   );
   let observer;
   function reveal(element) {
@@ -66,7 +65,7 @@
         observer.observe(element);
       }
     });
-    document.querySelectorAll('.hero > .eyebrow, .hero > h1, .hero > .hero-copy, .hero > .hero-actions, .automate-hero-message, .app-shell > .topbar, .app-shell > .workspace, .app-shell > .content').forEach((element, index) => {
+    document.querySelectorAll('.hero > .eyebrow, .hero > h1, .hero > .hero-copy, .hero > .hero-actions, .app-shell > .topbar, .app-shell > .workspace, .app-shell > .content').forEach((element, index) => {
       element.style.setProperty('--tds-enter-delay', `${Math.min(index, 3) * 35}ms`);
       element.classList.add('motion-entry');
     });

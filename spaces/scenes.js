@@ -14,30 +14,46 @@ const FORMS = {
 };
 
 /**
- * Draws the sheets and the moment between two of them: the next space's color rises from the lower right as
- * one round front. Its radius follows the world's position, so a finger can push it forward and back.
+ * Draws the sheets and the moment between them: the next space's color rises from the lower right as one round
+ * front, and the large form drifts in with it. Both follow the space's `away`, so a finger can push them back.
  */
+const SOFT = 90; // How wide a band around the front the things on top take to change color, in pixels.
 export function createSky(element) {
-  let sheets = [];
-  let drawn = '';
+  const sheets = new Map(); // space id → { element, drift, key }
   return {
-    sync(palette, keys) {
-      const wanted = JSON.stringify([keys, palette.map(colors => colors.page)]);
-      if (wanted === drawn) return;
-      drawn = wanted;
-      sheets = palette.map((colors, index) => h('div', { class: 'sheet', style: { background: colors.page } }, drawing(FORMS[keys[index]], 'scene')));
-      element.replaceChildren(...sheets);
+    /** `worlds` holds every space on screen or on its way out: { id, key, page }. Sheets are kept, so a new color can fade in. */
+    sync(worlds) {
+      for (const [id, sheet] of sheets) if (!worlds.some(world => world.id === id)) { sheet.element.remove(); sheets.delete(id); }
+      for (const { id, key, page } of worlds) {
+        let sheet = sheets.get(id);
+        if (!sheet) {
+          const drift = h('div', { class: 'drift' });
+          sheet = { drift, element: h('div', { class: 'sheet', hidden: true }, drift) };
+          sheets.set(id, sheet);
+          element.append(sheet.element);
+        }
+        sheet.element.style.background = page;
+        if (sheet.key !== key) { sheet.key = key; sheet.drift.replaceChildren(drawing(FORMS[key], 'scene')); }
+      }
     },
-    /** Returns the round front, so anything on the page can tell which color it is sitting on. */
-    draw(from, to, share, { width, height }) {
-      const x = width * .8, y = height * 1.06;
-      const radius = to === from ? 0 : share * Math.hypot(x, y);
-      sheets.forEach((sheet, index) => {
-        const rising = index === to && to !== from;
-        sheet.hidden = index !== from && !(rising && share > 0);
-        sheet.style.clipPath = rising ? `circle(${radius.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)` : '';
-      });
-      return (px, py) => Math.hypot(px - x, py - y) < radius;
+    /** Returns how much of each space's color is under a point, so anything on the page can match what it sits on. */
+    draw(views, { width, height }) {
+      const x = width * .8, y = height * 1.06, reach = Math.hypot(x, y) + SOFT;
+      const base = Math.max(0, views.findLastIndex(view => view.away <= 0)); // The topmost sheet that fills the screen.
+      const fronts = views.map(({ id, away }, index) => ({ id, away, index, radius: index > base ? (1 - away) * reach : Infinity }));
+      for (const { element: sheet } of sheets.values()) if (!fronts.some(({ id, index }) => index >= base && sheets.get(id)?.element === sheet)) sheet.hidden = true;
+      for (const { id, away, index, radius } of fronts) {
+        if (index < base || !sheets.has(id)) continue;
+        const { element: sheet, drift } = sheets.get(id);
+        sheet.hidden = false;
+        sheet.style.zIndex = index;
+        sheet.style.clipPath = index > base ? `circle(${radius.toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)` : '';
+        drift.style.transform = away ? `translateX(${(away * 34).toFixed(3)}%) rotate(${(away * 24).toFixed(3)}deg)` : '';
+      }
+      return (px, py) => {
+        const distance = Math.hypot(px - x, py - y);
+        return fronts.slice(base).map(({ id, radius }) => ({ id, share: Math.max(0, Math.min(1, (radius - distance) / SOFT + .5)) })).filter(({ share }) => share > 0);
+      };
     }
   };
 }
