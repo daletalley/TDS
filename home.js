@@ -25,6 +25,32 @@
     home: { line: 'Leaks, wires, and the thing in the attic.', act: 'Get someone out', also: 'Call', links: ['Services', 'Areas', 'Reviews'], art: '<i class="sun"></i>' + layer('land', '<ellipse cx="400" cy="650" rx="520" ry="90" fill="#08383d"/><g fill="#0a4a4f"><circle cx="90" cy="470" r="92"/><circle cx="160" cy="530" r="74"/><rect x="92" y="500" width="22" height="130"/></g>', HOUSE) + '<i class="smoke"></i><i class="smoke"></i><i class="smoke"></i>' + layer('house', '<rect x="520" y="130" width="54" height="130" fill="#d9583b"/><path d="M190 320h420v310H190Z" fill="#f6ead2"/><path d="M610 320h60v310h-60Z" fill="#dccba8"/><path d="M400 120 144 340h60L400 176l196 164h92Z" fill="#e66a45"/><path d="M400 176 218 328h364Z" fill="#f6ead2"/><g fill="#b98a3c"><circle cx="400" cy="262" r="32"/><rect x="236" y="380" width="104" height="104"/><rect x="460" y="380" width="104" height="104"/></g><path d="M360 630V500c0-24 18-40 40-40s40 16 40 40v130Z" fill="#0a4a4f"/><circle cx="424" cy="556" r="6" fill="#ffc94d"/><path d="M372 630h56l44 60H328Z" fill="#dccba8"/>', HOUSE) + '<i class="lamp"></i><i class="lamp"></i><i class="lamp"></i>' + layer('panes', '<path d="M288 380v104M236 432h104M512 380v104M460 432h104M400 230v64M368 262h64" stroke="#f6ead2" stroke-width="8"/>', HOUSE) },
     other: { line: 'Good work, close to home.', act: 'Get in touch', also: 'Call', links: ['About', 'Work', 'Find us'], art: `<div class="tiles">${TILES}</div>` }
   };
+  // Below the first screen each sample is a whole small site. Nav links go to these sections in order.
+  const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MORE = {
+    food: { act: 'go:0', also: 'call', sections: [
+      { type: 'rows', title: 'On the menu', note: 'Pie of the day: cherry', rows: [['Two eggs, any way', 'Toast and hash browns', '$8'], ['Biscuits & gravy', 'Sausage gravy, made here', '$9'], ['Patty melt', 'Rye, grilled onions, Swiss', '$11'], ['Slice of pie', 'Until it’s gone', '$5'], ['Coffee', 'Bottomless', '$3']] },
+      { type: 'hours', title: 'Hours', rows: [['Monday – Saturday', '6 AM – 2 PM'], ['Sunday', '7 AM – 1 PM']], open: [[7, 13], [6, 14], [6, 14], [6, 14], [6, 14], [6, 14], [6, 14]] },
+      { type: 'map', title: 'Find us', address: '1208 Main Street', note: 'Free parking out back' }] },
+    auto: { act: 'call', also: 'go:2', sections: [
+      { type: 'rows', title: 'Repairs', rows: [['Collision repair', 'We work with every insurer', 'Free estimate'], ['Paint & refinish', 'Matched to the factory color', ''], ['Frame straightening', 'Measured, not eyeballed', ''], ['Dents & dings', 'Most done the same day', '']] },
+      { type: 'hours', title: 'Hours', rows: [['Monday – Friday', '8 AM – 5:30 PM'], ['Saturday', '9 AM – noon'], ['Sunday', 'Closed']], open: [null, [8, 17.5], [8, 17.5], [8, 17.5], [8, 17.5], [8, 17.5], [9, 12]] },
+      { type: 'map', title: 'Find us', address: '4410 State Avenue', note: 'Pull into the left bay' }] },
+    salon: { act: 'book', also: 'call', sections: [
+      { type: 'rows', title: 'Services', rows: [['Haircut', 'Wash, cut and style', '$65'], ['Short cut', 'Clippers and scissors', '$35'], ['Color', 'Root touch-up to all over', 'from $120'], ['Blowout', 'An hour, start to finish', '$45']] },
+      { type: 'people', title: 'Stylists', people: [['Ava', 'Color', '#e9a7b8'], ['Mateo', 'Short cuts', '#46132f'], ['June', 'Curls', '#d9b26f']] },
+      { type: 'map', title: 'Find us', address: '310 West 39th Street', note: 'Upstairs, above the bakery' }] },
+    home: { act: 'request', also: 'call', sections: [
+      { type: 'rows', title: 'What we fix', rows: [['Leaks & drains', 'Found fast, fixed right', ''], ['Water heaters', 'Repaired or replaced in a day', ''], ['Sump pumps', 'Before the next storm', ''], ['Remodels', 'Kitchens and baths', 'Free quote']] },
+      { type: 'chips', title: 'Where we go', chips: ['Kansas City', 'Overland Park', 'Olathe', 'Lee’s Summit', 'Independence', 'Shawnee', 'Lenexa', 'Raytown'] },
+      { type: 'quotes', title: 'Reviews', quotes: [['Came out at 9 PM on a Sunday and had it fixed in an hour.', 'Dana R.'], ['Fair price, and told me what could wait.', 'Marcus T.'], ['Left it cleaner than they found it.', 'Priya S.']] }] },
+    other: { act: 'hello', also: 'call', sections: [
+      { type: 'facts', title: 'About us', text: 'A small team that answers its own phone.', facts: [['12', 'years open'], ['400+', 'neighbors helped'], ['1', 'number to call']] },
+      { type: 'tiles', title: 'Our work' },
+      { type: 'map', title: 'Find us', address: '22 Market Square', note: 'Open weekdays, 9 to 5' }] }
+  };
+  const PHONE = '<svg viewBox="0 0 24 24"><path d="M6.6 3.5 9 3l2 4.6-2 1.4a11 11 0 0 0 6 6l1.4-2 4.6 2-.5 2.4c-.2 1-1 1.6-2 1.6C10 19 5 14 5 5.5c0-1 .6-1.8 1.6-2Z" fill="currentColor"/></svg>';
+  const STREETS = '<svg class="s-streets" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice"><path d="M-10 70H410M-10 150H410M90-10V230M250-10V230M330-10 180 230" fill="none" stroke="currentColor" stroke-width="14" opacity=".16"/><path d="M-10 110H410M170-10V230" fill="none" stroke="currentColor" stroke-width="6" opacity=".1"/><rect x="190" y="160" width="50" height="40" rx="6" fill="currentColor" opacity=".08"/><circle cx="60" cy="30" r="22" fill="currentColor" opacity=".08"/></svg>';
   const GUESS = [
     ['auto', /\b(auto|autos|car|cars|collision|tires?|garage|motors?|mechanics?|body shop|towing|detail(ing)?|transmission|muffler|brakes?)\b/i],
     ['food', /\b(diner|caf[eé]|coffee|grill|kitchen|pizz\w*|bbq|barbecue|bar|taco\w*|bakery|bakes?|restaurant|eats|deli|burgers?|bistro|catering|donuts?|pub|brew\w*)\b/i],
@@ -41,19 +67,105 @@
   const caret = el('i', 'try-caret'), mark = el('i', 'try-mark');
   let look = '', picked = false, typed = false, turn = 0;
 
+  const said = className => el('span', `s-said${className ? ` ${className}` : ''}`);
+  function hoursNow(open) {
+    const now = new Date(), today = open[now.getDay()], hour = now.getHours() + now.getMinutes() / 60;
+    const clock = h => `${h % 12 || 12}${h % 1 ? ':30' : ''} ${h < 12 ? 'AM' : 'PM'}`;
+    if (today && hour >= today[0] && hour < today[1]) return [true, `Open now · until ${clock(today[1])}`];
+    for (let ahead = today && hour < today[0] ? 0 : 1; ahead < 8; ahead++) {
+      const day = open[(now.getDay() + ahead) % 7];
+      if (day) return [false, `Closed · opens ${ahead === 0 ? 'today' : ahead === 1 ? 'tomorrow' : WEEK[(now.getDay() + ahead) % 7]} at ${clock(day[0])}`];
+    }
+    return [false, 'Closed'];
+  }
+  function section(part, index) {
+    const box = el('section', `s-sec is-${part.type}`); box.dataset.part = index;
+    box.append(el('h3', 's-h', part.title));
+    if (part.note) box.append(el('p', 's-note', part.note));
+    if (part.type === 'rows') { const list = el('div', 's-rows'); part.rows.forEach(([what, about, price]) => { const row = el('div', 's-row'); const name = el('div'); name.append(el('b', '', what), el('small', '', about)); row.append(name, el('i'), el('span', '', price)); list.append(row); }); box.append(list); }
+    if (part.type === 'hours') { const [open, text] = hoursNow(part.open); box.querySelector('.s-h').after(el('p', `s-open${open ? ' is-open' : ''}`, text)); const list = el('div', 's-rows'); part.rows.forEach(([days, time]) => { const row = el('div', 's-row'); row.append(el('b', '', days), el('i'), el('span', '', time)); list.append(row); }); box.append(list); }
+    if (part.type === 'map') { const map = el('div', 's-map'); map.innerHTML = STREETS + '<i class="s-pin"></i>'; const where = el('p', 's-where'); where.append(el('b', '', part.address), el('span', '', 'Kansas City')); const go = el('span', 's-btn', 'Get directions'); go.dataset.do = 'pin'; box.append(map, where, go); }
+    if (part.type === 'people') { const list = el('div', 's-people'); part.people.forEach(([who, good, tint]) => { const card = el('div', 's-person'); const face = el('i', '', who[0]); face.style.background = tint; const book = el('span', 's-btn is-small', `Book ${who}`); book.dataset.do = `book:${who}`; card.append(face, el('b', '', who), el('small', '', good), book); list.append(card); }); box.append(list); }
+    if (part.type === 'chips') { const list = el('div', 's-chips'); part.chips.forEach(text => list.append(el('span', '', text))); box.append(list, el('p', 's-note', 'Not on the list? Call. We probably still come out.')); }
+    if (part.type === 'quotes') { const list = el('div', 's-quotes'); part.quotes.forEach(([words, who]) => { const card = el('figure'); card.append(el('i', '', '★★★★★'), el('blockquote', '', `“${words}”`), el('figcaption', '', who)); list.append(card); }); box.append(list); }
+    if (part.type === 'facts') { box.append(el('p', 's-lede', part.text)); const list = el('div', 's-facts'); part.facts.forEach(([big, small]) => { const fact = el('div'); fact.append(el('b', '', big), el('small', '', small)); list.append(fact); }); box.append(list); }
+    if (part.type === 'tiles') { const grid = el('div', 's-gallery'); grid.innerHTML = TILES; box.append(grid); }
+    return box;
+  }
   function page(kind, key) {
-    const { line, act, also, links, art } = LOOKS[key];
+    const { line, act, also, links, art } = LOOKS[key], more = MORE[key];
     const root = el('div', `sample sample-${key}${kind === 'phone' ? ' is-phone' : ''}`);
     const bar = el('div', 's-bar');
-    const nav = el('span', 's-links'); links.forEach(text => nav.append(el('span', '', text)));
-    bar.append(el('b', 's-brand'), nav, el('span', 's-menu'));
+    const nav = el('span', 's-links'); links.forEach((text, index) => { const link = el('span', '', text); link.dataset.do = `go:${index}`; nav.append(link); });
+    const brand = el('b', 's-brand'); brand.dataset.do = 'top';
+    const menu = el('span', 's-menu'); menu.dataset.do = 'menu';
+    bar.append(brand, nav, menu);
     const copy = el('div', 's-copy'), actions = el('div', 's-acts');
-    actions.append(el('span', 's-act', act), el('span', 's-also', also));
+    const first = el('span', 's-act', act), second = el('span', 's-also', also);
+    first.dataset.do = more.act; second.dataset.do = more.also;
+    actions.append(first, second);
     const title = el('div', 's-title'); title.append(el('div', 's-name'));
     copy.append(title, el('p', 's-line', line), actions);
     const picture = el('div', 's-art'); picture.innerHTML = art; // Fixed artwork from this file, never what was typed.
-    root.append(bar, picture, copy);
+    const hero = el('div', 's-hero'); hero.append(picture, copy);
+    const scroll = el('div', 's-scroll'); scroll.append(hero, ...more.sections.map(section));
+    const foot = el('footer', 's-foot'), again = el('span', 's-btn', act); again.dataset.do = more.act;
+    foot.append(said('s-big'), el('p', '', line), again, el('small', '', 'A sample site by Talley Digital Studio'));
+    scroll.append(foot);
+    const drawer = el('div', 's-drawer'); links.forEach((text, index) => { const link = el('span', '', text); link.dataset.do = `go:${index}`; drawer.append(link); });
+    const close = el('span', 's-x', '×'); close.dataset.do = 'menu'; drawer.prepend(close);
+    root.append(scroll, bar, drawer);
+    root.scroller = scroll;
+    let ticking = 0;
+    scroll.addEventListener('scroll', () => { ticking ||= requestAnimationFrame(() => { ticking = 0; settleBar(root); }); }, { passive: true });
+    root.addEventListener('click', event => { const node = event.target.closest('[data-do]'); if (node && root.contains(node)) doIt(root, node.dataset.do, node); });
     return root;
+  }
+  /** The bar turns solid once the first screen moves, and the link for the section in view is marked. */
+  function settleBar(root) {
+    const scroll = root.scroller, top = scroll.scrollTop, bar = root.querySelector('.s-bar').offsetHeight;
+    root.classList.toggle('is-down', top > 6);
+    let here = -1; scroll.querySelectorAll('.s-sec').forEach((part, index) => { if (part.offsetTop - bar - 2 <= top) here = index; });
+    root.querySelectorAll('.s-links [data-do]').forEach((link, index) => link.classList.toggle('is-here', index === here));
+  }
+  const glide = (scroll, top) => scroll.scrollTo({ top, behavior: still.matches ? 'auto' : 'smooth' });
+  const nameIn = root => root.querySelector('.s-brand').textContent || 'Your business';
+  function doIt(root, what, node) {
+    const [verb, arg] = what.split(':');
+    tried();
+    if (verb === 'menu') { root.classList.toggle('is-menu'); return; }
+    root.classList.remove('is-menu');
+    if (verb === 'top') { glide(root.scroller, 0); return; }
+    if (verb === 'go') { const part = root.querySelectorAll('.s-sec')[arg]; glide(root.scroller, part.offsetTop - root.querySelector('.s-bar').offsetHeight + 1); return; }
+    if (verb === 'pin') { const map = node.closest('.s-sec') || root.querySelector('.s-map')?.closest('.s-sec'); if (!map) return; if (!node.closest('.s-sec')) glide(root.scroller, map.offsetTop - root.querySelector('.s-bar').offsetHeight + 1); const pin = map.querySelector('.s-pin'); pin.classList.remove('is-dropping'); pin.offsetWidth; pin.classList.add('is-dropping'); return; }
+    openSheet(root, verb, arg);
+  }
+  const later = (days, hour) => { const day = new Date(); day.setDate(day.getDate() + days); return `${days === 1 ? 'Tomorrow' : WEEK[day.getDay()]} ${hour}`; };
+  /** A sheet slides up inside the sample: calling, booking, asking. It's a sample, and it says so. */
+  function openSheet(root, verb, who) {
+    root.querySelector('.s-sheet')?.remove();
+    const name = nameIn(root), card = el('div', 's-sheet'), body = el('div', 's-card'), shut = el('span', 's-x', '×');
+    card.append(body); body.append(shut);
+    const close = () => { card.classList.add('is-going'); setTimeout(() => card.remove(), still.matches ? 0 : 260); };
+    shut.addEventListener('click', event => { event.stopPropagation(); close(); });
+    card.addEventListener('click', event => { if (event.target === card) close(); });
+    const real = el('span', 's-btn', 'Get the real one →');
+    real.addEventListener('click', event => { event.stopPropagation(); close(); take(); document.querySelector('[data-real]')?.click(); });
+    const sample = text => el('p', 's-fine', text);
+    const done = (title, text) => { body.replaceChildren(shut, el('i', 's-check', '✓'), el('h4', '', title), el('p', '', text), sample('This is a sample, so nothing was sent. On your site it would be real.'), real); };
+    const pick = (title, options, then) => {
+      const list = el('div', 's-chips is-pick'); options.forEach(option => { const chip = el('span', '', option); chip.addEventListener('click', event => { event.stopPropagation(); then(option); }); list.append(chip); });
+      body.append(el('h4', '', title), list);
+    };
+    if (verb === 'call') {
+      const ring = el('i', 's-ring'); ring.innerHTML = PHONE;
+      body.append(ring, el('h4', '', `Calling ${name}…`), el('p', 's-dim', '(913) 555-0142'));
+      setTimeout(() => { if (!card.isConnected) return; body.replaceChildren(shut, ring, el('h4', '', 'Nobody’s home'), el('p', '', 'This is a sample site. On yours, this button rings your phone, straight from a customer’s pocket.'), real); ring.classList.add('is-quiet'); }, still.matches ? 0 : 1800);
+    }
+    if (verb === 'book') pick(who ? `A time with ${who}` : 'Pick a time', [later(1, '10:00'), later(1, '2:30'), later(2, '11:00'), later(3, '4:15')], time => done('You’re booked', `${time} ${who ? `with ${who}` : 'at ' + name}. A reminder goes out the day before.`));
+    if (verb === 'request') pick('What’s going on?', ['A leak', 'No hot water', 'Something’s clogged', 'Something else'], problem => done('Help is on the way', `${name} will call you back within 15 minutes about: ${problem.toLowerCase()}.`));
+    if (verb === 'hello') pick('What can we help with?', ['A quote', 'A question', 'Just saying hi'], why => done('Thanks!', `${name} will write back today about ${why === 'Just saying hi' ? 'your hello' : why.toLowerCase()}.`));
+    root.append(card);
   }
   /** As big as it can be in two lines or so, whatever was typed. Grows or shrinks into its new size. */
   function fit(node) {
@@ -118,7 +230,7 @@
   function name(text) {
     const shown = text.trim() || 'Your business';
     // Only the newest page changes, so the one being covered keeps its own name.
-    for (const node of document.querySelectorAll('.sample:last-child :is(.s-name, .s-brand), [data-address]')) if (node.matches('.s-name')) write(node, shown); else node.textContent = shown;
+    for (const node of document.querySelectorAll('.sample:last-child :is(.s-name, .s-brand, .s-said), [data-address]')) if (node.matches('.s-name')) write(node, shown); else node.textContent = shown;
     document.querySelectorAll('.sample:last-child .s-name').forEach(fit);
     steer();
     fitInput();
@@ -181,6 +293,7 @@
     }
   }
   const take = () => { turn++; };
+  const tried = () => document.querySelector('#try-stage')?.classList.add('is-tried');
   if (input && screens.length) {
     document.querySelector('.try-head').append(caret); document.querySelector('#try-kinds').append(mark);
     // Someone may have started typing before this script arrived.
@@ -203,6 +316,15 @@
     kinds.forEach(button => button.addEventListener('click', () => { take(); picked = true; wear(button.dataset.look, button); if (!typed) { input.value = { food: 'Rosie’s Diner', auto: 'Miller Collision', salon: 'Luna Hair', home: 'Hart Plumbing', other: 'Your Business' }[button.dataset.look]; name(input.value); } }));
     document.querySelector('[data-real]')?.addEventListener('click', take);
     new ResizeObserver(() => { name(input.value); point(); }).observe(stage);
+    // Mouse and trackpad scroll the samples right away. On a touch screen a tap turns them on, so the page itself still scrolls past.
+    const coarse = matchMedia('(pointer: coarse)');
+    const hint = el('span', 'try-tip', coarse.matches ? 'Tap to try it' : 'Scroll it, click it'); hint.setAttribute('aria-hidden', 'true');
+    const finished = el('span', 'try-done', 'Done'); finished.setAttribute('aria-hidden', 'true');
+    const hint2 = hint.cloneNode(true); hint2.classList.add('is-phone-tip'); document.querySelector('.try-browser').append(hint); document.querySelector('.try-phone').append(hint2); stage.append(finished);
+    stage.addEventListener('pointerdown', () => { take(); stage.classList.add('is-live'); tried(); });
+    stage.addEventListener('wheel', () => { take(); tried(); }, { passive: true });
+    finished.addEventListener('click', event => { event.stopPropagation(); stage.classList.remove('is-live'); });
+    document.addEventListener('pointerdown', event => { if (!stage.contains(event.target)) stage.classList.remove('is-live'); });
     if (!still.matches && !early) show();
     still.addEventListener('change', take);
   }
