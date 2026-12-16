@@ -2,7 +2,7 @@
 .flip { --flip-edge: max(var(--tds-gutter),calc((100vw - 1480px) / 2)); --bg: #15171d; --fg: #fff; position: relative; background: var(--bg); color: var(--fg); transition: background-color .8s var(--tds-ease), color .5s; }
 .flip-canvas, .flip-frame, .flip-dots { display: none; }
 .flip-steps { display: grid; gap: 72px; width: min(var(--tds-content),calc(100% - var(--tds-gutter) * 2)); margin: 0 auto; padding: clamp(72px,9vw,130px) 0; }
-.flip-step h3 { margin: 0 0 14px; font-size: var(--t2); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; } .flip-step p { margin: 0 0 24px; font-size: var(--t4); letter-spacing: -.02em; line-height: 1.4; max-width: 24ch; }
+.flip-step h3 { margin: 0 0 14px; font-size: var(--t2); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; } .flip-step p { margin: 0 0 24px; font-size: var(--t4); letter-spacing: -.02em; line-height: 1.4; max-width: 24ch; text-wrap: pretty; }
 .flip-open { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 2px solid; font-size: var(--t5); font-weight: 600; } .flip-still { width: 100%; height: auto; margin-top: 28px; border-radius: 18px; } .flip:not(.is-live) .flip-mess p { display: none; }
 .is-live { height: 540vh; transition: color .3s; }
 .is-live .flip-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
@@ -14,7 +14,7 @@
 .is-live .flip-step.is-past { translate: 0 calc(-50% - 34px); }
 .is-live .flip-step.is-on { opacity: 1; translate: 0 -50%; transition: opacity .6s .12s, translate .9s .12s var(--tds-ease); pointer-events: auto; }
 /* While the papers fly, the words wait. */
-.is-live.is-turning .flip-step.is-on:not(.flip-mess) { opacity: 0; translate: 0 calc(-50% + 34px); pointer-events: none; transition: opacity .2s, translate .4s; } .is-live .flip-dots { transition: opacity .3s; } .is-live.is-turning .flip-dots:not(:focus-within) { opacity: 0; }
+.is-live.is-turning .flip-step.is-on:not(.flip-mess) { opacity: 0; translate: 0 calc(-50% + 34px); pointer-events: none; transition: opacity .2s, translate .4s; } .is-live.is-turning .flip-step.is-on:has(:focus-visible) { opacity: 1; pointer-events: auto; } .is-live .flip-dots { transition: opacity .3s; } .is-live.is-turning .flip-dots:not(:focus-within) { opacity: 0; }
 .is-live .flip-step .flip-open { min-height: 54px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--fg); color: var(--bg); transition: scale .3s var(--tds-ease); } .is-live .flip-open span { transition: translate .3s var(--tds-ease); } .is-live .flip-open:hover span { translate: 4px 0; } .is-live .flip-open:active { scale: .96; }
 .is-live .flip-mess { left: 50%; width: min(90vw,900px); text-align: center; transform: translateX(-50%); } .flip-mess h2 { font-size: var(--t1); letter-spacing: -.05em; line-height: .94; } .is-live .flip-mess { text-shadow: 0 0 40px #15171d, 0 0 14px rgb(21 23 29 / .8); } .is-live.is-gathering .flip-mess { opacity: 0; transition: opacity .3s; } .is-live .flip-mess p { max-width: none; margin: 26px 0 0; opacity: .75; }
 .is-live .flip-dots { position: absolute; z-index: 3; bottom: 18px; left: 50%; display: flex; gap: 2px; translate: -50% 0; transition: opacity .4s; } .is-live[data-step=mess] .flip-dots { opacity: 0; pointer-events: none; } .is-live .flip-dots:focus-within { opacity: 1; pointer-events: auto; }

@@ -18,7 +18,7 @@
       action: 'Check the calendar and reply.'
     },
     order: {
-      message: 'Hi, I’m Alex. Any word on my order, DEMO-1042?',
+      message: 'Hi, I’m Alex. Any word on my order, #1042?',
       category: 'Order question',
       reply: 'Thanks, we got your question. Someone will check your order and write back.',
       action: 'Check the order and reply.'

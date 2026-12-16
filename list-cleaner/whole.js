@@ -4,7 +4,10 @@ import { rowNumber } from './engine.js';
 import { createGrid } from './grid.js';
 import { withEdits } from './session.js';
 import { highlightCells, wipeTable } from './motion.js';
-import { describeFixes } from './summary.js';
+import { countFixes, describeFixes } from './summary.js';
+
+/** Fingers tap and mice click, so the help says whichever this screen is for. */
+const coarse = matchMedia('(pointer: coarse)');
 
 /** How many characters wide a column needs to be, going by its longest ordinary values. */
 function columnWidths({ source }, result) {
@@ -21,7 +24,8 @@ export function createWholeList(app, only = null) {
   const number = row => rowNumber(session.list.source, row);
   const note = h('p', { class: 'whole-note', role: 'status' });
   const choices = ['before', 'after'].map(name => button(name === 'before' ? 'Before' : 'After', () => showAs(name), { key: name }));
-  const removed = button('Show removed rows', () => showAs('removed'), { kind: 'text', key: 'removed' });
+  // The same link brings the clean list back, so there is always a way out of the removed rows.
+  const removed = button('Show removed rows', () => showAs(showing === 'removed' ? 'after' : 'removed'), { kind: 'text', key: 'removed' });
   const header = button('My first row is headings', () => { session.readAgain({ header: !session.list.source.header }); toast('We read your list again from the start.', { label: 'Undo', run: session.undo }); }, { kind: 'text', key: 'header' });
   const bar = h('div', { class: 'whole-bar' },
     h('div', { class: 'choice', role: 'group', 'aria-label': 'Show your list' }, choices),
@@ -50,7 +54,12 @@ export function createWholeList(app, only = null) {
     if (row?.reason) return render(note, `Row ${number(row.index)} was ${row.reason === 'merged' ? 'combined with' : 'an exact copy of'} row ${number(row.into)}. `, button('Keep this row', () => keep(row.index), { kind: 'text', key: 'keep-row' }));
     if (showing === 'removed') return render(note, 'No rows were removed.');
     if (filter) return render(note, `Only rows where ${describeFixes(session).find(({ name }) => name === filter)?.text.replace(/^[\d,]+ /, '') ?? 'something changed'}. `, button('Show all rows', () => { filter = null; update(); }, { kind: 'text', key: 'show-all' }));
-    return render(note, showing === 'before' ? 'This is your list as it came in.' : [h('span', { class: 'key changed' }, 'Green'), ' was changed. ', session.result.problems > 0 && [h('span', { class: 'key problem' }, 'Pink'), ' may be wrong. '], 'Click a cell to change it.'].flat());
+    const { list, result } = session;
+    const changed = countFixes(result) > 0 || list.edits.size > 0;
+    return render(note, showing === 'before' ? 'This is your list as it came in.' : [
+      changed ? [h('span', { class: 'key changed' }, 'Green'), ' was changed. '] : 'Nothing needed changing. ',
+      result.problems > 0 && [h('span', { class: 'key problem' }, 'Pink'), ' may be wrong. '],
+      `${coarse.matches ? 'Tap' : 'Click'} a cell to change it.`].flat(2).filter(Boolean));
   }
   function keep(row) {
     const merged = new Map(session.list.merged);
@@ -69,11 +78,14 @@ export function createWholeList(app, only = null) {
   /** Rows and cells move to show what changed, except when the whole table is new. */
   function update({ arriving = false, lively = !arriving } = {}) {
     const { list, result } = session;
+    // Keeping the last removed row leaves nothing to show here, so the clean list comes back.
+    if (showing === 'removed' && !result.removed.length) showing = 'after';
     choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.key === showing)));
     removed.hidden = !result.removed.length;
-    removed.lastChild.textContent = `Show removed rows (${result.removed.length.toLocaleString()})`;
+    removed.setAttribute('aria-pressed', String(showing === 'removed'));
+    removed.lastChild.textContent = showing === 'removed' ? 'Hide removed rows' : `Show removed rows (${result.removed.length.toLocaleString()})`;
     header.hidden = !list.source.choosable;
-    header.lastChild.textContent = list.source.header ? 'My first row is a customer, not headings' : 'My first row is headings';
+    header.lastChild.textContent = list.source.header ? 'First row isn’t headings' : 'First row is headings';
     const widths = columnWidths(list, result);
     const rows = { before: () => list.source.rows.map((_, index) => index).filter(row => !filter || isFiltered(row)), after: () => result.rows.map(row => row.index).filter(row => !filter || isFiltered(row)), removed: () => result.removed.map(row => row.index) }[showing]();
     grid.show(list.source.columns.map((name, index) => ({ name, index, width: widths[index] })), rows, lively);

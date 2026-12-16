@@ -234,7 +234,7 @@
   // Each page's color is written once, in the stylesheet.
   const washes = steps.map(step => { section.dataset.step = step.dataset.page; const hex = parseInt(getComputedStyle(section).getPropertyValue('--bg').trim().slice(1), 16); return [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(part => part / 255).concat(1); });
   section.dataset.step = 'mess';
-  let view = [0, 0], box = [0, 0, 0, 0], near = false, loaded = false, running = 0, now = -1, pace = 0, arriving = -1, fromAbove = true, below = null, shown = -1, clock = 0, before = 0, last = -1, idle = 0, calm = 0, life = 0, source = [0, 0], lost = false, progress = 0, sharp;
+  let hurry = 0, view = [0, 0], box = [0, 0, 0, 0], near = false, loaded = false, running = 0, now = -1, pace = 0, arriving = -1, fromAbove = true, below = null, shown = -1, clock = 0, before = 0, last = -1, idle = 0, calm = 0, life = 0, source = [0, 0], lost = false, progress = 0, sharp;
   const pointer = { x: 9999, y: 9999, px: 9999, py: 9999, vx: 0, vy: 0, on: 0, want: 0 };
   function measure() {
     const outer = canvas.getBoundingClientRect(), inner = frame.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2);
@@ -268,7 +268,9 @@
     // but never faster than about one app a second, speeding up and slowing down smoothly. The stage stays pinned
     // while it catches up. Arriving from above, it always starts at the beginning.
     if (now < 0) { now = fromAbove ? Math.min(goal, .1) : goal; pace = 0; }
-    const want = Math.max(-FASTEST, Math.min(FASTEST, (goal - now) / (idle > 140 ? .24 : .12)));
+    // Someone moving through with the keyboard gets there quickly, so the focused link is never hidden for long.
+    const fastest = stamp < hurry ? FASTEST * 3.4 : FASTEST;
+    const want = Math.max(-fastest, Math.min(fastest, (goal - now) / (idle > 140 ? .24 : .12)));
     pace += (want - pace) * (1 - Math.exp(-passed / 110));
     const step = pace * passed / 1000;
     if (Math.abs(goal - now) < .0004 || Math.sign(goal - now) !== Math.sign(goal - now - step)) { now = goal; pace = 0; } else now += step;
@@ -324,7 +326,7 @@
   const travel = (name, behavior) => { const index = pick(name); if (index < -1) return false; fromAbove = true; arriving = index + 1; if (index < 0) { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top, behavior }); } else goTo(index, behavior); return true; };
   document.querySelectorAll('.nav-apps a[data-app]').forEach(link => link.addEventListener('click', event => { if (live() && travel(link.dataset.app, 'smooth')) event.preventDefault(); }));
   // Moving through the links with a keyboard brings each app to the front.
-  steps.forEach((step, index) => index && step.addEventListener('focusin', () => { if (index !== shown) goTo(index - 1, 'instant'); }));
+  steps.forEach((step, index) => index && step.addEventListener('focusin', () => { if (index !== shown) { hurry = performance.now() + 2500; goTo(index - 1, 'instant'); } }));
   const live = () => section.classList.contains('is-live');
   const stop = () => { near = false; cancelAnimationFrame(running); running = 0; };
   /** Back to the plain list, on the same app. */
@@ -344,6 +346,7 @@
   try { setup(); } catch (error) { console.warn('Paperwork:', error.message); plain(); return; }
   measure(); announce(0);
   const asked = location.hash.match(/^#app-([\w-]+)$/)?.[1];
-  if (asked) { history.replaceState(null, '', location.pathname + location.search); requestAnimationFrame(() => travel(asked, 'smooth')); }
+  // The sections above finish their layout at load; aiming before that lands a page or two short.
+  if (asked) { history.replaceState(null, '', location.pathname + location.search); const go = () => requestAnimationFrame(() => travel(asked, 'smooth')); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
   sizer.observe(canvas); ahead.observe(section); watch.observe(section);
 })();

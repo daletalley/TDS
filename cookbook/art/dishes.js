@@ -2,7 +2,7 @@ import { INK, polar, range, circle, ellipse, path, line, box, at, blob, leaf, sc
 import { ingredientDrawing } from './ingredients.js';
 
 /**
- * Dishes are drawn from directly above, inside a circle of radius 100.
+ * Dishes are drawn from directly above, inside a circle of radius 100; drinks stand side-on in the same space.
  * `random` is seeded by the recipe, `has(drawing)` says whether the recipe uses an ingredient,
  * `count(drawing)` how many, and `mentions(words)` looks for words in the title and ingredients.
  */
@@ -219,10 +219,209 @@ function rice({ random, has }) {
     main.map((name, index) => piece(name, index * 46 - 20, 30 - index * 18, random(0, 60), .62, '#b3661a')).join('') + veg.slice(0, 3).map((name, index) => piece(name, -42 + index * 42, 58 - (index % 2) * 46, random(0, 90), .38, '#b3661a')).join('') + petals(random, 11, 48, 14) };
 }
 
-function drink({ random, has }) {
-  const fruit = ['lemon', 'lime', 'orange'].find(has);
-  const fill = has('darkCup') ? '#4a2a1c' : has('berries') ? INK.tomato : has('milk') ? INK.pith : INK.lemon;
-  return { outline: disc, body: circle(0, 0, 100, INK.cream) + ring(94, INK.steel, 2) + circle(0, 0, 85, fill) + (fill === INK.pith ? path(blob(random, 70, 66, 12, .06), INK.tan, 'opacity=".45"') + line('M-44 10C-36 -26 30 -32 40 -2C46 20 10 34 -10 22', INK.cream, 7) + loose(random, 34, 64, () => circle(0, 0, 1.500, INK.brown)) : '') + [[-34, -24, 15], [28, 34, -20], [-26, 42, 40]].map(([x, y, turn]) => at(x, y, turn, 1, box(-19, -19, 38, 38, 5, INK.cream).replace('/>', ' opacity=".55"/>') + line('M-11 8V-11H8', INK.cream, 3.500))).join('') + (fruit ? piece(fruit, 34, -34, 10, .8, INK.crust) : '') + petals(random, green(has) ? 7 : 0, 26, 24) + gloss(76, INK.cream, 6) };
+/** Tea, coffee, cocoa and the like are served hot: no ice in them, and a little steam instead. */
+const HOT = /\b(?:tea|chai|coffee|cocoa|hot chocolate|toddy|latte|cappuccino|espresso|mocha|mulled|wassail|cider|eggnog|sahlab|salep|atole|champurrado|posset)\b/;
+const COLD = /\b(?:iced|ice|frapp\w*|cold|chilled|smoothie|(?:milk)?shakes?|lemonade|punch|slush\w*|float|sangria|kombucha|soda)\b/;
+const HOT_NAMES = /\b(?:hot|warm|mulled|toddy|boilo|wass[ae]i?l|chai|tea|tisane|coffee|cocoa|latte|cappuccino|espresso|caf[eé])/;
+const COLD_NAMES = /\bcola\b|soda|juice|lemonade|lassi|smoothie|shake|cocktail|martini|daiquiri|liqueur|cordial|limoncello|kefir|ayran|sharbat|cherbet|sangr|bitters|fizz|mojito|horchata|jigarthanda|bubble tea|boba|dalgona|extract|concentrate|eggs?\b|\bmix\b|\bmilk\b(?! tea)/;
+/** What is in the glass, by colour. The title is asked first, so "Banana Coffee Frappe" is coffee and not banana. */
+const POURS = [
+  [/white (?:sangr|wine)|elderflower|white grape/, '#ecd27e'], [/\bcola\b|sarsaparilla|root beer|pepper soda|coffee liqueur|kahl[uú]a/, '#3d1d12'],
+  [/chapman|campari|aperol/, '#d4472b'], [/hibiscus|sorrel|bissap|karkanji|zobo|grenadine|cherr|sangr|mulled|wine|wassail|feuerzangen|dogwood|dereni|cranberr|pomegranate|grape|boilo/, '#93203a'],
+  [/strawberr|raspberr|watermelon|berry|rhubarb|prickly pear|daiquiri|rose/, '#e2667a'], [/chocolate|cocoa|nesquik|xocolatl|champurrado|mocha/, '#7b4630'],
+  [/frapp|dalgona|latte|au lait|cappuccino|mazagran|iced coffee/, '#a9724a'], [/coffee|espresso/, '#4a2819'],
+  [/butter tea|sahlab|salep|atole/, '#dcbc8a'], [/chai|karak|milk tea|dud patti|london fog|bubble tea|boba|yogi tea|jigarthanda/, '#c0895a'],
+  [/green tea|matcha|green leaf|avocado|kiwi|cucumber|mojito|aam panna|green mango|spinach|kale|mint tea|tisane|louisa/, '#a5b85a'],
+  [/rooibos|hawthorn/, '#a3431c'], [/\btea\b/, '#b5631e'], [/tomato/, INK.tomato], [/carrot/, '#e88130'],
+  [/mango|papaya|orange|tropic|peach|apricot|calamansi|sherbet|agbalumo|baobab/, '#f2a23c'],
+  [/ginger ale|cream soda|switchel|apple|cider|kombucha|beer|pito|ginger|hazelnut|holiday soda/, '#ddaa4e'],
+  [/date|tamarind|raisin|lekhchef|tmer|peanut butter|carrot cake/, '#9c6b45'], [/banana|eggnog|egg punch|eierpunsch|egg soda|custard/, '#f1d88f'],
+  [/lemon|lime|citrus|sour mix|limoncello|sharbat|shikanjvi|jal-?jeera|energy|sports|rehydration|anise|habet|soda|fizz/, '#f3df8a'],
+  [/milk|lassi|ayran|kefir|leben|yogh?urt|horchata|borhani|ogi|adoyo|kunun|tiger nut|almond|oat|soy|sesame|vanilla|cream|thobwa|shake|creamy|white russian/, '#fbf3e2']
+];
+const WHITE = '#fbf3e2';
+const mix = (one, two, share) => `#${[1, 3, 5].map(at => Math.round(parseInt(one.slice(at, at + 2), 16) * (1 - share) + parseInt(two.slice(at, at + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`;
+const GLASS = '#e8eee6';
+const outlined = (d, width) => line(d, 'currentColor', width);
+/** Wisps of steam rising from a hot drink, starting at `from`. */
+const steamFrom = (x, from, count = 3) => range(count, index => {
+  const left = x + (index - (count - 1) / 2) * 22;
+  const top = from - 64 + index % 2 * 10;
+  return line(`M${left} ${from}C${left - 11} ${from - 14} ${left + 11} ${from - 26} ${left} ${from - 38}C${left - 10} ${from - 50} ${left + 8} ${top + 6} ${left + 2} ${top}`, INK.cream, 5 - index % 2, 'opacity=".75"');
+}).join('');
+/** A striped straw from (x, y) inside the drink, out over the rim to (tipX, tipY); under the surface it is seen through the drink. */
+const straw = (x, y, tipX, tipY, surface, colour = INK.red, width = 7) => {
+  const share = (y - surface) / (y - tipY);
+  const [midX, midY] = [x + (tipX - x) * share, surface];
+  const above = `M${midX} ${midY}L${tipX} ${tipY}`;
+  return line(`M${x} ${y}L${midX} ${midY}`, colour, width, 'opacity=".35"') + line(above, INK.cream, width) + line(above, colour, width, `stroke-dasharray="${width} ${width}" stroke-linecap="butt"`);
+};
+const cube = (x, y, turn, size = 22) => at(x, y, turn, 1, box(-size / 2, -size / 2, size, size, 4, INK.cream).replace('/>', ' opacity=".5"/>') + line(`M${-size / 2 + 5} ${size / 2 - 7}V${-size / 2 + 5}H${size / 2 - 7}`, INK.cream, 2.500));
+const bubbles = (random, count, left, right, top, bottom) => range(count, () => circle(random(left, right), random(top, bottom), random(1.500, 3), 'none', `stroke="${INK.cream}" stroke-width="1.400" opacity=".7"`)).join('');
+const mint = (x, y, turn, size = 1) => at(x, y, turn, size, at(-4, 0, -30, 1, leaf(26, 10, INK.sage, INK.olive)) + at(4, -2, -150, 1, leaf(24, 9, INK.sage, INK.olive)) + at(0, 0, -90, 1, leaf(22, 9, INK.lime, INK.olive)));
+const shine = (d, width = 5) => line(d, '#ffffff', width, 'opacity=".55"');
+/** Fruit perched on the rim of a glass, cut to sit on it. */
+const onRim = (name, x, y, size = .42) => name ? piece(name, x, y, name === 'banana' ? -30 : 0, size, INK.ink) : '';
+
+/** Glasses, cups and jugs, all seen from the side and a little above, so the top of the drink shows as an ellipse. */
+function tumbler({ random, pour, ice, fizz, garnish, sprig, thick, froth, pearls, scoop }) {
+  const body = 'M-40 -62L-33 78Q-33 85 -26 85H26Q33 85 33 78L40 -62Z';
+  const level = thick ? -52 : -42;
+  const side = 36 - (level + 62) * .048;
+  const drink = `M${-side} ${level}L-30 72Q-30 78 -24 78H24Q30 78 30 72L${side} ${level}Z`;
+  const top = mix(pour, '#ffffff', .22);
+  const withStraw = !scoop && (pearls || thick ? random() < .85 : random() < .6);
+  const tip = random() < .5 ? [28, -100] : [-26, -100];
+  const strawUnder = withStraw ? straw(tip[0] < 0 ? 10 : -8, 60, ...tip, level, pearls ? INK.leaf : [INK.red, INK.leaf, INK.ink][Math.floor(random(0, 3))], pearls ? 11 : 7) : '';
+  return {
+    outline: path(body) + ellipse(0, -62, 40, 9) + (withStraw ? outlined(`M0 -62L${tip.join(' ')}`, pearls ? 11 : 7) : '') + (scoop ? circle(0, -66, 30) : ''),
+    body: path(body, GLASS) + ellipse(0, -62, 40, 9, '#d9e2d6') + path(drink, pour) + (pearls ? range(14, index => circle(-22 + index % 5 * 11 + random(-2, 2), 70 - Math.floor(index / 5) * 10 + random(-2, 2), 5, INK.ink)).join('') : '') +
+      ellipse(0, level, side, 7.500, top) + (fizz ? bubbles(random, 16, -26, 26, level + 10, 70) : '') +
+      (froth ? path(blob(random, side + 1, froth === WHITE ? 10 : 16, 12, .08), froth === WHITE ? '#ffffff' : froth, `transform="translate(0 ${level - (froth === WHITE ? 3 : 8)})"`) + at(0, level - 4, 0, 1, loose(random, 8, 20, () => circle(0, 0, 1.800, froth === WHITE ? INK.shade : '#ffffff'))) : '') +
+      (ice ? cube(-14, level + 4, 18) + cube(13, level + 8, -14) + cube(-2, level + 26, 36, 20) : '') + strawUnder +
+      (scoop ? circle(0, -66, 30, scoop) + path('M-30 -60C-20 -52 -10 -62 0 -54C10 -62 20 -52 30 -60V-56C20 -46 10 -56 0 -48C-10 -56 -20 -46 -30 -56Z', scoop) + circle(-10, -76, 7, '#ffffff', 'opacity=".45"') : '') +
+      (sprig ? mint(-16, level - 8, 0, .9) : '') + shine('M-31 -50L-25 70') + line(`M${-40} -62A40 9 0 0 0 40 -62`, '#ffffff', 2, 'opacity=".8"') + onRim(garnish, 34, -64)
+  };
+}
+function sundae({ random, pour, chocolate, garnish }) {
+  const bowl = 'M-46 -36C-44 8 -26 34 -8 40H8C26 34 44 8 46 -36Z';
+  const foot = 'M-6 38V70C-6 72 -34 72 -34 80Q-34 84 -28 84H28Q34 84 34 80C34 72 6 72 6 70V38Z';
+  const tip = random() < .5 ? [34, -100] : [-34, -100];
+  const cream = [[0, -42, 44, 11], [-24, -52, 17, 13], [0, -58, 22, 16], [24, -52, 17, 13], [-11, -72, 15, 12], [11, -71, 14, 12], [0, -84, 10, 9]];
+  return {
+    outline: path(bowl) + path(foot) + cream.map(([x, y, rx, ry]) => ellipse(x, y, rx, ry)).join('') + outlined(`M0 -50L${tip.join(' ')}`, 8) + circle(3, -93, 7),
+    body: path(foot, GLASS) + path(bowl, GLASS) + path('M-41 -32C-39 6 -23 29 -7 34H7C23 29 39 6 41 -32Z', pour) + straw(tip[0] < 0 ? 8 : -8, 20, ...tip, -48, INK.red, 8) +
+      cream.map(([x, y, rx, ry]) => ellipse(x, y + 3, rx, ry, INK.shade) + ellipse(x, y, rx, ry, WHITE)).join('') + line('M-16 -74C-8 -80 8 -80 14 -74M-30 -55C-20 -62 -8 -60 0 -62C10 -60 20 -62 30 -55', INK.cream, 2.500) +
+      (chocolate ? line('M-34 -48C-30 -38 -26 -40 -22 -50M-14 -62C-12 -50 -6 -52 -4 -60M8 -66C10 -56 16 -54 18 -62M28 -50C30 -40 34 -40 38 -46', '#5a2e1c', 4) : at(0, -62, 0, 1, loose(random, 9, 20, () => box(-2.500, -1, 5, 2, 1, [INK.red, INK.lemon, INK.sage, INK.blush][Math.floor(random(0, 4))])))) +
+      line('M3 -93C5 -102 10 -104 14 -104', INK.leaf, 2.500) + circle(3, -92, 7.500, INK.red) + circle(1, -94, 2.200, INK.blush) + shine('M-36 -24C-34 0 -24 20 -12 28') + onRim(garnish, -40, -38, .32)
+  };
+}
+function jug({ random, pour, fruit, ice }) {
+  const body = 'M-56 -62L-52 -50C-70 -20 -72 40 -60 70Q-56 84 -42 84H34Q48 84 52 70C64 40 62 -20 44 -50L48 -62Z';
+  const spout = 'M-56 -62L-78 -70L-52 -48Z';
+  const handle = 'M44 -40C80 -44 84 30 50 46';
+  const wheels = [[-26, 20, 0], [14, 44, 40], [22, -6, 80], [-36, 58, 20]].map(([x, y, turn], index) => fruit[index % fruit.length] ? piece(fruit[index % fruit.length], x, y, turn, .32, mix(pour, '#000000', .3)) : '').join('');
+  return {
+    outline: path(body) + path(spout) + ellipse(-4, -62, 52, 8) + outlined(handle, 12),
+    body: line(handle, GLASS, 12) + line(handle, '#ffffff', 3, 'opacity=".6"') + path(spout, '#d9e2d6') + path(body, GLASS) + ellipse(-4, -62, 52, 8, '#d9e2d6') +
+      path('M-52 -30C-64 0 -66 42 -55 68Q-52 77 -41 77H33Q44 77 47 68C58 40 56 0 42 -30Z', pour) + ellipse(-5, -30, 47, 7, mix(pour, '#ffffff', .2)) + wheels +
+      (ice ? cube(-22, -28, 14) + cube(8, -26, -20) + cube(30, -20, 30, 18) : '') + shine('M-50 -24C-58 6 -58 40 -50 62') + line('M-56 -62A52 8 0 0 0 48 -62', '#ffffff', 2, 'opacity=".8"')
+  };
+}
+function stemmed({ random, pour, garnish, martini }) {
+  const bowl = martini ? 'M-64 -50L-4 22H4L64 -50Z' : 'M-60 -40C-58 6 -26 22 -4 22H4C26 22 58 6 60 -40Z';
+  const inside = martini ? 'M-53 -40L0 16L53 -40Z' : 'M-54 -30C-50 4 -24 15 0 15C24 15 50 4 54 -30Z';
+  const level = martini ? -40 : -30;
+  const foot = 'M-4 20V70C-4 72 -36 72 -36 80Q-36 84 -30 84H30Q36 84 36 80C36 72 4 72 4 70V20Z';
+  const top = martini ? -50 : -40;
+  const pick = martini || random() < .5;
+  return {
+    outline: path(bowl) + path(foot) + ellipse(0, top, martini ? 64 : 60, 10) + (pick ? outlined('M-20 -2L30 -86', 3) : ''),
+    body: path(foot, GLASS) + path(bowl, GLASS) + ellipse(0, top, martini ? 64 : 60, 10, '#d9e2d6') + path(inside, pour) + ellipse(0, level, martini ? 53 : 54, 7, mix(pour, '#ffffff', .2)) +
+      (pick ? line('M-20 -2L30 -86', INK.brown, 2.500) + (martini ? [[2, -38], [10, -52]].map(([x, y]) => circle(x, y, 7, INK.olive) + circle(x - 2, y - 2, 2, INK.lime)).join('') : circle(16, -62, 9, INK.red) + circle(13, -65, 2.500, INK.blush) + circle(22, -74, 7, INK.red)) : onRim(garnish ?? 'lime', 50, -44, .38)) +
+      shine(martini ? 'M-48 -40L-14 0' : 'M-48 -24C-44 -6 -32 4 -20 8') + line(`M${martini ? -64 : -60} ${top}A${martini ? 64 : 60} 10 0 0 0 ${martini ? 64 : 60} ${top}`, '#ffffff', 2, 'opacity=".8"')
+  };
+}
+function bottle({ random, pour }) {
+  const body = 'M-74 78V0C-74 -22 -54 -32 -52 -50V-70H-28V-50C-26 -32 -6 -22 -6 0V78Q-6 85 -14 85H-66Q-74 85 -74 78Z';
+  const glass = 'M30 14C30 42 40 52 52 52C64 52 74 42 74 14Z';
+  const foot = 'M50 50V74C50 76 34 76 34 80Q34 84 38 84H66Q70 84 70 80C70 76 54 76 54 74V50Z';
+  const label = random() < .5 ? INK.cream : INK.pith;
+  return {
+    outline: path(body) + box(-54, -88, 28, 22, 4) + path(glass) + path(foot) + ellipse(52, 14, 22, 5),
+    body: path(body, mix(pour, '#3a2a20', .25)) + path('M-68 72V4C-68 -14 -50 -24 -47 -40H-33C-30 -24 -12 -14 -12 4V72Q-12 78 -18 78H-62Q-68 78 -68 72Z', pour) + box(-54, -88, 28, 22, 4, INK.brown) + line('M-50 -80H-30', INK.crust, 3) +
+      box(-70, 14, 60, 44, 4, label) + line('M-60 28H-20M-56 38H-24', INK.red, 3) + circle(-40, 48, 4, INK.red) + shine('M-64 -4V8M-64 64V70', 5) +
+      path(foot, GLASS) + path(glass, GLASS) + ellipse(52, 14, 22, 5, '#d9e2d6') + path('M33 20C34 40 42 47 52 47C62 47 70 40 71 20Z', pour) + ellipse(52, 20, 19, 4, mix(pour, '#ffffff', .2)) + shine('M36 24C38 36 42 42 46 44', 3)
+  };
+}
+const china = random => [[INK.cream, INK.red], [INK.cream, INK.leaf], [INK.pith, INK.olive], [INK.cream, INK.yolk], [INK.blush, INK.cream]][Math.floor(random(0, 5))];
+function teacup({ random, pour, milky, art, bag, lemon }) {
+  const [cup, band] = china(random);
+  const body = 'M-62 -6C-62 40 -36 62 -18 64H18C36 62 62 40 62 -6Z';
+  const handle = 'M56 8C84 2 88 36 50 40';
+  const saucer = ellipse(0, 72, 88, 17);
+  return {
+    outline: saucer + path(body) + ellipse(0, -6, 62, 13) + outlined(handle, 10) + (bag ? box(-90, 18, 22, 20, 2) : ''),
+    body: ellipse(0, 72, 88, 17, INK.shade) + ellipse(0, 69, 86, 15, cup) + ellipse(0, 69, 50, 8, mix(cup, '#000000', .07)) + line(handle, mix(cup, '#000000', .1), 10) + line(handle, cup, 6) +
+      path(body, cup) + path('M-60 10C-58 18 -56 22 -54 26C-30 34 30 34 54 26C56 22 58 18 60 10C30 20 -30 20 -60 10Z', band) + box(-20, 62, 40, 6, 2, mix(cup, '#000000', .1)) +
+      ellipse(0, -6, 62, 13, mix(cup, '#000000', .1)) + ellipse(0, -4, 56, 10, pour) + (milky ? path(blob(random, 34, 6, 10, .12), WHITE, 'transform="translate(0 -4)"') : '') +
+      (art ? path('M0 4C-8 -2 -18 -4 -16 -10C-14 -14 -6 -14 0 -8C6 -14 14 -14 16 -10C18 -4 8 -2 0 4Z', mix(pour, '#000000', .1)) : ellipse(-18, -7, 14, 3, '#ffffff', -4).replace('/>', ' opacity=".3"/>')) +
+      (bag ? line('M-20 -6C-40 -18 -58 -14 -62 -8C-70 4 -78 10 -79 18', INK.cream, 1.400) + box(-90, 18, 22, 20, 2, INK.yolk) + box(-86, 22, 14, 6, 1, INK.cream) : '') + shine('M-50 6C-46 26 -34 42 -22 50', 4) +
+      (lemon ? piece('lemon', 62, 70, 0, .3, INK.shade) : '') + steamFrom(0, -24)
+  };
+}
+function mug({ random, pour, topping, stick }) {
+  const [cup, band] = china(random);
+  const body = 'M-52 -34V60Q-52 82 -30 82H22Q44 82 44 60V-34Z';
+  const handle = 'M42 -14C76 -18 78 48 42 46';
+  const whip = topping === 'cream';
+  return {
+    outline: path(body) + ellipse(-4, -34, 48, 10) + outlined(handle, 13) + (whip ? ellipse(-4, -42, 44, 20) : '') + (stick ? outlined('M14 -30L36 -82', 8) : ''),
+    body: line(handle, mix(cup, '#000000', .1), 13) + line(handle, cup, 7) + path(body, cup) + box(-52, 6, 96, 14, 0, band) + line('M-52 28H44', band, 2.500) +
+      ellipse(-4, -34, 48, 10, mix(cup, '#000000', .12)) + ellipse(-4, -32, 43, 8, pour) +
+      (stick ? line('M14 -30L36 -82', INK.brown, 8) + line('M16 -36L34 -78', INK.crust, 3) : '') +
+      (whip ? [[-4, -38, 40, 10], [-20, -46, 18, 11], [8, -48, 20, 12], [-6, -58, 16, 11], [-4, -68, 8, 7]].map(([x, y, rx, ry]) => ellipse(x, y + 3, rx, ry, INK.shade) + ellipse(x, y, rx, ry, WHITE)).join('') + at(-4, -50, 0, 1, loose(random, 10, 24, () => circle(0, 0, 1.600, INK.brown))) : '') +
+      (topping === 'marshmallow' ? [[-26, -36, 10], [-8, -40, -14], [12, -34, 24], [-12, -30, 4]].map(([x, y, turn]) => at(x, y, turn, 1, box(-8, -6, 16, 12, 3, INK.shade) + box(-8, -8, 16, 12, 3, INK.cream))).join('') : '') +
+      (topping === 'foam' ? path(blob(random, 26, 4.500, 9, .14), mix(pour, '#ffffff', .6), 'transform="translate(-4 -32)"') : '') + shine('M-42 -20V62', 5) + steamFrom(-4, whip ? -76 : -46, whip ? 2 : 3)
+  };
+}
+function teaGlass({ random, pour, sprig }) {
+  const body = 'M-30 -44C-34 -4 -24 24 -24 54Q-24 64 -14 64H14Q24 64 24 54C24 24 34 -4 30 -44Z';
+  const drink = 'M-28 -30C-30 -2 -21 24 -21 52Q-21 59 -13 59H13Q21 59 21 52C21 24 30 -2 28 -30Z';
+  return {
+    outline: ellipse(0, 72, 76, 15) + path(body) + ellipse(0, -44, 30, 7) + (sprig ? circle(-6, -58, 18) : ''),
+    body: ellipse(0, 74, 76, 15, mix(INK.steel, '#000000', .15)) + ellipse(0, 71, 74, 13, INK.steel) + ellipse(0, 71, 58, 9, mix(INK.steel, '#ffffff', .3)) + path(body, GLASS) + ellipse(0, -44, 30, 7, '#d9e2d6') +
+      path(drink, pour) + ellipse(0, -30, 28, 5.500, mix(pour, '#ffffff', .2)) + box(-26, 8, 52, 8, 0, INK.yolk) + range(7, index => circle(-21 + index * 7, 12, 1.800, INK.cream)).join('') + line('M-22 36C-8 30 8 30 22 36', INK.yolk, 3) +
+      (sprig ? mint(-6, -46, 0, 1.100) : '') + shine('M-22 -34C-24 -10 -18 16 -18 46', 4) + steamFrom(4, sprig ? -66 : -52, 2) + (random() < .5 ? box(48, 58, 14, 11, 2, INK.cream) + box(58, 52, 14, 11, 2, INK.pith) : '')
+  };
+}
+function glassMug({ pour, fruit }) {
+  const body = 'M-48 -46L-42 70Q-40 82 -28 82H22Q34 82 36 70L42 -46Z';
+  const handle = 'M38 -24C74 -26 76 46 36 44';
+  return {
+    outline: path(body) + ellipse(-3, -46, 45, 9) + outlined(handle, 12) + outlined('M10 -40L30 -92', 8),
+    body: line(handle, GLASS, 12) + line(handle, '#ffffff', 3, 'opacity=".6"') + path(body, GLASS) + ellipse(-3, -46, 45, 9, '#d9e2d6') + path('M-44 -30L-39 68Q-37 76 -28 76H22Q31 76 33 68L38 -30Z', pour) + ellipse(-3, -30, 41, 7, mix(pour, '#ffffff', .2)) +
+      line('M10 -40L30 -92', INK.brown, 8) + line('M12 -46L28 -88', INK.crust, 3) + (fruit ? piece(fruit, -20, -36, 10, .36, mix(pour, '#000000', .3)) : '') + at(26, -32, 20, .8, range(8, index => at(0, 0, index * 45, 1, path('M0 0L12 -3L16 0L12 3Z', INK.brown))).join('')) +
+      shine('M-38 -20L-33 66') + line('M-48 -46A45 9 0 0 0 42 -46', '#ffffff', 2, 'opacity=".8"') + steamFrom(-6, -58, 2)
+  };
+}
+
+/** A drink is drawn standing up, in the cup or glass it is poured into, so it never looks like a bowl of soup. */
+function drink({ random, has, mentions, title = '' }) {
+  const name = title.toLowerCase();
+  const says = pattern => pattern.test(name);
+  const either = pattern => says(pattern) || mentions(pattern);
+  // The title settles it when it can ("Café au Lait" made with cold concentrate is still hot); otherwise the ingredients do.
+  const hot = !says(COLD) && !says(COLD_NAMES) && (says(HOT_NAMES) || mentions(HOT) && !mentions(COLD));
+  const found = POURS.find(([pattern]) => says(pattern)) ?? POURS.find(([pattern]) => mentions(pattern));
+  let pour = found?.[1] ?? (hot ? '#b5631e' : has('milk') ? WHITE : '#f0c75a');
+  const creamy = either(/smoothie|lassi|shake|frapp|milk|yogh?urt|kefir|cream|banana/) && pour !== WHITE;
+  if (creamy && !says(/chocolate|coffee|cocoa|tea|chai|caf[eé]|lait|latte/)) pour = mix(pour, WHITE, .3);
+  const citrus = ['lemon', 'lime', 'orange'].find(has) ?? (either(/lemon/) ? 'lemon' : either(/\blime/) ? 'lime' : either(/orange/) ? 'orange' : undefined);
+  const fruit = ['berries', 'banana', 'peach', 'apple', 'blueberries'].find(has);
+  const leafy = either(/\bmint|mojito|ayran|borhani|herb/) || green(has);
+  if (hot) {
+    if (says(/mint tea|algerian|moroccan|maghreb|russian tea|turkish tea|atay|tisane|louisa|habet/)) return teaGlass({ random, pour, sprig: leafy || says(/mint|tisane|louisa/) });
+    if (either(/mulled|wass[ae]i?l|toddy|boilo|feuerzangen|punch|cider|wine|eggnog|posset/)) return glassMug({ pour, fruit: citrus ?? 'orange' });
+    if (either(/cocoa|chocolate|xocolatl|champurrado|atole|sahlab|salep|nesquik/)) return mug({ random, pour, topping: random() < .55 ? 'cream' : 'marshmallow' });
+    if (either(/coffee|espresso|latte|cappuccino|caf[eé]|mocha/)) {
+      const milky = either(/latte|au lait|cappuccino|milk|cream/);
+      return random() < .6 ? teacup({ random, pour, milky: false, art: milky }) : mug({ random, pour, topping: milky ? 'foam' : '' });
+    }
+    if (either(/chai|karak|masala|dud patti|london fog/)) return random() < .45 ? teacup({ random, pour, milky: true }) : mug({ random, pour, topping: 'foam', stick: random() < .5 });
+    return random() < .7 ? teacup({ random, pour, bag: says(/\btea\b/) && !says(/chai|milk/) && random() < .6, lemon: citrus === 'lemon' }) : mug({ random, pour });
+  }
+  if (says(/liqueur|limoncello|cordial|^grenadine$|syrup|extract|concentrate|sour mix|bitters|ume-?shu|dereni|cola de mono/)) return bottle({ random, pour });
+  if (says(/milkshake|shake\b|frapp|sundae/) && !says(/poultry/)) return sundae({ random, pour, chocolate: either(/chocolate|oreo|cocoa|coffee|mocha/), garnish: fruit === 'banana' ? 'banana' : undefined });
+  if (says(/punch|sangr|pitcher|jug/)) return jug({ random, pour, fruit: [citrus ?? 'orange', fruit === 'apple' || fruit === 'peach' ? fruit : 'lemon'], ice: !says(/percolator|egg/) });
+  if (says(/martini|daiquiri|margarita|cosmopolitan|cocktail|south side|fizz/) && !says(/white russian/)) return stemmed({ random, pour, garnish: citrus, martini: says(/martini/) });
+  if (either(/bubble tea|boba|tapioca pearl/)) return tumbler({ random, pour, thick: true, pearls: true });
+  const float = says(/float/);
+  const thick = either(/smoothie|lassi|ayran|kefir|leben|borhani|horchata|milk\b|lait|kunun|ogi|adoyo|thobwa|yogh?urt|shake/);
+  const fizz = either(/soda|fizz|sparkling|\bcola\b|ginger ale|seltzer|tonic|club soda|pop\b|kombucha|beer|pito/);
+  if (says(/dalgona/)) return tumbler({ random, pour: WHITE, thick: true, froth: '#c98d4f' });
+  return tumbler({ random, pour, thick, fizz, float, froth: either(/ayran|lassi|leben|kefir|borhani/) && !either(/smoothie/) && WHITE, sprig: leafy, scoop: float ? (either(/orange|sherbet/) ? '#f6b26b' : WHITE) : '',
+    ice: !thick && !float && !says(/juice|milk|warm/) && (says(/iced|lemonade|soda|cola|tea/) || random() < .8), garnish: thick ? (fruit === 'berries' ? 'berries' : fruit === 'banana' ? 'banana' : citrus && random() < .5 ? citrus : undefined) : citrus ?? (random() < .4 ? 'lemon' : undefined) });
 }
 
 function tacos({ random, has }) {

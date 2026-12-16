@@ -49,6 +49,8 @@
 .timer-strip :focus-visible { outline-color: var(--page); outline-offset: -2px; }
 .dock { position: sticky; z-index: 3; bottom: 0; display: flex; background: var(--ink); color: var(--page); }
 .dock .timer-strip { flex: 1; min-width: 0; }
+/* With no timers running, the bar is all "back to cooking", not a red tab on an empty black strip. */
+.dock:not(:has(.timer-strip)) { background: var(--brand); } .dock:not(:has(.timer-strip)) .resume { flex: 1; }
 .resume { display: flex; align-items: center; flex: none; max-width: 100%; min-height: 60px; padding-right: 10px; background: var(--brand); } .resume a { display: grid; flex: 1; min-width: 0; align-content: center; min-height: 52px; padding: 6px 14px 6px var(--edge); text-decoration: none; line-height: 1.3; } .resume span:not(.icon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .resume :focus-visible { outline-color: var(--page); outline-offset: -2px; }
 .resume strong { font-size: var(--t2); } .resume span { font-size: var(--t1); } .resume:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 .dock .resume + .timer-strip .timers { padding-left: 0; }

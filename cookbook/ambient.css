@@ -79,4 +79,6 @@
 .picture .fresh { animation: settle-in 1.8s ease-out; }
 @keyframes settle-in { from { opacity: 0; } }
 
+/* On a phone the window spans the whole screen, so its light falls softer behind the text. */
+@media (max-width: 800px) { :root[data-kitchen] body:not(.cooking)::before { opacity: .1; } }
 @media print { .picture-table, .picture-dish, .picture-air, body::before, .timer::before, .timer::after { display: none !important; } }

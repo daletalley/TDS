@@ -8,7 +8,7 @@ import { markCooked, saveRecipe, yieldText } from '../domain.js';
 import { kitchen } from '../kitchen.js';
 import { MOVE, play, still, turnTo } from '../motion.js';
 import { recipes, change, isSaved } from '../state.js';
-import { ORIGINAL_SIZE, glyph, picture, openTimer, rolling, stepText, timerStrip, unitsFor } from './parts.js';
+import { ORIGINAL_SIZE, glyph, picture, openTimer, rolling, stepText, timerStrip, titleText, unitsFor } from './parts.js';
 
 const SWIPE = 70;
 /** How long the finished dish stays on the table before the recipe comes back. */
@@ -69,7 +69,7 @@ export function openCook(root, recipe) {
       picture(recipe, 'tile', { class: 'served-dish', 'data-art': recipe.id }),
       h('div', { class: 'served-text' },
         h('p', { class: 'served-kicker' }, 'Enjoy.'),
-        h('h1', { id: 'served-title', style: { '--fit': sizeFor(recipe.title) } }, recipe.title),
+        h('h1', { id: 'served-title', style: { '--fit': sizeFor(recipe.title) } }, titleText(recipe.title)),
         h('p', { class: 'served-note', role: 'status' }, 'Marked as cooked today.'),
         button('Close', () => done(), { kind: 'solid', key: 'served-close' }))));
     root.querySelector('[data-key=served-close]').focus({ preventScroll: true });

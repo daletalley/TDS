@@ -28,7 +28,7 @@ export function addScreen(app) {
       const pasted = h('textarea', { key: 'pasted', rows: 6, spellcheck: 'false', 'aria-label': 'Your rows', placeholder: 'Click here and paste your rows' });
       // A paste is the whole answer, so there is no need to press anything after it.
       pasted.addEventListener('paste', event => { event.preventDefault(); app.openText(event.clipboardData.getData('text/plain')); });
-      return [pasted, h('div', { class: 'buttons' }, button('Clean these rows', () => app.openText(pasted.value), { kind: 'primary', key: 'use-pasted' }), button('Choose a file instead', () => app.set({ pasting: false, problem: '' }, 'choose'), { kind: 'text', key: 'stop-pasting' }))];
+      return [pasted, h('div', { class: 'buttons' }, button('Clean these rows', () => (pasted.value.trim() ? app.openText(pasted.value) : app.set({ problem: 'Paste your rows into the box first.' }, 'pasted')), { kind: 'primary', key: 'use-pasted' }), button('Choose a file instead', () => app.set({ pasting: false, problem: '' }, 'choose'), { kind: 'text', key: 'stop-pasting' }))];
     },
     reading: () => [h('p', { class: 'drop-hint reading', role: 'status' }, paper('marking'), 'Reading your list…'), fine()]
   };

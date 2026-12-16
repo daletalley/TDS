@@ -55,7 +55,7 @@ export function readRecipe(text) {
   // The story above a recipe on a web page is not a note to keep.
   const story = [];
   const keep = line => (fromPage && named.has('ingredients') && !section ? story : result.notes).push(line);
-  const addFacts = facts => { for (const [field, value] of facts) if (field && !result[field]) result[field] = field === 'servings' ? value.replace(/^\d+(\s*(-|–|to)\s*\d+)?$/, '$& servings').replace(/\bdoz\b\.?/i, 'dozen') : value; };
+  const addFacts = facts => { for (const [field, value] of facts) if (field && !result[field]) result[field] = field === 'servings' ? value.replace(/^\d+(\s*(-|–|to)\s*\d+)?$/, number => `${number} ${number === '1' ? 'serving' : 'servings'}`).replace(/\bdoz\b\.?/i, 'dozen') : value; };
   lines.forEach((line, index) => {
     const heading = headingOf(line);
     if (heading && (index > 0 || lines.length === 1)) { section = heading; group = ''; return; }

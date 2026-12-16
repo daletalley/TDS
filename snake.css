@@ -249,3 +249,8 @@
 
 /* The old blue hover from the first stylesheet only applies where there is a mouse. */
 @media (hover: none) { .snake-button:hover { background: transparent; border-color: rgb(16 20 28 / .22); } .snake-button.snake-primary:hover { background: var(--ink); border-color: var(--ink); } }
+
+/* Full screen keeps the board's own shape: its edge is a faint line on the dark desk, not a blue box. Buttons keep their words on one line. */
+.snake-expanded .snake-field-playing { outline-color: rgb(255 255 255 / .1); }
+.snake-dialog-footer .snake-button { white-space: nowrap; }
+@media (max-width: 600px) { .snake-dialog-footer .snake-button { flex: 1 1 auto; } }

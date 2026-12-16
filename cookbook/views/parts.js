@@ -24,6 +24,8 @@ export const iconButton = (name, label, onclick, { ring, disabled, ...props } = 
 export const linkButton = (label, onclick, key) => h('button', { type: 'button', class: 'link', key, onclick }, label);
 
 export const ORIGINAL_SIZE = 'Amounts written inside the steps are for the original size.';
+/** A title set large. Short hyphenated words stay whole, so "1-2-3-4 Cake" never breaks as "1-2-3- / 4 Cake". */
+export const titleText = title => title.split(/(\S+-\S+)/).map(part => (/^\S+-\S+$/.test(part) && part.length <= 14 ? h('span', { class: 'whole' }, part) : part)).filter(Boolean);
 export const picture = (recipe, layout, props = {}) => h('div', { ...props, class: `picture ${props.class ?? ''}`.trim() }, recipeArt(recipe, layout));
 /** A value that rolls over when it changes. `at` is how much it stands for, so it knows which way to roll. */
 export const rolling = (key, at, text) => h('span', { class: 'roll', 'data-roll': key, 'data-at': at }, h('span', {}, text));

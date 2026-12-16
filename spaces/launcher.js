@@ -34,7 +34,7 @@ export function createLauncher({ getData, isDark, opened, goTo, add }) {
     };
     const rowFace = ({ type, tile, folder, source, count, query: words }) => {
       if (type === 'add') return [h('span', { class: 'chip' }, icon('plus')), h('span', { class: 'row-name' }, count > 1 ? `Add ${count} links` : `Add ${spaces.parseLines(source)[0].title || spaces.domainOf(spaces.parseLines(source)[0].url)}`), h('span', { class: 'row-note' }, `to ${spaces.activeFolder(getData())?.name ?? 'a new space'}`)];
-      if (type === 'web') return [h('span', { class: 'chip' }, icon('search')), h('span', { class: 'row-name' }, `Search the web for “${words}”`), h('span', { class: 'row-note' }, 'DuckDuckGo')];
+      if (type === 'web') return [h('span', { class: 'chip' }, icon('search')), h('span', { class: 'row-name' }, `Search the web for “${words}”`), h('span', { class: 'row-note web-note' }, 'DuckDuckGo')];
       const colors = world(spaces.colorOf(getData(), folder), isDark());
       const title = type === 'space' ? folder.name : spaces.titleOf(tile);
       const tint = tile ? colors.tiles[spaces.tintOf(tile, folder.links.indexOf(tile))] : { face: colors.page, ink: colors.ink };

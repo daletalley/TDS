@@ -7,7 +7,7 @@
 @property --tick { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --struck { syntax: "<number>"; inherits: true; initial-value: 0; }
 .tile, .well { position: absolute; top: 0; left: 0; }
-.tile { container-type: size; --small: calc(1 - var(--wide) - var(--tall) - var(--large)); }
+.tile { container-type: size; --tall-top: 48px; --small: calc(1 - var(--wide) - var(--tall) - var(--large)); }
 .tile[data-size=wide] { --wide: 1; } .tile[data-size=tall] { --tall: 1; } .tile[data-size=large] { --large: 1; }
 .gliding { will-change: translate; }
 .travelling, .travelling .tile { will-change: transform; }
@@ -59,9 +59,9 @@
 
 /* Note */
 [data-kind=note] .tile-body { cursor: text; }
-.shell .note { width: 100%; height: 100%; min-height: 0; padding: 0 24px 0 0; resize: none; border: 0; border-radius: 4px; background: none; color: inherit; font-size: var(--text); font-weight: 570; line-height: 1.45; pointer-events: none; overflow: hidden; }
-/* Words break only between words. What does not fit fades away at the bottom and the right, and scrolls while writing. */
-.shell .note { overflow-wrap: normal; word-break: normal; }
+.shell .note { width: 100%; height: 100%; min-height: 0; padding: 0 30px 0 0; resize: none; border: 0; border-radius: 4px; background: none; color: inherit; font-size: var(--text); font-weight: 570; line-height: 1.45; pointer-events: none; overflow: hidden; }
+/* Words break only between words, unless one is too long for a line, like a pasted address. What does not fit fades away at the bottom, and scrolls while writing. */
+.shell .note { overflow-wrap: break-word; word-break: normal; }
 .tile-body .note:not(:focus) { mask-image: linear-gradient(to top, transparent, #000 18px), linear-gradient(to left, transparent, #000 18px); mask-composite: intersect; }
 .shell .note:focus { pointer-events: auto; overflow: auto; outline: 0; }
 [data-kind=note] .tile-body:focus-within:has(.note:focus) { outline: 3px solid var(--ink); outline-offset: -5px; }
@@ -71,6 +71,7 @@
 /* Checklist */
 [data-kind=list] .tile-body { justify-content: flex-start; gap: 6px; padding-bottom: 8px; }
 .list-head { flex: none; padding-right: 30px; }
+.list-head .tile-meta { flex: none; }
 .list-items { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0 -6px; padding: 0 6px; position: relative; overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; }
 .item { display: flex; flex: none; align-items: center; gap: 10px; min-height: 32px; font-size: var(--text); font-weight: 550; line-height: 1.25; cursor: pointer; }
 .item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -85,10 +86,12 @@
 .words { background: linear-gradient(currentColor, currentColor) 0 56% / calc(100% * var(--struck)) 1.500px no-repeat; }
 .shell .item input:focus-visible { outline-width: 2px; outline-offset: 2px; }
 .list-foot { display: flex; flex: none; align-items: center; gap: 6px; margin: 0 -8px; }
-.shell .list-add { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: inherit; font-size: var(--text); font-weight: 550; }
+.shell .list-add { flex: 1; min-width: 0; text-overflow: ellipsis; min-height: 40px; padding: 0 10px; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: inherit; font-size: var(--text); font-weight: 550; }
 .shell .list-add:focus { outline: 2px solid var(--ink); outline-offset: -2px; }
-.list-more, .list-save { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 13px; background: none; color: inherit; font-size: var(--text); font-weight: 700; white-space: nowrap; }
+.list-more, .list-save { flex: none; min-height: 40px; padding: 0 10px; border: 0; border-radius: 13px; background: none; color: inherit; font-size: var(--text); font-weight: 700; white-space: nowrap; }
 .list-save { display: none; background: var(--ink); color: var(--face); }
+.more-plus { display: none; }
+@container (max-width: 260px) { .more-plus { display: inline; } .more-word { display: none; } .list-more { padding-inline: 8px; } .shell .list-add { padding-inline: 9px; } }
 .list-add:focus ~ .list-save, .list-add:not(:placeholder-shown) ~ .list-save { display: block; }
 .list-add:focus ~ .list-more, .list-add:not(:placeholder-shown) ~ .list-more { display: none; }
 .shell .tile button:focus-visible { outline-color: var(--ink); outline-offset: -3px; }
@@ -135,15 +138,18 @@
   .tile-title { font-size: var(--text); }
   [data-kind=link] .tile-title { --grow: calc(4 * var(--wide) + 9 * var(--large)); } [data-kind=clock] .tile-title { --grow: calc(9 * var(--large)); }
   :is([data-kind=link], [data-kind=clock]) .tile-title { font-size: calc(var(--text) + var(--grow) * 1px); }
-  [data-size=small][data-kind=link] .tile-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.2; }
+  [data-size=small][data-kind=link] .tile-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.2; overflow-wrap: anywhere; }
   [data-size=small] .tile-meta { display: none; } .tile[data-size=small][data-kind=clock] .tile-meta { display: block; font-size: var(--text-small); letter-spacing: -.03em; }
   .tile[data-size=wide][data-kind=link] .tile-meta { font-size: var(--text-small); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .tile .tile-meta { font-size: var(--text-small); }
-  .shell .note { padding-right: 26px; } [data-size=small] .note { font-size: var(--text); } [data-length=short]:not([data-size=small]) .note { font-size: var(--text); } .shell .note:focus { font-size: var(--text); }
-  .list-head { padding-right: 26px; } .item { gap: 9px; min-height: 44px; } [data-size] .item { align-items: center; padding-block: 0; }
+  .shell .note { padding-right: 28px; } [data-size=small] .note { font-size: var(--text); } [data-length=short]:not([data-size=small]) .note { font-size: var(--text); } .shell .note:focus { font-size: var(--text); }
+  .list-head { padding-right: 28px; } .item { gap: 9px; min-height: 44px; } [data-size] .item { align-items: center; padding-block: 0; }
   .shell .list-add, .list-more, .list-save { min-height: 44px; }
   .list-head, [data-size] .list-head { display: flex; align-items: baseline; gap: 10px; }
   [data-size=large][data-kind=list] .tile-body { gap: 4px; padding-bottom: 8px; }
 }
+
+/* A narrow window with a mouse: the options button sits further in, so words keep clear of its dots. */
+@media (max-width: 631px) and (hover: hover) and (pointer: fine) { .shell .note, .list-head { padding-right: 34px; } }
 
 @media (min-width: 346px) and (max-width: 389px) { .tile { --small-mark: 34px; } [data-size=wide][data-kind=link] .tile-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.2; } }

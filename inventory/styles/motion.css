@@ -31,6 +31,8 @@
 
 button[aria-disabled=true] { pointer-events: none; }
 .problem span, .text-button span { display: inline-block; }
+/* An inline-block does not take its parent’s underline, so the words carry their own. */
+.text-button > span { text-decoration: underline; text-decoration-color: inherit; text-underline-offset: 4px; }
 /* Pieces sliding in from the side never widen the page. */
 main { overflow-x: clip; }
 

@@ -43,9 +43,9 @@ main:focus, h1[tabindex="-1"]:focus { outline: 0; }
 #nav a { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 16px 0; border-bottom: 4px solid transparent; color: var(--muted); font-size: var(--text-m); font-weight: 600; text-decoration: none; }
 #nav a:hover, #nav a[aria-current] { color: var(--ink); } #nav a[aria-current] { border-color: var(--yellow); }
 .tally { min-width: 26px; padding: 0 7px; border-radius: 13px; background: var(--yellow); color: var(--on-yellow); font-size: var(--text-s); font-weight: 700; line-height: 26px; text-align: center; }
-#more { margin-left: auto; } [data-page=part] #more { display: none; }
+#more { margin-left: auto; } [data-page=part]:has([data-key=part-more]) #more { display: none; }
 main { flex: 1; width: 100%; max-width: calc(var(--page) + 48px); min-width: 0; margin: 0 auto; padding: 28px 24px 56px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 28px; }
-.status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding: 20px var(--edge-x); color: var(--muted); }
+.status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding: 20px var(--edge-x); color: var(--muted); }
 
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--touch); padding: 4px 20px; border: 1px solid var(--edge); background: var(--plate); font-size: var(--text-s); font-weight: 600; text-align: center; text-decoration: none; }
 .button:hover { background: var(--raised); }
@@ -90,7 +90,8 @@ summary { display: flex; align-items: center; min-height: 44px; cursor: pointer;
 .dialog-head, .dialog-foot { display: flex; align-items: center; gap: 12px 16px; padding: 14px 20px; }
 .dialog-head { justify-content: space-between; border-bottom: 2px solid #353c44; background: linear-gradient(#20242a, var(--plate)); } .dialog-head h2 { padding-left: 14px; border-left: 4px solid #59636e; font-size: var(--text-xl); letter-spacing: -.02em; } .dialog-head p { margin-top: 4px; color: var(--muted); }
 .dialog-body { display: grid; gap: 18px; padding: 20px; } .dialog-body.form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.dialog-foot { flex-wrap: wrap; justify-content: flex-end; border-top: 1px solid var(--line); }
+/* A long form scrolls under its buttons, so Save is always in reach. */
+.dialog-foot { position: sticky; z-index: 1; bottom: 0; flex-wrap: wrap; justify-content: flex-end; border-top: 1px solid var(--line); background: var(--plate); }
 .push { margin-right: auto; }
 .menu { width: min(440px, calc(100vw - 32px)); }
 .menu li button { width: 100%; min-height: 56px; padding: 8px 20px; border: 0; border-radius: 0; background: none; font-size: var(--text-m); text-align: left; } .menu li + li { border-top: 1px solid var(--line); }
@@ -118,7 +119,7 @@ summary { display: flex; align-items: center; min-height: 44px; cursor: pointer;
   .status { padding: 16px; }
   .toast { bottom: calc(var(--nav) + 8px + env(safe-area-inset-bottom)); } .toast.high { top: 68px; bottom: auto; }
   .menu { width: 100vw; max-width: none; margin: auto 0 0; border-width: 6px 0 0; border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom); }
-  .dialog-head, .dialog-foot { padding: 12px 16px; } .dialog-body { padding: 16px; } .dialog-foot .primary { flex: 1 0 auto; }
+  .dialog-head, .dialog-foot { padding: 12px 16px; } .dialog-body { padding: 16px; } .dialog-foot .button:not(.push), .dialog-foot .primary { flex: 1 0 auto; }
 }
 @media (max-width: 420px) { .form-grid, .dialog-body.form-grid { grid-template-columns: minmax(0, 1fr); } }
 .made { display: inline-flex; flex-wrap: wrap; gap: 0 16px; }

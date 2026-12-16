@@ -50,6 +50,9 @@
 .log li > span { display: grid; gap: 6px; } .log li > .quiet { text-align: right; } .log .part-name { font-size: var(--text-m); }
 .delta { font-size: var(--text-m); font-weight: 700; font-variant-numeric: tabular-nums; }
 
+/* The full history reads down one column, like a part's own history. */
+[data-page=history] main > * { width: min(640px, 100%); justify-self: center; }
+
 /* Ordering */
 .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--edge); border-radius: 6px; overflow: hidden; }
 .stages a { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; min-height: 52px; padding: 4px; color: var(--muted); font-weight: 600; text-align: center; text-decoration: none; } .stages a + a { border-left: 1px solid var(--edge); }
@@ -59,7 +62,7 @@
 .order-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 76px; padding: 8px 0; border-top: 1px solid var(--line); } .order-row > div:first-child { display: grid; gap: 8px; flex: 1 1 120px; min-width: 0; }
 .order-row.skipped .part-name { color: var(--muted); text-decoration: line-through; }
 .order-row .amount strong { font-size: var(--text-l); } .card .stepper button { background: var(--floor); }
-.card footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .card footer .button { flex: 1; } .card footer .wide-button { flex: 2 0 200px; }
+.card footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .card footer .button { flex: 1 0 auto; white-space: nowrap; } .card footer .wide-button { flex: 2 0 200px; }
 .main-action { position: sticky; z-index: 2; bottom: 0; padding: 12px 0; background: var(--floor); } .main-action .button { width: 100%; min-height: 60px; font-size: var(--text-m); }
 .arrived-list a, .choices button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; width: 100%; min-height: 64px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; text-decoration: none; }
 .arrived-list a:hover .part-name, .choices button:hover .part-name { text-decoration: underline; text-decoration-color: var(--yellow); text-underline-offset: 4px; }
@@ -79,11 +82,14 @@ table { width: 100%; border-collapse: collapse; } .order-paper th, .order-paper 
 /* Counting */
 .count-card { display: grid; justify-items: center; gap: 16px; padding: 12px 0; text-align: center; } .count-card label { font-size: var(--text-m); }
 .count-card input { width: 240px !important; height: 120px; border-width: 2px !important; font: 700 var(--text-hero)/.9 var(--display); font-stretch: 75%; letter-spacing: -.045em; text-align: center; } .count-card small { min-height: 24px; }
+/* Checking the count: the three ways out share the row, and on a phone fill it. */
+#count > .actions .button { flex: 1 0 auto; min-height: 52px; } #count > .actions .primary { flex-grow: 2; }
 .count-card .primary { width: min(360px, 100%); min-height: 60px; font-size: var(--text-m); } .count-card .actions { justify-content: center; }
 
 /* Labels: the sheet is drawn at its real size. */
 .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .inline select { width: auto; }
-.label-sheets { display: grid; justify-content: center; gap: 24px; overflow-x: auto; }
+.label-sheets { display: grid; justify-content: center; gap: 24px; }
+@media screen { .label-paper { zoom: var(--label-fit, 1); } }
 .label-paper { width: 8.5in; height: 11in; padding: .5in .1875in; display: grid; grid-template: repeat(10, 1in) / repeat(3, 2.625in); column-gap: .125in; }
 .bin-label { min-width: 0; display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; gap: 3px 8px; padding: .08in .12in .05in; outline: 1px dotted #c3c7ca; overflow: hidden; font-size: 11px; line-height: 1.2; }
 .bin-label strong { grid-column: 1 / -1; font: 700 21px/1.05 var(--display); font-stretch: 75%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bin-label .barcode, .bin-label > :nth-child(2) { grid-column: 1 / -1; height: 100%; min-height: 0; }
@@ -93,5 +99,5 @@ table { width: 100%; border-collapse: collapse; } .order-paper th, .order-paper 
   .sample { margin: -8px 0 -14px; } .home [data-key=add] { padding-inline: 14px; } .needs { min-height: 76px; padding-inline: 18px; } .part-row { gap: 8px; } .level { flex-basis: 96px; }
   .adjust { grid-template-columns: 1fr 1fr; } .adjust .stepper { grid-column: 1 / -1; grid-template-columns: 72px minmax(0, 1fr) 72px; }
   .main-action { bottom: calc(var(--nav) + env(safe-area-inset-bottom)); } .card { padding: 14px 16px; }
-  .order-paper { padding: 24px 18px; } .parties { grid-template-columns: minmax(0, 1fr); } .cost { display: none; } .label-sheets { justify-content: start; }
+  .order-paper { padding: 24px 18px; } .parties { grid-template-columns: minmax(0, 1fr); } .cost { display: none; }
 }

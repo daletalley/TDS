@@ -73,7 +73,7 @@
         submit.innerHTML = '<span class="spinner" aria-hidden="true"></span> Sending…';
         submit.classList.add('is-sending');
         delete status.dataset.kind;
-        status.textContent = 'Sending your message. This can take a few seconds.';
+        status.textContent = 'Sending your message…';
         if (draft) draft.hidden = true;
         form.setAttribute('aria-busy', 'true');
         if (focused) {
@@ -128,7 +128,7 @@
         if (failed) {
           showDraft(values, payload);
           status.dataset.kind = 'error';
-          status.textContent = `Your message didn’t go through, but your details are saved below. Send them from your email app, or call 913-940-4441.`;
+          status.textContent = 'That didn’t go through. Your note is saved below. Send it from your email, or call 913-940-4441.';
         }
         return;
       }

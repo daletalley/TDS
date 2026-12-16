@@ -4,7 +4,7 @@ import * as stock from '../domain.js';
 import { change } from './changes.js';
 import { store } from './session.js';
 import { confirmChange, focusFirstField } from './forms.js';
-import { demoWorkspace, withoutSample } from '../demo.js';
+import { demoWorkspace, hasSample, withoutSample } from '../demo.js';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
@@ -20,7 +20,7 @@ function fileDialog({ title, help, accept, submit, read }) {
     build: ({ close, refresh }) => [
       dialogHeader(title, null, close),
       h('div', { class: 'dialog-body' },
-        h('label', { class: 'field' }, h('span', {}, 'File'), h('input', { type: 'file', accept, key: 'file', onchange: async event => {
+        h('label', { class: 'field' }, h('span', {}, 'File'), h('input', { type: 'file', accept, key: 'file', keep: 'file', onchange: async event => {
           const [file] = event.target.files;
           if (!file) return;
           found = null;
@@ -72,7 +72,11 @@ export const clearAll = () => confirmChange({
   title: 'Clear everything?', danger: true, submit: 'Clear everything', detail: `This removes every part, order, and shelf you have here. ${UNDO_NOTE}`,
   run: () => change(stock.emptyWorkspace, 'Everything cleared.')
 });
-export const resetSample = () => confirmChange({
-  title: 'Put the sample parts back?', submit: 'Put them back', detail: `The list goes back to the sample shop as it was at the start. ${UNDO_NOTE}`,
-  run: () => change(demoWorkspace, 'Sample parts are back.')
-});
+export const resetSample = () => {
+  const again = hasSample(store.data);
+  confirmChange({
+    title: again ? 'Start the sample over?' : 'Put the sample parts back?', submit: again ? 'Start over' : 'Put them back',
+    detail: `${again ? 'Every count and order' : 'The list'} goes back to the sample shop as it was at the start. ${UNDO_NOTE}`,
+    run: () => change(demoWorkspace, again ? 'Sample started over.' : 'Sample parts are back.')
+  });
+};

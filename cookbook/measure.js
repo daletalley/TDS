@@ -208,7 +208,15 @@ export function nativeSystem(recipe) {
 }
 
 /** Oven temperatures round to the dial. Lower ones, such as a safe chicken temperature, stay exact. */
-export const convertStep = (step, system) => step.replace(/(\d{2,3})\s*(?:°|º|degrees?)?\s*(F|C|Fahrenheit|Celsius)\b/g, (whole, degrees, name) => {
+const DEGREES = String.raw`(\d{2,3})\s*(?:°|º|degrees?)?\s*(F|C|Fahrenheit|Celsius)\b`;
+/** "175 °C (350 °F)" already says both. Keep the one for the cook's units, so it never reads "350°F (350 °F)". */
+const BOTH = new RegExp(`${DEGREES}(\\s*(?:\\(\\s*|\\/\\s*|or\\s+))${DEGREES}(\\s*\\))?`, 'g');
+const pickOne = (step, system) => step.replace(BOTH, (whole, first, a, between, second, b, close = '') => {
+  if (a[0] === b[0] || between.includes('(') !== Boolean(close)) return whole;
+  const want = system === 'metric' ? 'C' : 'F';
+  return a[0] === want ? `${first}°${want}` : b[0] === want ? `${second}°${want}` : whole;
+});
+export const convertStep = (step, system) => pickOne(step, system).replace(new RegExp(DEGREES, 'g'), (whole, degrees, name) => {
   const scale = name[0];
   if ((scale === 'C') === (system === 'metric')) return whole;
   const value = scale === 'F' ? (degrees - 32) * 5 / 9 : degrees * 9 / 5 + 32;

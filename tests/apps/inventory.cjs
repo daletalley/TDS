@@ -389,7 +389,7 @@ async function counting(page) {
   await page.locator('.count-card', { hasText: '3 of 4' }).waitFor();
   await key(page, 'skip').click();
   await key(page, 'finish').click();
-  await page.getByText('1 right, 1 different, 2 skipped.').waitFor();
+  await page.getByText('1 right, 1 different, 2 not counted.').waitFor();
   await key(page, 'apply').click();
   await shows(page, 'Rear brake pads', 7);
   await page.locator('.toast button').click();
@@ -520,11 +520,39 @@ async function layout(page) {
   }
 }
 
+/** Small things that used to go wrong: the way back, a chosen file, an empty count, and sheets that fit the screen. */
+async function finishing(page) {
+  await page.goto('about:blank');
+  await page.goto(base);
+  await page.locator('.part-row').first().waitFor();
+  await page.locator('.part-link').first().click();
+  await page.locator('.big-count').waitFor();
+  await page.goBack();
+  await page.locator('.part-row').first().waitFor();
+  assert.equal(await page.locator('.big-count').count(), 0, 'going back to the bare address shows the list');
+  await page.locator('#more').click();
+  await page.getByText('Save or load a list').click();
+  await page.locator('.menu').last().getByText('Start the sample over', { exact: true }).waitFor();
+  await page.locator('.menu').last().getByText('Load a list', { exact: true }).click();
+  await page.locator('dialog input[type=file]').setInputFiles({ name: 'parts.csv', mimeType: 'text/plain', buffer: Buffer.from('name,sku\nBolt,B-1') });
+  await page.locator('dialog [role=status]', { hasText: '1 new' }).waitFor();
+  assert.equal(await page.locator('dialog input[type=file]').evaluate(input => input.files.length), 1, 'the chosen file stays chosen');
+  await key(page, 'dialog-close').click();
+  await open(page, '#/labels');
+  const sheet = await page.locator('.label-paper').first().boundingBox();
+  assert(sheet.x >= 0 && sheet.x + sheet.width <= page.viewportSize().width + 1, 'a label sheet fits the screen');
+  await open(page, '#/history');
+  assert((await page.locator('.log').first().boundingBox()).width <= 641, 'history reads down one column');
+  await page.evaluate(name => window.TDSStorage.set(name, { version: 2, items: [] }), STORE);
+  await open(page, '#/count');
+  await page.getByText('Nothing to count yet').waitFor();
+}
+
 (async () => {
   const browser = await playwright[process.env.TDS_BROWSER || 'chromium'].launch({ headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) });
   let failed = 0;
   for (const [size, viewport] of [['desktop', { width: 1280, height: 860 }], ['phone', { width: 390, height: 844 }]]) {
-    for (const run of [everydayTasks, parts, messages, numberBoxes, undoing, sampleAndOwn, noMinimumNoShelf, part, addingParts, ordering, deliveries, shelves, counting, files, palette, emptyShop, oldData, refusedSave, layout]) {
+    for (const run of [everydayTasks, parts, messages, numberBoxes, undoing, sampleAndOwn, noMinimumNoShelf, part, addingParts, ordering, deliveries, shelves, counting, files, palette, emptyShop, oldData, refusedSave, layout, finishing]) {
       const context = await browser.newContext({ viewport, reducedMotion: 'reduce', acceptDownloads: true });
       const page = await context.newPage();
       page.setDefaultTimeout(5000);

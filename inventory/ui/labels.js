@@ -9,11 +9,23 @@ import { itemForm } from './forms.js';
 import { moves } from './motion.js';
 
 const PER_SHEET = 30;
+const SHEET_WIDTH = 816; // 8.5 inches on screen
 let used = 0;
+
+/** The sheet is real size where it fits. On a smaller screen it shrinks to the width, so a whole sheet can be checked before printing. */
+function fitSheets() {
+  const main = document.querySelector('main');
+  if (!main) return;
+  const { paddingLeft, paddingRight } = getComputedStyle(main);
+  const room = main.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+  document.documentElement.style.setProperty('--label-fit', String(Math.min(1, room / SHEET_WIDTH)));
+}
+window.addEventListener('resize', fitSheets, { passive: true });
 
 const label = item => h('div', { class: 'bin-label', ...moves(`label-${item.id}`, 'fade') }, h('strong', {}, item.name), canEncode(item.sku) ? drawBarcode(item.sku) : h('span', {}), h('span', {}, stock.partNumber(item)), h('span', {}, item.bin));
 
 export function labelsPage(itemId) {
+  queueMicrotask(fitSheets);
   const one = stock.findItem(store.data, itemId);
   const items = one ? [one] : stock.itemsInWalkingOrder(store.data);
   const cells = [...Array(used).fill(null), ...items];

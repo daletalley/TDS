@@ -55,9 +55,10 @@ export function doneScreen(app) {
   }
   function drawChanges() {
     const made = [...describeFixes(session).filter(fix => fix.on).map(fix => fix.text), ...describeDecisions(session, app.open(true).length)];
+    // A list that needed nothing has no heading over an empty list.
+    heading.hidden = changes.hidden = !made.length;
     if (made.join('\n') === [...changes.children].map(line => line.textContent).join('\n')) return;
     changes.replaceChildren(...made.map(text => h('li', {}, text)));
-    heading.hidden = changes.hidden = !made.length;
     // Each green square lands just before its check.
     if (view.shown.clean === undefined) [...changes.children].forEach((line, turn) => play(line, { transform: ['scale(0)', 'scale(1.15)', 'none'] }, { pseudoElement: '::before', duration: 320, delay: 120 + Math.min(turn, 6) * 50 }));
   }

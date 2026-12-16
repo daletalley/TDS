@@ -90,7 +90,9 @@ export function fixesScreen(app) {
     }
     if (fixed !== view.shown.fixed || !title.hasChildNodes()) drawTitle(fixed);
     fixes.forEach((fix, index) => lines[index].update(fix));
-    unsure.textContent = questions ? `We weren’t sure about ${questions === 1 ? 'one thing' : 'a few things'}, so we left ${questions === 1 ? 'it' : 'them'} alone.` : '';
+    // Phones keep the bar pinned to the bottom short, so the reason after the comma is only shown where there is room.
+    if (questions) unsure.replaceChildren(`We weren’t sure about ${questions === 1 ? 'one thing' : 'a few things'}`, h('span', { class: 'because' }, `, so we left ${questions === 1 ? 'it' : 'them'} alone`), '.');
+    else unsure.replaceChildren();
     unsure.hidden = skip.hidden = !questions;
     onward.textContent = questions ? `Answer ${questions} ${questions === 1 ? 'question' : 'questions'}` : 'Looks good';
   }

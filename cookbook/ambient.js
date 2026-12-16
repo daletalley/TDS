@@ -7,10 +7,10 @@ const PICTURES = '.cover .picture, .plate, .entry .picture, .today .meal .pictur
 const FEATURED = '.cover .picture, .plate';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Positions are in the units of the drawings: a dish has a radius of 100. Drinks never steam, because they are drawn with ice.
+// Positions are in the units of the drawings: a dish has a radius of 100. Drinks never steam or swirl here: they stand side-on in their glass, hot ones with their own steam.
 const STEAMING = { pasta: [[-30, 4], [26, -8], [-2, -30]], soup: [[-26, -4], [24, 10], [2, -26]], stew: [[-26, -4], [24, 10], [2, -26]], rice: [[-28, -2], [22, 14]], sauce: [[-34, 2], [4, -22], [30, 14]], skillet: [[-32, 6], [28, -6]], pancakes: [[-22, 22], [20, 30]], tray: [[-62, 4], [4, -14], [66, 8]] };
 const COLD = /gazpacho|\biced?\b|\bcold\b|chilled|frozen|salsa|\bno[- ]cook/i;
-const LIQUID = { soup: 81, stew: 81, drink: 85, sauce: 80 };
+const LIQUID = { soup: 81, stew: 81, sauce: 80 };
 const BUBBLES = { sauce: [[-58, 22, 6], [-26, 54, 4.5], [48, 34, 5.5], [-12, -62, 4]], skillet: [[-78, 12, 3.5], [60, 54, 4], [-6, -79, 3.5], [76, -22, 3]] };
 const LEAFY = '[data-piece^="herb "], [data-piece^="basil "], [data-piece^="sprig "], [data-piece^="greens "]';
 const CRUMBS = [[.46, .36], [.925, .355], [.66, .97]]; // Gaps between the things on the table, on both the cover and the recipe page.

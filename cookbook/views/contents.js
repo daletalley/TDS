@@ -3,7 +3,7 @@ import { paperFor } from '../art/scene.js';
 import { coverRecipe } from '../plan.js';
 import { findRecipes, inOrder, isSample, totalTime, yieldText } from '../domain.js';
 import { bringBack, deleted, deleteRecipes, plan, recipes, view } from '../state.js';
-import { linkButton, picture, timingOf } from './parts.js';
+import { linkButton, picture, timingOf, titleText } from './parts.js';
 import { openAdd } from './add.js';
 import { browseLibrary, libraryFound, libraryResults, libraryWaiting } from './library.js';
 
@@ -18,7 +18,7 @@ function cover() {
     picture(recipe, 'cover', { 'data-art': recipe.id, 'data-picture': 'cover' }),
     h('div', { class: 'cover-text' },
       h('p', { class: 'kicker', 'data-arrive': true }, planned ? 'On the menu today' : 'From your cookbook'),
-      h('h1', { id: 'cover-title', 'data-arrive': true, 'data-ink': recipe.title }, h('a', { href: `#recipe/${recipe.id}` }, recipe.title)),
+      h('h1', { id: 'cover-title', 'data-arrive': true, 'data-ink': recipe.title }, h('a', { href: `#recipe/${recipe.id}` }, titleText(recipe.title))),
       h('p', { class: 'cover-facts', 'data-arrive': true, 'data-ink': `facts of ${recipe.title}` }, [recipe.servings && yieldText(recipe.servings), ...timingOf(recipe)].filter(Boolean).join(', ')),
       h('div', { class: 'actions', 'data-arrive': true },
         h('a', { class: 'button solid', href: `#cook/${recipe.id}`, key: 'cover-cook' }, 'Start cooking'),

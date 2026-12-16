@@ -5,7 +5,7 @@ import { convertStep, headingText, isHeading, isUnscaled, scaleLine, stepHasAmou
 import { addRecipes } from '../shopping.js';
 import { kitchen } from '../kitchen.js';
 import { recipes, shopping, change, changeKeeping, isSaved } from '../state.js';
-import { ORIGINAL_SIZE, glyph, iconButton, moreMenu, picture, rolling, rollingLine, scaleButtons, stepText, unitsFor } from './parts.js';
+import { ORIGINAL_SIZE, glyph, iconButton, moreMenu, picture, rolling, rollingLine, scaleButtons, stepText, titleText, unitsFor } from './parts.js';
 import { openEditor } from './editor.js';
 import { planDialog } from './week.js';
 import { credit } from './library.js';
@@ -39,7 +39,7 @@ export function recipeView(recipe) {
     h('div', { class: 'page' },
       h('header', { class: 'recipe-head' },
         h('p', { class: 'kicker', 'data-arrive': true }, [!saved && 'From the recipe library', recipe.category, ...recipe.tags].filter(Boolean).join(', ')),
-        h('h1', { 'data-arrive': true, 'data-ink': recipe.title, style: { '--fit': recipe.title.length < 22 ? 1 : recipe.title.length < 40 ? .82 : recipe.title.length < 80 ? .64 : .48 } }, recipe.title),
+        h('h1', { 'data-arrive': true, 'data-ink': recipe.title, style: { '--fit': recipe.title.length < 22 ? 1 : recipe.title.length < 40 ? .82 : recipe.title.length < 80 ? .64 : .48 } }, titleText(recipe.title)),
         facts(recipe, factor, setFactor),
         h('div', { class: 'actions', 'data-arrive': true },
           h('a', { class: 'button primary', href: `#cook/${recipe.id}`, key: 'cook' }, underway ? `Continue from step ${kitchen.cooking.step + 1}` : 'Start cooking'),

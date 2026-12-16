@@ -47,6 +47,9 @@ export function dishFor(recipe) {
   if ((kind === 'cake' || kind === 'pudding') && savoury) kind = 'served';
   if (kind === 'jar' && recipe.category === 'Dessert') kind = 'pudding';
   if (kind === 'jar' && recipe.category === 'Dinner') kind = '';
+  // "Masala Chai" and "Egg Soda" are drinks, whatever else their titles name; "Margarita Grilled Chicken" is not.
+  if (recipe.category === 'Drinks' && /\b(?:chai|lassi|soda|sour mix|juice|smoothie)\b/.test(title)) return 'drink';
+  if (kind === 'drink' && recipe.category !== 'Drinks' && savoury) kind = '';
   if (DISHES[kind] && kind !== 'tray') return kind;
   if (kind === 'tray' && has(recipe, [...MAINS, 'potato', 'sweetPotato', 'carrot', 'mushroom', 'redPepper', 'onion', 'tomato'])) return kind;
   return dishNamed(recipe.category ?? '') || byKind(recipe, [title, ...recipe.ingredients].join(' ').toLowerCase());
@@ -64,7 +67,7 @@ const LAYOUTS = {
   tile: { size: [800, 800], dish: [400, 400, 2.6], slots: [[105, 120, 1.55], [700, 690, 1.65], [690, 110, 1.5], [110, 690, 1.5], [400, 52, 1.1], [405, 765, 1.1], [775, 400, 1], [25, 400, 1]] },
   dish: { size: [400, 400], dish: [200, 200, 1.75], slots: [] }
 };
-const WIDE = { bake: .76, squares: .8, muffins: .8, jar: .9, tray: .8, loaf: .9, cookies: .85, biscuits: .85, plate: .88, board: .86, tacos: .9 };
+const WIDE = { drink: 1.08, bake: .76, squares: .8, muffins: .8, jar: .9, tray: .8, loaf: .9, cookies: .85, biscuits: .85, plate: .88, board: .86, tacos: .9 };
 const svg = (width, height, markup, fit = 'xMidYMid slice') => {
   const element = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   element.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -94,13 +97,13 @@ function drawArt(recipe, layout) {
   const random = randomFrom(recipe.title);
   const drawings = [...new Set(recipe.ingredients.map(drawingFor).filter(Boolean))];
   const kind = dishFor(recipe);
-  const dish = DISHES[kind]({ random, drawings, has: name => drawings.includes(name),
+  const dish = DISHES[kind]({ random, drawings, title: recipe.title, has: name => drawings.includes(name),
     count: name => recipe.ingredients.filter(line => drawingFor(line) === name).reduce((sum, line) => sum + parseLine(line).high, 0),
     mentions: pattern => pattern.test([recipe.title, ...recipe.ingredients].join(' ').toLowerCase()) });
   const around = drawings.length ? slots.slice(0, Math.max(6, drawings.length)).map(([left, top, size], index) => `<g class="${layout === 'cover' && left < 760 ? 'beside-title' : 'loose'}">${
     cutOut(ingredientDrawing(drawings[index % drawings.length]), left + random(-14, 14), top + random(-12, 12), random(-28, 28), size, shadow, `${drawings[index % drawings.length]} ${Math.floor(index / drawings.length)}`)}</g>`).join('') : '';
   const crumbs = layout === 'dish' ? '' : slots.map(([left, top]) => circle(left + random(-150, 150), top + random(-120, 120), random(4, 8), shadow)).join('');
-  return svg(width, height, `<rect width="${width}" height="${height}" fill="${paper}"/>${crumbs}${around}${cutOut(dish, x, y, kind === 'pasta' || kind === 'soup' ? 0 : random(-9, 9), scale * (WIDE[kind] ?? 1), shadow, 'dish')}`, layout === 'cover' ? 'xMaxYMid slice' : undefined);
+  return svg(width, height, `<rect width="${width}" height="${height}" fill="${paper}"/>${crumbs}${around}${cutOut(dish, x, y, kind === 'pasta' || kind === 'soup' || kind === 'drink' ? 0 : random(-9, 9), scale * (WIDE[kind] ?? 1), shadow, 'dish')}`, layout === 'cover' ? 'xMaxYMid slice' : undefined);
 }
 /** One ingredient on its own, or null when there is no drawing for it. */
 export function ingredientArt(line, shadow = INK.shade) {

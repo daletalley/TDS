@@ -226,6 +226,11 @@ h1:focus { outline: 0; }
   .marking i:nth-child(3)::after { animation-delay: .44s; }
   @keyframes marking { 0% { transform: scaleX(0); } 30%, 62% { transform: none; opacity: 1; } 80%, 100% { transform: none; opacity: 0; } }
 }
+/* Where the title and the controls don't fit on one line, the controls go under the title instead of hanging off to the right. */
+@media (max-width: 960px) {
+  .whole-head { grid-template-columns: minmax(0, 1fr); }
+  .whole-bar { justify-content: flex-start; }
+}
 @media (max-width: 600px) {
   :root { --edge: 16px; --gap-l: 28px; }
   .bar { padding: 10px var(--edge); }
@@ -238,7 +243,8 @@ h1:focus { outline: 0; }
   .add .button.large, .next .button.large, .get .button, .question .buttons .button { width: 100%; }
   .step-head { gap: 0 16px; }
   .next { gap: 4px 20px; padding: 10px 0; }
-  .next p { flex: 1 1 200px; line-height: 1.35; }
+  .next p { flex: 1 1 160px; line-height: 1.35; }
+  .next .because { display: none; }
   .question { padding: 20px 16px; }
   .compare-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field, .shared, .keep-both { grid-column: 1 / -1; }

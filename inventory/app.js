@@ -81,7 +81,8 @@ let listTop = 0;
 let previous = currentRoute();
 window.addEventListener('scroll', () => { if (document.body.dataset.page === 'parts') listTop = window.scrollY; }, { passive: true });
 window.addEventListener('hashchange', () => {
-  if (!location.hash.startsWith('#/')) return;
+  // The bare address is the parts list too: going back to where the visit started must show it.
+  if (location.hash && !location.hash.startsWith('#/')) return;
   document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
   clearOldMessage();
   const route = currentRoute();

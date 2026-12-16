@@ -61,6 +61,9 @@ h1, .page, .listing strong { overflow-wrap: anywhere; }
 .contents-head .search { flex: 0 1 300px; }
 .search .icon { top: 13px; }
 .search input { border-width: 0 0 1px; background: transparent; }
+/* The browser's own clear button is blue; this one is drawn in the book's ink. */
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-left: 8px; cursor: pointer; background: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.search input::-webkit-search-cancel-button:hover { background: var(--brand); }
 .sections { display: flex; flex-wrap: wrap; width: calc(100% + 24px); margin-left: -12px; }
 .sections button { min-height: 44px; padding: 0 12px; border: 0; background: none; font-style: italic; font-size: var(--t2); color: var(--muted); }
 .sections button:hover { color: var(--ink); }
@@ -258,11 +261,16 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .ingredients { columns: 1; }
   .contents-head .search { flex-basis: 100%; }
   .method li { grid-template-columns: 52px minmax(0, 1fr); } .method li::before { font-size: var(--t5); }
-  .facts > div { padding-right: 28px; } .facts > div + div { padding-left: 0; border: 0; } .facts dd { font-size: var(--t2); }
-  .recipe-head .button.primary { width: 100%; flex: none; } .recipe-head .button:not(.primary) { padding: 0 13px; }
-  .days > li { grid-template-columns: 76px minmax(0, 1fr); } .days .add-meal { grid-column: 2; }
+  .facts { justify-content: space-between; column-gap: 18px; } .facts > div { padding-right: 0; } .facts > div + div { padding-left: 0; border: 0; } .facts dd { font-size: var(--t2); }
+  /* Start cooking shares its row with More; the other two actions split the row under it evenly. */
+  .recipe-head .actions { gap: 8px; } .recipe-head .actions > * { flex: 1 1 40%; } .recipe-head .button.primary { flex: 1 1 60%; }
+  .recipe-head .more { flex: none; order: 1; } .recipe-head .actions > .button:not(.primary) { order: 2; padding: 0 12px; font-size: var(--t1); }
+  .recipe-head .more summary { min-height: 52px; padding: 0 16px; font-size: var(--t1); }
+  .days > li { grid-template-columns: 76px minmax(0, 1fr); } .days .add-meal { grid-column: 2; justify-self: end; min-width: 132px; }
+  .days ul:empty { display: none; } .days ul:empty ~ .add-meal { align-self: center; } /* An empty day is one row: its date, and the button beside it. */
   .days h2 { font-size: var(--t1); } .meal a { grid-template-columns: 64px minmax(0, 1fr); } .meal-actions { margin-left: 72px; }
 }
+@media (max-width: 480px) { .live-cover { grid-template-columns: minmax(0, 1fr) 150px; } .live-cover strong { padding: 14px 6px 14px 16px; font-size: calc(var(--t3) * 1.2 * var(--fit)); overflow-wrap: normal; hyphens: auto; } }
 @media (max-width: 360px) { .logo img, #new .icon { display: none; } #nav a { font-size: var(--t1); } }
 
 /* Small arrow beside the logo, back to the studio site. */
@@ -313,3 +321,5 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
 .opening p { padding-top: 14px; font-size: var(--t2); color: var(--muted); }
 .opening .actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 24px; }
 @media (max-width: 480px) { .library-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 14px; } .library-list .listing strong { font-size: var(--t2); } }
+/* A short hyphenated word in a big title moves to the next line whole, and only breaks inside if it is wider than the page. */
+.whole { display: inline-block; max-width: 100%; text-decoration: inherit; }

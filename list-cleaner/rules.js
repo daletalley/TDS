@@ -9,7 +9,7 @@ const PHONE_HEADER = /\b(phones?|telephone|tel|mobile|cell|cellphone|fax|sms|wha
 const ID_HEADER = /\b(id|ids|sku|order|account|acct|invoice|reference|ref|code|barcode|upc|serial|policy|licen[sc]e|ssn|ein|vin|zip|zipcode|postal)\b|\b(member|customer|client|patient|employee|student|card|case|tracking|part) (number|no|num)\b/;
 const AMOUNT_HEADER = /\b(qty|quantity|amount|price|total|balance)\b/;
 const isCode = header => ID_HEADER.test(header) || AMOUNT_HEADER.test(header);
-const PERSON_HEADER = /^(?:(?:customer|client|contact|guest|member|patient|student|employee|owner|attendee|tenant|billing|shipping|recipient) )?(?:(?:first|last|middle|full|given|family|maiden) )?(?:names?|surname)$|^(?:customer|client|contact|guest|patient|tenant|member|attendee|contact person)s?$/;
+const PERSON_HEADER = /^(?:(?:customer|client|contact|guest|member|patient|student|employee|owner|attendee|tenant|billing|shipping|recipient) )?(?:(?:first|last|middle|full|given|family|maiden) )?(?:names?|surname)$|^(?:customer|client|contact|guest|patient|tenant|member|attendee|contact person)s?$|^(?:first|last|given|middle|surname|fname|lname)$/;
 const BUSINESS_HEADER = /^(?:company|business|organi[sz]ation|account|vendor|supplier|employer|firm)(?: name)?$/;
 const CITY_HEADER = /\b(city|town)$/;
 const STATE_HEADER = /\b(state|state code|province)$/;

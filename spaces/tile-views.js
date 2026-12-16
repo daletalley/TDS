@@ -124,6 +124,18 @@ function listView(tile, { toggleItem, addItem }) {
   field.addEventListener('leaving', () => { const text = field.value.trim(); if (text) keepDraft(tile.id, { item: { id: itemId, text } }); else dropDraft(tile.id); });
   const items = h('div', { class: 'list-items', key: `items-${tile.id}` }, tile.items.map(item => itemView(tile, item, toggleItem)));
   const more = h('button', { type: 'button', class: 'list-more', hidden: true, onclick: () => { items.scrollTop += items.clientHeight * .8; } });
+  /** The field's hint is shortened rather than cut off when a narrow tile also shows how many more there are. */
+  let fittedTo = null;
+  const fitPlaceholder = () => {
+    const room = field.clientWidth;
+    if (room === fittedTo) return;
+    fittedTo = room;
+    const style = getComputedStyle(field);
+    const pen = (fitPlaceholder.pen ??= document.createElement('canvas').getContext('2d'));
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const words = room - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    field.placeholder = !room || pen.measureText('Add an item').width <= words ? 'Add an item' : 'Add item';
+  };
   /** Show whole rows only, and say how many are further down. */
   const showMore = () => {
     const top = items.scrollTop, bottom = top + items.clientHeight;
@@ -132,12 +144,16 @@ function listView(tile, { toggleItem, addItem }) {
     const hidden = rows.filter(row => row.bottom > bottom + 1).length;
     items.style.clipPath = whole.length ? `inset(${Math.max(0, whole[0].top - top)}px 0 ${Math.max(0, bottom - whole.at(-1).bottom)}px)` : '';
     more.hidden = !hidden;
-    more.textContent = `${hidden} more`;
+    // A narrow tile shows +3 instead of 3 more, so the field keeps room for its words.
+    if (more.dataset.count !== String(hidden)) { more.dataset.count = hidden; more.setAttribute('aria-label', `${hidden} more ${hidden === 1 ? 'item' : 'items'}`); more.replaceChildren(h('span', { class: 'more-plus' }, '+'), String(hidden), h('span', { class: 'more-word' }, ' more')); }
+    fitPlaceholder();
   };
   items.addEventListener('scroll', showMore, { passive: true });
   new ResizeObserver(showMore).observe(items);
-  // Pressing Add must not take focus from the field, or a phone would close its keyboard.
-  const add = h('button', { type: 'button', class: 'list-save', onmousedown: event => event.preventDefault(), onclick: () => { submit(); field.focus(); } }, 'Add');
+  new ResizeObserver(fitPlaceholder).observe(field);
+  // Pressing Add must not take focus from the field, or a phone would close its keyboard. Keys use Enter, so Tab passes
+  // over it: it hides as the field loses focus, and a Tab that landed on it would lose its place.
+  const add = h('button', { type: 'button', class: 'list-save', tabindex: -1, onmousedown: event => event.preventDefault(), onclick: () => { submit(); field.focus(); } }, 'Add');
   return [h('div', { class: 'list-head' }, h('h2', { class: 'tile-title' }, spaces.titleOf(tile)), h('span', { class: 'tile-meta' }, countOf(tile))),
     items, h('div', { class: 'list-foot' }, field, add, more)];
 }

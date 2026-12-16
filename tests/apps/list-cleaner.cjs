@@ -411,12 +411,38 @@ async function layout(page) {
   }
 }
 
+/** Small things a first visit runs into: an empty paste, a list with nothing to fix, the removed rows, and First/Last headings. */
+async function smallTouches(page) {
+  await press(page, 'or paste from Excel or Google Sheets');
+  await press(page, 'Clean these rows');
+  assert.equal(await page.locator('.trouble').innerText(), 'Paste your rows into the box first.');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.key), 'pasted');
+
+  await page.goto(url);
+  await load(page, 'tidy.csv', 'Name,Notes\nJane Moore,Call first\n');
+  assert.equal(await heading(page), 'Nothing needed fixing in 1 row');
+  await press(page, 'Looks good');
+  await page.getByText('Step 3 of 3').waitFor();
+  assert.equal(await page.getByRole('heading', { name: 'What we fixed' }).count(), 0);
+  await press(page, 'See the whole list');
+  assert.match(await page.locator('.whole-note').innerText(), /^Nothing needed changing\. (Click|Tap) a cell to change it\.$/);
+
+  await page.goto(url);
+  await load(page, 'people.csv', 'First,Last,Email\namy,SMITH,amy@x.com\nBOB,jones,bob@x.com\nBOB,jones,bob@x.com\n');
+  await press(page, 'See the whole list');
+  assert.equal(await value(page, 0, 0), 'Amy');
+  assert.equal(await value(page, 1, 1), 'Jones');
+  await press(page, 'Show removed rows (1)');
+  await press(page, 'Hide removed rows');
+  assert.equal(await byName(page, 'button', 'After').getAttribute('aria-pressed'), 'true');
+}
+
 async function main() {
   const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const browser = await playwright[process.env.TDS_BROWSER || 'chromium'].launch({ headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) });
   let failed = 0;
   for (const [size, viewport] of [['desktop', { width: 1280, height: 860 }], ['phone', { width: 390, height: 844 }]]) {
-    for (const run of [startToFile, sampleQuestions, seeOneFix, asksBeforeLeaving, workbookRoundTrip, uncertain, openingFiles, wholeList, keepsLineBreaks, nothingIsKept, longFile, layout]) {
+    for (const run of [startToFile, sampleQuestions, seeOneFix, asksBeforeLeaving, workbookRoundTrip, uncertain, openingFiles, wholeList, keepsLineBreaks, nothingIsKept, longFile, layout, smallTouches]) {
       const context = await browser.newContext({ viewport, reducedMotion: 'reduce', acceptDownloads: true });
       const page = await context.newPage();
       page.setDefaultTimeout(5000);

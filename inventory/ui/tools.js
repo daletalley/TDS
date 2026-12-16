@@ -11,7 +11,7 @@ const FILES = 'Save or load a list';
 
 const fileTools = () => [
   ['Load a list', importDialog], store.data.items.length > 0 && ['Save the list', exportParts], ['Save a backup', saveBackup], ['Load a backup', restoreDialog],
-  hasOwnParts(store.data) && !hasSample(store.data) && ['Clear everything', clearAll], !hasOwnParts(store.data) && ['Put the sample parts back', resetSample]
+  hasOwnParts(store.data) && !hasSample(store.data) && ['Clear everything', clearAll], !hasOwnParts(store.data) && [hasSample(store.data) ? 'Start the sample over' : 'Put the sample parts back', resetSample]
 ];
 
 export function tools() {

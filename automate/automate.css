@@ -46,7 +46,9 @@
 @media (scripting: enabled) { .run-step:not([data-state=done]) .run-card { visibility: hidden; transform: translateY(calc(100% + 12px)) scaleX(.94); transition: transform .34s cubic-bezier(.5,0,.8,.4),visibility 0s .34s; } }
 .run-box { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 84px; padding: 12px 18px; border-radius: 16px; background: var(--face); transform-origin: 50% 100%; }
 .run-box::before { content: ""; position: absolute; z-index: 1; inset: 0 10px auto; height: 7px; border-radius: 0 0 8px 8px; background: rgb(16 20 28 / .82); }
-.run-box h2 { font-size: var(--t4); line-height: 1.05; letter-spacing: -.02em; } .run-box svg { flex: none; width: 48px; height: 48px; overflow: visible; }
+.run-box { container-type: inline-size; }
+/* Every step title stays on one line and the same size as its neighbours, however narrow the boxes get. */
+.run-box h2 { font-size: min(var(--t4),calc((100cqw - var(--icon,48px) - 8px) / 6.5)); line-height: 1.05; letter-spacing: -.02em; } .run-box svg { flex: none; width: var(--icon,48px); height: var(--icon,48px); overflow: visible; }
 .step-record { --face: #ffc53d; } .step-reply { --face: #ff9fc0; } .step-owner { --face: #7cc4ff; } .step-remind { --face: #ffe9d6; }
 [data-state=running] > .run-box { animation: chug .16s linear infinite alternate; } [data-state=done] > .run-box { animation: kick .6s var(--pop); }
 @keyframes chug { from { transform: translateX(-1.5px) scale(1.012,.985); } to { transform: translateX(1.5px) scale(.992,1.02); } }
@@ -83,7 +85,7 @@
 .plan h3 { margin: 0 0 8px; font-size: var(--t3); line-height: 1; font-weight: 700; letter-spacing: -.03em; } .plan li p { margin: 0; max-width: 22ch; font-size: var(--t5); line-height: 1.38; } .plan-terms { margin: clamp(48px,6vw,80px) 0 0; max-width: 62ch; font-size: var(--t5); line-height: 1.5; }
 @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
   .plan ol::after { left: calc(50% - 50vw - 40px); animation: along linear both; animation-timeline: --plan; animation-range: entry 60% exit 10%; } @keyframes along { to { transform: translateX(calc(100vw + 60px)) rotate(1260deg); } }
-  .plan li { animation: rise linear both; animation-timeline: view(); animation-range: entry 20% cover 26%; } .plan li:nth-child(2) { animation-range: entry 40% cover 30%; } .plan li:nth-child(3) { animation-range: entry 60% cover 34%; } .plan li:nth-child(4) { animation-range: entry 80% cover 38%; } @keyframes rise { from { opacity: .25; transform: translateY(36px); } }
+  .plan li { animation: rise linear both; animation-timeline: view(); animation-range: entry 10% cover 22%; } .plan li:nth-child(2) { animation-range: entry 25% cover 25%; } .plan li:nth-child(3) { animation-range: entry 40% cover 28%; } .plan li:nth-child(4) { animation-range: entry 55% cover 31%; } @keyframes rise { from { opacity: .25; transform: translateY(36px); } }
 } }
 
 /* Fair questions */
@@ -110,9 +112,10 @@
 .ask-letter .contact-sent { padding: clamp(24px,5vw,64px) 0; } .ask-letter .contact-sent h3 { font-size: var(--t2); letter-spacing: -.045em; } .ask-letter .contact-sent p { font-size: var(--t5); }
 .ask-else { margin: 36px 0 0; font-size: var(--t4); font-weight: 600; letter-spacing: -.02em; } .ask-else a { display: inline-block; padding: 8px 0; border-bottom: 2px solid; white-space: nowrap; }
 
+@media (min-width: 1080px) and (max-width: 1279px) { .run-box { --icon: 38px; padding-inline: 14px; } }
 @media (max-width: 1079px) {
   .run-scene { --wide: 0; --r: 32px; display: flex; flex-direction: column; align-items: stretch; gap: 0; max-width: 520px; padding: 0; margin-inline: auto; }
-  .run-step { margin: 0 52px; } .run-slot { min-height: 150px; padding: 14px 8px 0; } .step-record { margin-top: 100px; } .run-box { min-height: 68px; padding: 10px 16px; } .run-box svg { width: 40px; height: 40px; } .run-box h2 { font-size: var(--t4); letter-spacing: -.02em; } .run-card { font-size: var(--t6); }
+  .run-step { margin: 0 52px; } .run-slot { min-height: 150px; padding: 14px 8px 0; } .step-record { margin-top: 100px; } .run-box { --icon: 40px; min-height: 68px; padding: 10px 16px; } .run-box h2 { letter-spacing: -.02em; } .run-card { font-size: var(--t6); }
   .run-end { order: 9; margin-top: 48px; padding: 0 0 0 152px; min-height: 130px; justify-content: flex-end; } .run-end strong { font-size: var(--t1); letter-spacing: -.05em; } .run-end p { font-size: var(--t5); margin-bottom: 4px; } .run-bell { left: 56px; bottom: 58px; width: 44px; height: 44px; }
 }
 @media (max-width: 899px) { .plan ol { grid-template-columns: repeat(2,minmax(0,1fr)); } }
@@ -120,6 +123,6 @@
   .run-head { grid-template-columns: minmax(0,1fr); } .run-head .button { width: 100%; } .run-note { margin-inline: -6px; padding: 18px 18px 16px; } .run-send .button { min-width: 9em; }
   .ask-letter { margin-inline: -8px; border-radius: 22px; } .ask-send .button { width: 100%; }
 }
-@media (max-width: 360px) { .run-step { margin-inline: 44px; } .run-slot { padding-inline: 0; } .run-box svg { width: 32px; } }
+@media (max-width: 360px) { .run-step { margin-inline: 44px; } .run-slot { padding-inline: 0; } .run-box { --icon: 32px; } }
 @media (prefers-reduced-motion: reduce) { .automation-page main *,.automation-page main *::before,.automation-page main *::after { animation: none !important; transition: none !important; } .asks details::details-content { transition: none; } .run-ball { cursor: default; } }
 @media (forced-colors: active) { .run-box,.run-card,.run-note,.ask-letter { border: 1px solid; } }

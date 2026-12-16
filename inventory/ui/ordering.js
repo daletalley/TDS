@@ -72,7 +72,7 @@ function orderedCard(order) {
     h('ul', { keep: `lines-${order.id}` }, order.lines.map(row)),
     h('footer', moves(`foot-${order.id}-${open}`, 'fade'), open
       ? [button('Not now', () => { view.arriving = null; refresh(); }, { key: `arrive-${order.id}` }), button('Add to stock', () => arrive(order), { kind: 'primary', key: 'add-to-stock' })]
-      : [button('Print', () => { location.hash = `#/order/${order.id}`; }, { key: `print-${order.id}`, 'aria-label': `Print the order from ${order.supplier}` }), button(came ? 'Cancel the rest' : 'Cancel', cancel, { key: `cancel-${order.id}`, 'aria-label': `${came ? 'Cancel the rest' : 'Cancel the order'} from ${order.supplier}` }), button('This came in', () => { view.arriving = { id: order.id, amounts: new Map() }; refresh(); }, { kind: 'wide-button', key: `arrive-${order.id}` })]));
+      : [button('Print', () => { location.hash = `#/order/${order.id}`; }, { key: `print-${order.id}`, 'aria-label': `Print the order from ${order.supplier}` }), button(came ? 'Cancel the rest' : 'Cancel order', cancel, { key: `cancel-${order.id}`, 'aria-label': `${came ? 'Cancel the rest' : 'Cancel the order'} from ${order.supplier}` }), button('This came in', () => { view.arriving = { id: order.id, amounts: new Map() }; refresh(); }, { kind: 'wide-button', key: `arrive-${order.id}` })]));
 }
 
 function orderedStage(orders) {

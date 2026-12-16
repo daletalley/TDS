@@ -141,6 +141,12 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
   .letter { margin-inline: -8px; border-radius: 22px; } .letter-send .button { width: 100%; }
 }
 @supports (field-sizing: content) { .letter input:not([type=checkbox]), .letter select { width: auto; field-sizing: content; } }
+/* The lower page, finished: the phone number sits in its line without pushing the lines apart, long answers end in an ellipsis
+   instead of a cut letter, a tapped button doesn't stay blue, and the footer links line up in two columns on a phone. */
+.write-else { text-wrap: balance; } .write-else a { display: inline; padding: 10px 0; }
+.letter input:not([type=checkbox]) { text-overflow: ellipsis; }
+@media (hover: none) { .home .letter .button-primary:hover { background: var(--ink); } }
+@media (max-width: 620px) { .write-else a { display: block; width: fit-content; margin-top: 2px; padding: 8px 0; } .home .footer-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; width: 100%; } }
 
 /* The header takes the color of the room it is over */
 .home .topbar::before { transition: inset .45s var(--tds-ease), background-color .45s, border-color .45s, box-shadow .45s; } .home .topbar :is(.brand,.brand span,.nav a,.menu) { transition: color .35s, background-color .2s, border-color .35s; }

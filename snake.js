@@ -408,7 +408,7 @@
     pausedAt = 0;
     lastInputAt = now();
     lastFrame = 0;
-    statusMessage = expanded ? 'Playing. Escape leaves fullscreen.' : 'Playing. Escape exits the game.';
+    statusMessage = matchMedia('(pointer: coarse)').matches ? 'Playing.' : expanded ? 'Playing. Escape leaves fullscreen.' : 'Playing. Escape exits the game.';
     readAvoidRects();
     syncHud();
     draw();
