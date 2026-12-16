@@ -1,127 +1,114 @@
-import { h, button, render, openDialog, dialogHeader, toast, copyText, icon, plural } from '../app-kit/ui.js';
-import { createStore } from '../app-kit/store.js';
+import { h, button, render, toast, plural } from '../app-kit/ui.js';
 import { backupDialog } from '../app-kit/backup.js';
-import * as cookbook from './domain.js';
+import { mergeBackup, packBackup, readBackup } from './backup.js';
+import { combine } from './shopping.js';
+import { kitchen } from './kitchen.js';
+import { loadDrafts } from './drafts.js';
+import { deleted, recipes, shopping, plan, findRecipe, changeAll } from './state.js';
+import { closeMenus, iconButton, openTimer, timerStrip, updateClocks } from './views/parts.js';
+import { contentsView } from './views/contents.js';
+import { recipeView } from './views/recipe.js';
+import { shoppingView } from './views/shopping.js';
+import { weekView } from './views/week.js';
+import { openCook } from './views/cook.js';
+import { openEditor } from './views/editor.js';
 
-const SCALES = [.5, 1, 2, 3];
 const main = document.querySelector('#main');
-const sidebar = document.querySelector('#sidebar');
-const store = createStore({ storage: window.TDSStorage, key: 'tds:cookbook:recipes:v1', initial: cookbook.starter, restore: async saved => cookbook.normalize(saved) });
-const view = { query: '', category: '', selected: '', scale: 1 };
+const nav = document.querySelector('#nav');
+const dock = document.querySelector('#dock');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const VIEWS = { '': ['Recipes', contentsView], week: ['This week', weekView], shopping: ['Shopping list', shoppingView] };
+let cooking = null;
+let cookingId = '';
+let turning = null;
 
-async function change(update, message) {
-  try {
-    await store.commit(update);
-    toast(message, { label: 'Undo', run: () => store.undo().catch(error => toast(error.message)) });
-    return true;
-  } catch (error) { toast(error.message); return false; }
+function readAddress() {
+  const [page, id = ''] = location.hash.slice(1).split('/');
+  const recipe = findRecipe(decodeURIComponent(id));
+  if ((page === 'recipe' || page === 'cook') && recipe) return { page: page === 'cook' && !recipe.steps.length ? 'recipe' : page, recipe };
+  return { page: VIEWS[page] ? page : '' };
 }
 
-function select(recipeId) {
-  Object.assign(view, { selected: recipeId, scale: 1 });
-  update();
-  if (matchMedia('(max-width: 800px)').matches) main.scrollIntoView({ block: 'start' });
+function drawNav(page) {
+  const waiting = combine(shopping.data, recipes.data).flatMap(group => group.items).filter(item => !item.checked).length;
+  render(nav, Object.entries(VIEWS).map(([name, [label]]) => h('a', { href: `#${name}`, key: `nav-${name}`, 'aria-current': page === name && 'page' }, label, name === 'shopping' && waiting > 0 && h('span', { class: 'count' }, h('span', { class: 'sr-only' }, ', '), waiting, h('span', { class: 'sr-only' }, ' to buy')))));
+}
+/** Away from cook mode, running timers and your place in a recipe stay at the foot of the page. */
+function drawDock(page) {
+  const place = kitchen.cooking;
+  const recipe = place && page !== 'cook' && findRecipe(place.recipeId);
+  dock.hidden = page === 'cook' || (!recipe && !kitchen.timers.length);
+  render(dock,
+    recipe && h('div', { class: 'resume' },
+      h('a', { href: `#cook/${recipe.id}`, key: 'resume' }, h('strong', {}, 'Back to cooking'), h('span', {}, `Step ${place.step + 1}, ${recipe.title}`)),
+      iconButton('close', 'Stop cooking this', () => { kitchen.stopCooking(); toast(`Stopped cooking ${recipe.title}.`, { label: 'Undo', run: () => kitchen.cookAt(place.recipeId, place.step) }); }, { key: 'stop-cooking' })),
+    page !== 'cook' && timerStrip(openTimer, recipe && innerWidth > 800 ? 300 : 0));
 }
 
 function update() {
-  const recipes = store.data;
-  const categories = [...new Set(recipes.map(recipe => recipe.category).filter(Boolean))].sort();
-  if (!categories.includes(view.category)) view.category = '';
-  const shown = cookbook.findRecipes(recipes, view);
-  const recipe = recipes.find(entry => entry.id === view.selected) ?? shown[0] ?? recipes[0];
-  view.selected = recipe?.id ?? '';
-  render(sidebar,
-    button('New recipe', () => editor(), { kind: 'primary', icon: 'plus', key: 'new' }),
-    recipes.length > 0 && h('label', { class: 'search' }, icon('search'), h('span', { class: 'sr-only' }, 'Search recipes'), h('input', { type: 'search', key: 'search', placeholder: 'Search recipes', value: view.query, oninput: event => { view.query = event.target.value; update(); } })),
-    categories.length > 1 && h('select', { key: 'category', 'aria-label': 'Category', onchange: event => { view.category = event.target.value; update(); } }, ['', ...categories].map(value => h('option', { value, selected: view.category === value }, value || 'All categories'))),
-    h('nav', { class: 'recipe-list', 'aria-label': 'Recipes' }, shown.length ? shown.map(entry => h('button', { type: 'button', key: `recipe-${entry.id}`, 'aria-current': entry.id === view.selected && 'page', onclick: () => select(entry.id) }, h('strong', {}, entry.title), h('span', { class: 'small muted' }, [entry.category, entry.cookTime].filter(Boolean).join(' · ') || plural(entry.steps.length, 'step')))) : h('p', { class: 'small muted' }, recipes.length ? 'No matching recipes.' : '')));
-  if (!recipe) {
-    render(main, h('div', { class: 'card empty' }, h('h1', {}, 'Add your first recipe'), h('p', {}, 'Type it in, or paste the ingredients and steps.'), button('New recipe', () => editor(), { kind: 'primary', icon: 'plus', key: 'first' })));
-    return;
-  }
-  const timing = [['Makes', recipe.servings && cookbook.scaleLine(recipe.servings, view.scale)], ['Prep', recipe.prepTime], ['Cook', recipe.cookTime]].filter(([, value]) => value);
-  render(main,
-    h('div', { class: 'page-head' },
-      h('div', {}, h('h1', {}, recipe.title), recipe.tags.length > 0 && h('div', { class: 'tags' }, recipe.tags.map(tag => h('span', { class: 'tag' }, tag)))),
-      h('div', { class: 'actions' },
-        button('', () => window.print(), { kind: 'square', icon: 'print', key: 'print', 'aria-label': 'Print recipe' }),
-        button('Edit', () => editor(recipe), { icon: 'edit', key: 'edit' }),
-        button('Start cooking', () => cook(recipe), { kind: 'primary', key: 'cook', disabled: !recipe.steps.length }))),
-    timing.length > 0 && h('dl', { class: 'timing' }, timing.map(([term, value]) => h('div', {}, h('dt', {}, term), h('dd', {}, value)))),
-    h('div', { class: 'recipe' },
-      h('section', { class: 'card' },
-        h('header', { class: 'card-head' }, h('h2', {}, 'Ingredients'), h('div', { class: 'scale', role: 'group', 'aria-label': 'Scale the recipe' }, SCALES.map(scale => h('button', { type: 'button', key: `scale-${scale}`, 'aria-pressed': String(view.scale === scale), onclick: () => { view.scale = scale; update(); } }, scale === .5 ? '½×' : `${scale}×`)))),
-        h('ul', { class: 'ingredients' }, recipe.ingredients.map(line => h('li', {}, cookbook.scaleLine(line, view.scale)))),
-        h('div', { class: 'card-body actions' }, button('Copy shopping list', () => copyText(cookbook.shoppingList(recipe, view.scale), 'Shopping list copied.'), { key: 'copy' }))),
-      h('section', { class: 'card' }, h('header', { class: 'card-head' }, h('h2', {}, 'Method')), h('ol', { class: 'method' }, recipe.steps.map(step => h('li', {}, step))), view.scale !== 1 && h('p', { class: 'card-body small muted' }, 'Amounts and times written inside the steps are for the original size.'))),
-    recipe.notes && h('section', {}, h('h2', { class: 'notes-title' }, 'Notes'), h('p', { class: 'notes muted' }, recipe.notes)));
+  const { page, recipe } = readAddress();
+  document.body.classList.toggle('cooking', page === 'cook');
+  document.title = `${page === 'cook' ? `Cooking ${recipe.title}` : recipe?.title ?? (page ? VIEWS[page][0] : 'Keep your recipes')} · TDS Cookbook`;
+  if (page !== 'cook' || cookingId !== recipe.id) { cooking?.close(); cooking = null; cookingId = ''; }
+  if (page === 'cook' && cookingId) cooking?.update();
+  else if (page === 'cook') { cookingId = recipe.id; cooking = openCook(main, recipe); }
+  else { main.removeAttribute('style'); render(main, page === 'recipe' ? recipeView(recipe) : VIEWS[page][1]({ update })); }
+  drawNav(page);
+  drawDock(page);
 }
 
-function editor(recipe) {
-  const field = (name, label, props = {}) => h('label', { class: `field ${props.wide ? 'wide' : ''}` }, h('span', {}, label),
-    props.rows ? h('textarea', { name, rows: props.rows, placeholder: props.placeholder, value: [recipe?.[name] ?? ''].flat().join('\n') })
-      : h('input', { name, type: 'text', maxlength: props.max, placeholder: props.placeholder, value: [recipe?.[name] ?? ''].flat().join(', ') }));
-  openDialog({ label: recipe ? 'Edit recipe' : 'New recipe', build: ({ close }) => [h('form', { novalidate: true, onsubmit: async event => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const input = Object.fromEntries(new FormData(form));
-    const recipeId = recipe?.id ?? crypto.randomUUID();
-    const save = recipes => cookbook.saveRecipe(recipes, input, recipeId);
-    try { save(store.data); } catch (error) { const note = form.querySelector('.notice'); note.textContent = error.message; note.hidden = false; note.scrollIntoView({ block: 'nearest' }); return; }
-    if (await change(save, 'Recipe saved.')) { close(); Object.assign(view, { query: '', category: '' }); select(recipeId); }
-  } },
-  dialogHeader(recipe ? 'Edit recipe' : 'New recipe', null, close),
-  h('div', { class: 'dialog-body form-grid' },
-    field('title', 'Title', { wide: true, max: 90 }), field('category', 'Category', { max: 40, placeholder: 'Dinner' }), field('servings', 'Makes', { max: 32, placeholder: '4 servings' }), field('prepTime', 'Prep time', { max: 32, placeholder: '15 min' }), field('cookTime', 'Cook time', { max: 32, placeholder: '30 min' }),
-    field('ingredients', 'Ingredients, one per line', { wide: true, rows: 7 }), field('steps', 'Steps, one per line', { wide: true, rows: 7 }), field('tags', 'Tags, separated by commas', { wide: true, max: 140 }), field('notes', 'Notes', { wide: true, rows: 3 }),
-    h('p', { class: 'notice wide', role: 'alert', hidden: true })),
-  h('footer', { class: 'dialog-foot' }, recipe && button('Delete', () => { close(); change(recipes => cookbook.removeRecipe(recipes, recipe.id), `${recipe.title} deleted.`); }, { kind: 'quiet danger push' }), button('Cancel', close), h('button', { class: 'button primary', type: 'submit' }, 'Save recipe')))] });
+/** Moving between the contents and a recipe carries the illustration across, where the browser can. */
+function navigate(event) {
+  const from = event?.oldURL?.split('#recipe/')[1];
+  const { recipe, page } = readAddress();
+  const shared = page === 'cook' ? null : recipe?.id ?? from;
+  const name = id => { const art = id && document.querySelector(`[data-art="${CSS.escape(id)}"]`); if (art) art.style.viewTransitionName = 'plate'; };
+  const turn = () => {
+    if (page === 'cook') document.querySelector('.toast:popover-open')?.hidePopover(); // The step has to be readable.
+    update();
+    window.scrollTo(0, 0);
+    if (page === 'cook') main.querySelector('[data-key=next]').focus({ preventScroll: true });
+    else main.focus({ preventScroll: true });
+  };
+  turning?.skipTransition();
+  if (!document.startViewTransition || calm.matches) { turn(); return; }
+  name(shared);
+  turning = document.startViewTransition(() => { turn(); name(shared); });
+  turning.finished.catch(() => {}).finally(() => { turning = null; document.querySelectorAll('[data-art]').forEach(art => { art.style.viewTransitionName = ''; }); });
+  turning.ready.catch(() => {});
 }
 
-/** Full-screen steps in large type, with timers read from the recipe. The screen stays awake where supported. */
-function cook(recipe) {
-  let step = 0;
-  let ends = 0;
-  let wakeLock;
-  const remaining = () => Math.max(0, Math.ceil((ends - Date.now()) / 1000));
-  const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  const dialog = openDialog({ label: `Cooking ${recipe.title}`, className: 'cook', build: ({ close, refresh }) => {
-    const go = next => { step = next; refresh(); };
-    const minutes = cookbook.stepMinutes(recipe.steps[step]);
-    const last = step === recipe.steps.length - 1;
-    return [
-      dialogHeader(recipe.title, `Step ${step + 1} of ${recipe.steps.length}`, close),
-      h('div', { class: 'step' },
-        h('div', { class: 'progress' }, h('span', { style: { '--done': `${((step + 1) / recipe.steps.length) * 100}%` } })),
-        h('p', { role: 'status' }, recipe.steps[step]),
-        ends ? button(`${clock(remaining())} left. Stop timer`, () => { ends = 0; refresh(); }, { key: 'timer' }) : minutes > 0 && button(`Start ${minutes}-minute timer`, () => { ends = Date.now() + minutes * 60000; refresh(); }, { key: 'timer' })),
-      h('footer', { class: 'dialog-foot' }, button('Back', () => go(step - 1), { disabled: step === 0, key: 'back' }), button(last ? 'Finish' : 'Next step', () => (last ? close() : go(step + 1)), { kind: 'primary', key: 'next' }))
-    ];
-  } });
-  dialog.element.querySelector('[data-key=next]').focus();
-  const tick = setInterval(() => {
-    if (!ends) return;
-    if (remaining()) { dialog.element.querySelector('[data-key=timer] span').textContent = `${clock(remaining())} left. Stop timer`; return; }
-    ends = 0;
-    dialog.refresh();
-    toast('Time’s up.');
-  }, 250);
-  navigator.wakeLock?.request('screen').then(lock => { wakeLock = lock; if (!dialog.element.isConnected) lock.release(); }).catch(() => {});
-  dialog.element.addEventListener('keydown', event => {
-    if (event.key === 'ArrowRight') dialog.element.querySelector('[data-key=next]').click();
-    if (event.key === 'ArrowLeft') dialog.element.querySelector('[data-key=back]').click();
-  });
-  dialog.element.addEventListener('close', () => { clearInterval(tick); wakeLock?.release(); });
-}
+kitchen.on({
+  tick: updateClocks,
+  done: timer => { update(); toast(`${timer.name} is done.`); },
+  unsaved: () => toast('This browser isn’t saving, so timers will be lost if the page reloads.')
+});
 
+document.querySelector('#new').append(button('Add recipe', () => openEditor(), { icon: 'plus', key: 'new' }));
 document.querySelector('#backup').addEventListener('click', () => backupDialog({
-  name: 'TDS Cookbook', data: store.data,
+  name: 'TDS Cookbook', data: packBackup(recipes.data, plan.data, shopping.data),
   read: file => {
-    const incoming = cookbook.normalize(file);
-    if (!incoming?.length) throw new Error('No recipes');
-    return { summary: `This backup has ${plural(incoming.length, 'recipe')}. Recipes with the same title are replaced, and the rest of yours stay.`, apply: () => change(recipes => cookbook.mergeRecipes(recipes, incoming), 'Backup restored.') };
+    const backup = readBackup(file);
+    const meals = Object.values(backup.plan).flat().length;
+    const listed = backup.shopping.recipes.length + backup.shopping.extras.length;
+    const holds = [plural(backup.recipes.length, 'recipe'), meals && plural(meals, 'planned meal'), listed && `a shopping list with ${plural(listed, 'entry', 'entries')}`].filter(Boolean);
+    const apply = () => {
+      const merged = mergeBackup({ recipes: recipes.data, plan: plan.data, shopping: shopping.data }, backup);
+      return changeAll([[recipes, () => merged.recipes], [plan, () => merged.plan], [shopping, () => merged.shopping]], 'Backup restored.');
+    };
+    return { summary: `This backup has ${new Intl.ListFormat('en').format(holds)}. Recipes with the same title are replaced. Everything else you have stays.`, apply };
   }
 }));
+document.addEventListener('click', closeMenus);
+document.addEventListener('keydown', closeMenus);
 document.querySelector('.skip').addEventListener('click', event => { event.preventDefault(); main.focus(); });
-store.subscribe(update);
-store.load();
+
+await recipes.load();
+await Promise.all([shopping.load(), plan.load(), deleted.load(), kitchen.load(), loadDrafts()]);
+for (const store of [recipes, shopping, plan, deleted, kitchen]) store.subscribe(update);
+update();
+window.addEventListener('hashchange', navigate);
+// Messages sit above the dock, whatever its height, so they never cover a timer.
+new ResizeObserver(() => document.documentElement.style.setProperty('--dock', `${dock.offsetHeight}px`)).observe(dock);
+let resizing = 0;
+window.addEventListener('resize', () => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(() => { if (kitchen.timers.length || cookingId) update(); }); });

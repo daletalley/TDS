@@ -15,11 +15,12 @@ Open http://localhost:4174. The apps are ES modules, which browsers only load ov
 | Address | What it is |
 | --- | --- |
 | `/` | Homepage, work, and contact form |
+| `/kansas-city-web-design/`, `/auto-shop-websites/` | Search pages for local web design and auto shops |
 | `/automate/` | Automation services with a local example |
-| `/inventory/` | Inventory for small shops: stock, orders, activity |
-| `/list-cleaner/` | Cleans up customer lists (CSV, TSV, JSON, Markdown) |
-| `/spaces/` | Link organizer |
-| `/cookbook/` | Recipes with scaling and a cooking view |
+| `/inventory/` | Inventory for small shops: parts, ordering, shelves |
+| `/list-cleaner/` | Cleans up customer lists in three steps |
+| `/spaces/` | Start page for links, notes, checklists, and clocks |
+| `/cookbook/` | Recipes, shopping list, weekly plan, and cook mode |
 | `/privacy/`, `/404.html` | Privacy page and not-found page |
 
 `/tools/cookbook/`, `/tools/inventory/`, and `/tools/exporter/` forward to the new addresses and keep the query and hash.
@@ -28,10 +29,17 @@ Open http://localhost:4174. The apps are ES modules, which browsers only load ov
 
 - `shared.css` has the marketing tokens and base components. `style.css` has the marketing layouts.
 - `app-kit/` is shared by the apps: `ui.js` (rendering, dialogs, messages), `store.js` (saving and undo), `csv.js`, `backup.js`, and `app.css`.
-- Each app keeps its rules in `domain.js` or `engine.js`, with no page code, and its screens in `app.js`.
+- Each app keeps its rules in files with no page code (starting from `domain.js` or `engine.js`), and its screens start from `app.js`.
 - `tds-storage.js` saves to the browser. A change appears only after the save succeeds.
 
-Saved data keys: `tds:inventory:v2`, `spaces_v1`, `tds:cookbook:recipes:v1`. Inventory also reads the older `tds:inventory:v1` once. Don't rename these without a migration, because people's data lives under them.
+Saved data keys, all in the visitor's browser:
+
+- Inventory: `tds:inventory:v2`, plus `tds:inventory:count:v1` for a count in progress. It also reads the older `tds:inventory:v1` once.
+- Spaces: `spaces_v1`
+- Cookbook: `tds:cookbook:recipes:v1`, `:shopping:v1`, `:plan:v1`, `:kitchen:v1`, `:drafts:v1`, and `:deleted:v1`
+- List Cleaner saves nothing.
+
+Don't rename these without a migration, because people's data lives under them.
 
 When you change a marketing CSS or JS file, update its `?v=` in the pages that use it.
 
@@ -52,8 +60,8 @@ PLAYWRIGHT_MODULE=/path/to/node_modules/playwright node tests/browser-checks.cjs
 
 | File in `tests/` | Covers |
 | --- | --- |
-| `domain-checks.mjs` | App rules, without a browser |
-| `app-checks.cjs` | Using each app on desktop and phone, including reloads, undo, bad input, and a refused save |
+| `domain-checks.mjs` | Shared CSV rules and saved-data promises, without a browser |
+| `app-checks.cjs` | Runs every app’s own checks in `tests/apps/`. Name an app to run just that one |
 | `browser-checks.cjs` | Every page at six widths, links, old addresses, contact form, automation example |
 | `asset-path-checks.cjs` | The site at a root address and in a subfolder |
 | `experience-checks.cjs` | Keyboard menu, 200% text, and JavaScript turned off |

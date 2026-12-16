@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TDS Inventory · Inventory for small shops</title>
-  <meta name="description" content="TDS Inventory tracks stock, flags what’s running low, and turns it into purchase orders. A product by Talley Digital Studio.">
+  <meta name="description" content="TDS Inventory shows a small shop how many of each part are left, and what to order. A product by Talley Digital Studio.">
   <link rel="canonical" href="https://talleydigitalstudio.com/inventory/">
-  <meta name="theme-color" content="#1b1e22">
+  <meta name="theme-color" content="#0f1113">
   <meta property="og:type" content="website">
   <meta property="og:title" content="TDS Inventory">
   <meta property="og:description" content="Inventory for small shops. Track stock, see what’s running low, and create purchase orders.">
@@ -14,20 +14,24 @@
   <meta property="og:image" content="https://talleydigitalstudio.com/assets/inventory.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../app-kit/app.css">
-  <link rel="stylesheet" href="inventory.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/shelves.css">
+  <link rel="stylesheet" href="styles/pages.css">
+  <link rel="stylesheet" href="styles/print.css" media="print">
   <script src="../tds-storage.js" defer></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="app">
-    <header class="side">
-      <a class="logo" href="#/overview"><img src="logo.svg" width="28" height="28" alt="">TDS Inventory</a>
-      <nav id="nav" aria-label="Main"></nav>
-      <div class="side-foot"><span>Demo shop. Changes stay in this browser.</span><button class="link" id="reset" type="button">Reset demo</button><a class="link" href="../#work">By Talley Digital Studio</a></div>
-    </header>
-    <main class="main" id="main" tabindex="-1"><noscript>TDS Inventory needs JavaScript to run.</noscript></main>
-  </div>
+  <header class="bar">
+    <a class="logo" href="#/parts"><img src="logo.svg" width="30" height="30" alt=""><span>TDS Inventory</span></a>
+    <nav id="nav" aria-label="Main"></nav>
+    <button class="button" id="more" type="button" aria-haspopup="dialog">More</button>
+  </header>
+  <main id="main" tabindex="-1"><noscript>TDS Inventory needs JavaScript to run.</noscript></main>
+  <footer class="status">
+    <span>Changes stay on this device.</span>
+    <span class="made"><a class="link" href="../?interest=software#contact">Want one built for your shop?</a> <a class="link" href="../#work">By Talley Digital Studio</a></span>
+  </footer>
 </body>
 </html>

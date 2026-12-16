@@ -1,56 +1,126 @@
-/** A fictional parts and supplies shop, so the app opens with something to explore. */
-import { emptyWorkspace, saveItem, recordMovement, draftOrders, setLineQuantity, placeOrder, receiveOrder } from './domain.js';
+/**
+ * A fictional repair shop, so the app opens with something to explore. The last 90 days are built backwards
+ * from today's counts: parts go back on the shelf, deliveries come off it, so every history adds up exactly.
+ */
+import { emptyWorkspace } from './rules/items.js';
+import { DAY, newId } from './rules/values.js';
 
+const SHOP = { name: 'Demo Repair Shop', address: '100 Example Street, Springfield', phone: '' };
+const BAYS = [['A', 'Brakes'], ['B', 'Oil and filters'], ['C', 'Electrical'], ['D', 'Shop supplies']];
+
+// Bin, name, SKU, category, supplier, on hand, minimum, unit, cost, used per week
 const ITEMS = [
-  ['Brake pads, ceramic front', 'BRK-2210', 'Brakes', 'Aisle 1', 'Midland Parts', 14, 8, 'set', 38.5],
-  ['Brake rotor, 12 in', 'BRK-3104', 'Brakes', 'Aisle 1', 'Midland Parts', 6, 6, 'each', 54],
-  ['Brake cleaner', 'BRK-0090', 'Brakes', 'Aisle 1', 'Union Supply', 31, 12, 'can', 4.25],
-  ['Oil filter, standard', 'FLT-1001', 'Filters', 'Aisle 2', 'Midland Parts', 42, 20, 'each', 6.8],
-  ['Cabin air filter', 'FLT-2040', 'Filters', 'Aisle 2', 'Midland Parts', 5, 10, 'each', 11.4],
-  ['Engine air filter', 'FLT-2055', 'Filters', 'Aisle 2', 'Midland Parts', 18, 10, 'each', 13.75],
-  ['Motor oil 5W-30, 5 qt', 'OIL-0530', 'Fluids', 'Back stock', 'Union Supply', 24, 18, 'jug', 22.9],
-  ['Motor oil 0W-20, 5 qt', 'OIL-0020', 'Fluids', 'Back stock', 'Union Supply', 9, 18, 'jug', 26.4],
-  ['Coolant, 50/50', 'FLD-5050', 'Fluids', 'Back stock', 'Union Supply', 16, 8, 'gal', 12.6],
-  ['Washer fluid', 'FLD-1100', 'Fluids', 'Back stock', 'Union Supply', 0, 12, 'gal', 2.95],
-  ['Wiper blade, 22 in', 'WPR-0022', 'Accessories', 'Front counter', 'Hartwell Trading', 11, 6, 'each', 8.2],
-  ['Wiper blade, 26 in', 'WPR-0026', 'Accessories', 'Front counter', 'Hartwell Trading', 3, 6, 'each', 9.1],
-  ['Battery, group 35', 'BAT-0035', 'Electrical', 'Aisle 3', 'Hartwell Trading', 7, 4, 'each', 118],
-  ['Headlight bulb, H11', 'ELC-0011', 'Electrical', 'Aisle 3', 'Hartwell Trading', 22, 10, 'each', 10.5],
-  ['Nitrile gloves, large', 'SHP-0410', 'Shop', 'Front counter', 'Union Supply', 8, 5, 'box', 13.2],
-  ['Shop towels', 'SHP-0200', 'Shop', 'Front counter', 'Union Supply', 19, 6, 'roll', 3.6]
+  ['A-2-1', 'Front brake pads', 'BRK-2210', 'Brakes', 'Midland Parts', 14, 8, 'set', 38.5, 3.2],
+  ['A-2-2', 'Rear brake pads', 'BRK-2215', 'Brakes', 'Midland Parts', 9, 6, 'set', 34, 2.1],
+  ['A-1-1', 'Brake rotors', 'BRK-3104', 'Brakes', 'Midland Parts', 5, 6, 'each', 54, 1.8],
+  ['A-1-2', 'Brake cleaner', 'BRK-0090', 'Brakes', 'Union Supply', 21, 12, 'can', 4.25, 8],
+  ['B-2-1', 'Oil filters', 'FLT-1001', 'Filters', 'Midland Parts', 42, 20, 'each', 6.8, 14],
+  ['B-2-2', 'Air filters', 'FLT-2055', 'Filters', 'Midland Parts', 4, 10, 'each', 13.75, 4],
+  ['B-1-1', 'Motor oil 5W-30', 'OIL-0530', 'Fluids', 'Union Supply', 24, 18, 'jug', 22.9, 11],
+  ['B-1-2', 'Motor oil 0W-20', 'OIL-0020', 'Fluids', 'Union Supply', 9, 18, 'jug', 26.4, 12],
+  ['C-2-1', 'Headlight bulbs', 'ELC-0011', 'Electrical', 'Hartwell Trading', 16, 10, 'each', 10.5, 4],
+  ['C-2-2', 'Tail light bulbs', 'ELC-1157', 'Electrical', 'Hartwell Trading', 4, 10, 'each', 2.4, 3],
+  ['C-1-1', 'Wiper blades', 'WPR-0026', 'Electrical', 'Hartwell Trading', 0, 6, 'each', 9.1, 2.6],
+  ['C-1-2', 'Car batteries', 'BAT-0035', 'Electrical', 'Hartwell Trading', 7, 4, 'each', 118, 1.4],
+  ['D-2-1', 'Shop towels', 'SHP-0200', 'Shop', 'Union Supply', 19, 10, 'roll', 3.6, 4],
+  ['D-2-2', 'Nitrile gloves', 'SHP-0410', 'Shop', 'Union Supply', 8, 5, 'box', 13.2, 1.8],
+  ['D-1-1', 'Washer fluid', 'FLD-1100', 'Fluids', 'Union Supply', 0, 12, 'gal', 2.95, 7],
+  ['D-1-2', 'Coolant', 'FLD-5050', 'Fluids', 'Union Supply', 13, 8, 'gal', 12.6, 3]
 ];
 
-const DELIVERIES = [['BRK-0090', 20, 'Weekly use', 19], ['BAT-0035', 4, 'Installed', 12], ['FLD-5050', 8, 'Flush service', 4]];
+/** Days ago each supplier delivered, and how long they usually take. */
+const SUPPLIERS = {
+  'Midland Parts': { lead: 3, days: [8, 22, 36, 50, 64, 78] },
+  'Union Supply': { lead: 5, days: [12, 26, 40, 54, 68, 82] },
+  'Hartwell Trading': { lead: 8, days: [17, 38, 59, 80] }
+};
+const JOBS = { Brakes: 'brake job', Filters: 'service', Ignition: 'tune-up', Electrical: 'repair', Fluids: 'service', Shop: '' };
+const OPENED = 91;
 
-const USAGE = [
-  ['FLT-1001', -3, 'used', 'Oil changes', 2], ['OIL-0020', -4, 'used', 'Oil changes', 3], ['WPR-0026', -2, 'used', '', 6],
-  ['BRK-2210', -1, 'used', 'Front brakes', 21], ['FLD-1100', -5, 'used', 'Top-offs', 26], ['SHP-0410', -1, 'damaged', 'Torn box', 30], ['FLT-2040', -2, 'used', '', 49]
-];
+/** The same numbers every time, so the demo always tells the same story. */
+function sequence(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+function itemHistory(row, index, at) {
+  const [, , , category, supplier, quantity, minimum, , , weekly] = row;
+  const random = sequence(index * 7919 + 17);
+  const events = [];
+  let level = quantity;
+  for (let day = quantity === 0 ? 3 : 1; day < OPENED; day += 1) {
+    if (SUPPLIERS[supplier].days.includes(day)) {
+      const before = Math.round(minimum * (0.6 + random() * 0.7));
+      if (level - before >= Math.max(2, minimum / 2)) {
+        events.push({ day, delta: level - before, reason: 'received', at: at(day, 9) });
+        level = before;
+      }
+    }
+    if (new Date(at(day, 12)).getDay() === 0) continue;
+    const expected = weekly / 6;
+    const used = Math.floor(expected) + (random() < expected % 1 ? 1 : 0);
+    if (!used) continue;
+    const job = JOBS[category];
+    const torn = !job && random() < 0.12;
+    events.push({ day, delta: -used, reason: torn ? 'damaged' : 'used', note: torn ? 'Torn packaging' : job && `RO ${4480 - day * 5 + Math.floor(random() * 5)}, ${job}`, at: at(day, 10 + random() * 7) });
+    level += used;
+  }
+  events.push({ delta: level, reason: 'opening', at: at(OPENED, 8) });
+  return events.sort((a, b) => a.at - b.at);
+}
 
 export function demoWorkspace() {
-  const ago = hours => new Date(Date.now() - hours * 3600000).toISOString();
-  const find = (workspace, sku) => workspace.items.find(item => item.sku === sku);
-  // Start higher than the final count, then record the usage that brings it down.
-  let workspace = ITEMS.reduce((next, [name, sku, category, location, supplier, quantity, minimum, unit, cost]) => {
-    const used = USAGE.filter(entry => entry[0] === sku).reduce((sum, entry) => sum - entry[1], 0);
-    return saveItem(next, { name, sku, category, location, supplier, quantity: quantity + used, minimum, unit, cost });
-  }, emptyWorkspace());
-  workspace = { ...workspace, movements: workspace.movements.map(entry => ({ ...entry, at: ago(24 * 30) })) };
+  const now = Date.now();
+  const at = (day, hour) => new Date(now - day * DAY).setHours(0, 0, 0, 0) + Math.round(hour * 3600000);
+  const iso = time => new Date(time).toISOString();
+  // Fixed ids, so a count in progress still matches its parts before anything else has been saved.
+  const items = ITEMS.map(([bin, name, sku, category, supplier, quantity, minimum, unit, cost]) => ({ id: `demo-${sku}`, bin, name, sku, category, supplier, quantity, minimum, unit, cost, updatedAt: iso(now) }));
+  const histories = ITEMS.map((row, index) => itemHistory(row, index, at));
+  const line = (item, quantity) => ({ itemId: item.id, name: item.name, sku: item.sku, unit: item.unit, quantity, cost: item.cost });
 
-  // Finished deliveries, oldest first: stock is used, ordered, then received.
-  for (const [sku, quantity, note, days] of DELIVERIES) {
-    workspace = recordMovement(workspace, { itemId: find(workspace, sku).id, delta: -quantity, reason: 'used', note, at: ago(24 * days + 6) });
-    workspace = draftOrders(workspace, [find(workspace, sku)]);
-    const [order] = workspace.orders;
-    workspace = placeOrder(setLineQuantity(workspace, order.id, order.lines[0].itemId, quantity), order.id);
-    workspace = receiveOrder(workspace, order.id);
-    workspace.orders[0] = { ...workspace.orders[0], createdAt: ago(24 * days + 5), orderedAt: ago(24 * days + 5), receivedAt: ago(24 * days) };
-    workspace.movements[0] = { ...workspace.movements[0], at: ago(24 * days) };
-  }
+  const orders = Object.entries(SUPPLIERS).flatMap(([supplier, { lead, days }]) => days.map(day => {
+    const lines = items.flatMap((item, index) => histories[index].filter(event => item.supplier === supplier && event.day === day && event.reason === 'received').map(event => line(item, event.delta)));
+    return { id: newId(), supplier, lines, status: 'received', createdAt: iso(at(day + lead, 15)), orderedAt: iso(at(day + lead, 16)), receivedAt: iso(at(day, 9)), day };
+  })).filter(order => order.lines.length);
+  const find = sku => items.find(item => item.sku === sku);
+  orders.push({ id: newId(), supplier: 'Hartwell Trading', lines: [line(find('WPR-0026'), 12), line(find('ELC-0011'), 10)], status: 'ordered', createdAt: iso(at(3, 15)), orderedAt: iso(at(3, 16)) });
+  orders.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).forEach((order, index) => { order.number = `PO-${1001 + index}`; });
 
-  for (const [sku, delta, reason, note, hours] of [...USAGE].reverse()) workspace = recordMovement(workspace, { itemId: find(workspace, sku).id, delta, reason, note, at: ago(hours) });
-  workspace = draftOrders(workspace, ['WPR-0026'].map(sku => find(workspace, sku)));
-  workspace = placeOrder(workspace, workspace.orders[0].id);
-  workspace.orders[0] = { ...workspace.orders[0], createdAt: ago(5), orderedAt: ago(5) };
-  return workspace;
+  const movements = items.flatMap((item, index) => {
+    let balance = 0;
+    return histories[index].map(event => {
+      balance += event.delta;
+      const order = event.reason === 'received' && orders.find(entry => entry.supplier === item.supplier && entry.day === event.day);
+      return { id: newId(), itemId: item.id, itemName: item.name, delta: event.delta, balance, reason: event.reason, note: order ? order.number : event.note || '', at: iso(event.at) };
+    });
+  }).sort((a, b) => b.at.localeCompare(a.at));
+
+  return {
+    ...emptyWorkspace(),
+    bays: BAYS.map(([code, name]) => ({ code, name, shelves: 2, slots: 2 })),
+    items, movements,
+    orders: orders.map(({ day, ...order }) => order).reverse(),
+    nextOrder: 1001 + orders.length,
+    shop: SHOP
+  };
+}
+
+const isSample = itemId => itemId.startsWith('demo-');
+export const hasSample = workspace => workspace.items.some(item => isSample(item.id));
+export const hasOwnParts = workspace => workspace.items.some(item => !isSample(item.id));
+
+/** Take the sample away and keep everything the visitor added. */
+export function withoutSample(workspace) {
+  const items = workspace.items.filter(item => !isSample(item.id));
+  const orders = workspace.orders.map(order => ({ ...order, lines: order.lines.filter(line => !isSample(line.itemId)) })).filter(order => order.lines.length);
+  const inUse = new Set(items.map(item => item.bin.split('-')[0]));
+  const blank = emptyWorkspace();
+  return {
+    ...workspace, items, orders, movements: workspace.movements.filter(entry => !isSample(entry.itemId)),
+    bays: workspace.bays.filter(bay => inUse.has(bay.code) || !BAYS.some(([code]) => code === bay.code)),
+    nextOrder: orders.length ? workspace.nextOrder : blank.nextOrder, shop: workspace.shop.name === SHOP.name ? blank.shop : workspace.shop
+  };
 }

@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TDS Cookbook · Keep your recipes</title>
-  <meta name="description" content="TDS Cookbook keeps your recipes, scales them to any number of servings, and walks you through each step. A product by Talley Digital Studio.">
+  <meta name="description" content="TDS Cookbook keeps your recipes, draws each one a cover from its ingredients, and walks you through cooking it. A product by Talley Digital Studio.">
   <link rel="canonical" href="https://talleydigitalstudio.com/cookbook/">
   <meta name="theme-color" content="#fbf5ea">
   <meta property="og:type" content="website">
@@ -16,18 +16,20 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../app-kit/app.css">
   <link rel="stylesheet" href="cookbook.css">
+  <link rel="stylesheet" href="cook.css">
+  <link rel="stylesheet" href="print.css" media="print">
   <script src="../tds-storage.js" defer></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div class="app">
-    <header class="side">
-      <a class="logo" href="./"><img src="logo.svg" width="28" height="28" alt="">TDS Cookbook</a>
-      <div id="sidebar"></div>
-      <div class="side-foot"><span>Saved in this browser.</span><button class="link" id="backup" type="button">Backup</button><a class="link" href="../#work">By Talley Digital Studio</a></div>
-    </header>
-    <main class="main" id="main" tabindex="-1"><noscript>TDS Cookbook needs JavaScript to run.</noscript></main>
-  </div>
+  <header class="masthead">
+    <a class="logo" href="#"><img src="logo.svg" width="34" height="34" alt="">TDS Cookbook</a>
+    <nav id="nav" aria-label="Cookbook"></nav>
+    <div id="new"></div>
+  </header>
+  <main class="main" id="main" tabindex="-1"><noscript>TDS Cookbook needs JavaScript to run.</noscript></main>
+  <footer class="colophon"><span>Saved on this device.</span><button class="link" id="backup" type="button">Backup and restore</button><a class="link" href="../#work">By Talley Digital Studio</a></footer>
+  <aside id="dock" aria-label="Cooking now" hidden></aside>
 </body>
 </html>

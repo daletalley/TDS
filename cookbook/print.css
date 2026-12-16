@@ -1,0 +1,20 @@
+/* One recipe on one sheet, with its picture. The shopping list prints as a plain checklist. */
+@page { margin: 14mm; }
+:root { --page: #fff; --surface: #fff; font-size: 11pt; }
+html { scrollbar-gutter: auto; }
+body { background: #fff; display: block; min-height: 0; }
+.masthead, .colophon, #dock, .toast, .actions, .switches, .hint, .skip, .more, .makes button, .sources, .extra, .meal-actions, .add-meal, .contents-head .search, .sections, .samples, .to-buy .icon-button { display: none !important; }
+.picture { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.spread { display: block; }
+.plate { float: right; position: static; width: 64mm; height: 86mm; margin: 0 0 6mm 9mm; }
+.page { display: block; align-content: normal; max-width: none; padding: 0; }
+.page h1 { margin: 1mm 0 5mm; font-size: calc(46pt * var(--fit)); }
+.page .facts { width: auto; overflow: hidden; margin-bottom: 8mm; } .facts > div { padding-block: 1.5mm; } .makes dd { margin: 0; } .facts dd { min-height: 0; font-size: 13pt; } .facts dt { font-size: 10pt; }
+.page h2 { font-size: 19pt; }
+.ingredients { columns: 1; margin-bottom: 8mm; } .ingredients li { padding: 1.4mm 0; font-size: 11.500pt; }
+.page section { margin-bottom: 6mm; } .page section:has(.method) { clear: both; }
+.method li { grid-template-columns: 17mm minmax(0, 1fr); padding: 3mm 0; break-inside: avoid; } .method li::before { font-size: 38pt; print-color-adjust: exact; } .method p { font-size: 12.500pt; }
+.time { color: inherit; text-decoration: none; box-shadow: none; background: none; } .time .icon { display: none; }
+.notes p { font-size: 11.500pt; }
+.sheet { padding: 0; } .sheet-head h1 { font-size: 36pt; } .shopping-body { display: block; padding-top: 6mm; } .aisles { columns: 2; } .aisles section { padding-bottom: 6mm; } .to-buy label { min-height: 0; padding: 1.6mm 0; } .to-buy strong, .to-buy .amount { font-size: 11.500pt; }
+.days { grid-template-columns: repeat(7, minmax(0, 1fr)); } .days > li { display: block; min-height: 0; padding: 3mm 0; border: 0; } .meal a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2mm; } .sheet-head p[role=status] { display: none; } .days .numeral { font-size: 30pt !important; } .meal strong { font-size: 10pt; }

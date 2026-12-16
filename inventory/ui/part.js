@@ -1,0 +1,66 @@
+/** One part: how many, used some, got more, when it runs out, and what happened before. */
+import { button, h } from '../../app-kit/ui.js';
+import * as stock from '../domain.js';
+import { change, moveStock } from './changes.js';
+import { currentTimeline, notify, refresh, store, view } from './session.js';
+import { dateOn, longDate, shortDate, unitFor } from './format.js';
+import { backLink, changeCells, readWhole, statusWord, stepper } from './pieces.js';
+import { amountForm, itemForm, minimumForm, moveForm } from './forms.js';
+import { openMenu } from './menu.js';
+
+const RECENT = 6;
+
+function outlook(item) {
+  const { days } = currentTimeline().parts.get(item.id);
+  const coming = stock.onTheWay(store.data, item.id);
+  const supply = coming ? `${coming} more on the way.` : stock.itemStatus(item) === 'ok' ? '' : 'Time to order more.';
+  const pace = item.quantity === 0 ? '' : days === null ? 'Not enough use yet to say when it runs out.' : days > 180 ? 'Enough for more than six months.' : `At this rate, it runs out around ${dateOn(days)}.`;
+  return [pace, supply].filter(Boolean).join(' ');
+}
+
+const adjust = (item, reason) => moveStock(item, reason, readWhole(view.amount), { onSaved: () => { view.amount = '1'; refresh(); } }).catch(error => notify(error.message));
+
+function moreMenu(item) {
+  const fix = () => amountForm({
+    title: 'Fix the count', label: 'How many are there now?', value: item.quantity, unchanged: item.quantity, submit: 'Save count',
+    save: (amount, options) => change(workspace => stock.recordMovement(workspace, { itemId: item.id, delta: amount - stock.findItem(workspace, item.id).quantity, reason: 'counted' }), `Count fixed. ${item.name}: ${amount}, was ${item.quantity}.`, { ...options, itemId: item.id, label: `fixed the count of ${item.name}` })
+  });
+  const lose = () => amountForm({
+    title: 'Lost or broken', label: 'How many?', value: 1, unchanged: 0, submit: 'Take off the shelf',
+    save: (amount, options) => moveStock(item, 'damaged', amount, options)
+  });
+  openMenu(item.name, [
+    ['Edit this part', () => itemForm(item)],
+    ['Fix the count', fix],
+    item.quantity > 0 && ['Lost or broken', lose],
+    !stock.toOrder(store.data).some(entry => entry.item.id === item.id) && ['Add to the order list', () => change(workspace => stock.draftOrders(workspace, [item], { more: true }), `${item.name} is on the order list.`)],
+    ['Move to another spot', () => moveForm(item)],
+    ['Print a label', () => { location.hash = `#/labels/${item.id}`; }]
+  ]);
+}
+
+function history(item) {
+  const entries = store.data.movements.filter(entry => entry.itemId === item.id);
+  return h('section', { class: 'part-history' }, h('h2', {}, 'History'),
+    h('ul', { class: 'log' }, entries.slice(0, RECENT).map(entry => h('li', {}, changeCells(entry), h('time', { class: 'quiet', datetime: entry.at }, shortDate(entry.at))))),
+    entries.length > RECENT && h('a', { class: 'link', href: `#/history/${item.id}`, key: 'all-history' }, 'See all history'));
+}
+
+export function partPage(itemId, from) {
+  const item = stock.findItem(store.data, itemId);
+  if (!item) return [backLink('#/parts', 'All parts'), h('div', { class: 'empty' }, h('h1', {}, 'That part is no longer here'))];
+  const amount = readWhole(view.amount);
+  const problem = amount === null ? 'Enter a whole number.' : amount > item.quantity && item.quantity > 0 ? `Only ${item.quantity} left to use.` : '';
+  return [h('div', { class: 'part-page' },
+    h('div', { class: 'part-top' }, from === 'past' ? backLink('#/past', 'Back to the last 90 days') : backLink('#/parts', 'All parts'), button('More', () => moreMenu(item), { key: 'part-more', 'aria-haspopup': 'dialog' })),
+    from === 'past' && h('p', { class: 'notice calm' }, `This is what you have today, ${longDate(Date.now())}.`),
+    h('h1', {}, item.name),
+    h('p', { class: `big-count ${stock.itemStatus(item)}` }, h('strong', {}, item.quantity), h('span', {}, `${unitFor(item.quantity, item.unit)} left`.trim()), statusWord(item)),
+    h('div', { class: 'outlook' }, h('p', {}, outlook(item)), h('button', { type: 'button', class: 'text-button', key: 'minimum', onclick: () => minimumForm(item) }, item.minimum ? `Order more when down to ${item.minimum}` : 'Tell me when I’m down to…')),
+    h('form', { class: 'adjust', novalidate: true, onsubmit: event => { event.preventDefault(); if (amount && amount <= item.quantity) adjust(item, 'used'); } },
+      stepper({ value: view.amount, label: 'How many', key: 'amount', least: 1, onset: text => { view.amount = text; refresh(); } }),
+      h('button', { type: 'submit', class: 'button primary', key: 'used', disabled: !amount || amount > item.quantity }, 'Used'),
+      button('Got more', () => adjust(item, 'received'), { key: 'got-more', disabled: !amount }),
+      h('p', { class: 'problem', role: 'status' }, problem)),
+    history(item))];
+}

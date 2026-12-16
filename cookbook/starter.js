@@ -1,0 +1,38 @@
+/** Sample recipes for a first visit. Ids are fixed, so a plan or a list that uses one still finds it. */
+const recipe = (id, title, category, servings, prepTime, cookTime, tags, ingredients, steps, notes = '') => ({ id: `sample-${id}`, title, category, servings, prepTime, cookTime, tags, ingredients, steps, notes });
+
+export const samples = () => [
+  recipe('pasta', 'Lemon pantry pasta', 'Dinner', '4 servings', '10 min', '15 min', 'weeknight, vegetarian',
+    ['12 oz spaghetti', '2 lemons, zested and juiced', '3 tbsp olive oil', '1/2 cup grated parmesan', '1/4 cup chopped parsley', '1 tsp black pepper'],
+    ['Boil the spaghetti in salted water for 9 minutes, then save a cup of the water before draining.', 'While it boils, whisk the lemon zest and juice, oil, parmesan, and pepper in a wide pan.', 'Toss the pasta through the sauce over low heat for 2 minutes, adding pasta water until it turns glossy.', 'Finish with the parsley and serve right away.'],
+    'A handful of arugula at the end makes it a full dinner.'),
+  recipe('pancakes', 'Saturday pancakes', 'Breakfast', '10 pancakes', '10 min', '20 min', 'weekend, kids',
+    ['1 1/2 cups all-purpose flour', '2 tbsp sugar', '2 tsp baking powder', '1/2 tsp salt', '1 1/4 cups milk', '2 eggs', '3 tbsp melted butter'],
+    ['Whisk the flour, sugar, baking powder, and salt in a large bowl.', 'Beat the milk, eggs, and butter together, then fold into the bowl until no dry streaks remain. A few lumps are good.', 'Rest the batter for 5 minutes while the griddle heats up.', 'Cook the pancakes for 2 minutes, until the bubbles set, then flip and cook for 1 minute more.'],
+    'Keep them warm on a sheet pan at 200°F.'),
+  recipe('sauce', 'Red sauce', 'Sauces', '6 cups', '10 min', '45 min', 'freezer, batch',
+    ['2 tbsp olive oil', '1 onion, diced', '4 garlic cloves, sliced', '2 cans (28 oz) crushed tomatoes', '1 tsp salt', '1/2 tsp chili flakes', '1 handful basil leaves'],
+    ['Cook the onion in the oil for 8 minutes, until soft and lightly golden.', 'Add the garlic and chili flakes and stir for 1 minute.', 'Add the tomatoes and salt, then simmer for 40 minutes, stirring now and then.', 'Tear in the basil. Cool before you refrigerate or freeze it.'],
+    'Blend it smooth for pizza.'),
+  recipe('chicken', 'Sheet-pan chicken and potatoes', 'Dinner', '4 servings', '15 min', '45 min', 'weeknight, one pan',
+    ['2 lb bone-in chicken thighs', '1 1/2 lb small potatoes, halved', '2 tbsp olive oil', '1 tbsp smoked paprika', '2 tsp salt', '1 lemon, sliced', '4 sprigs thyme'],
+    ['Heat the oven to 425°F.', 'Toss the potatoes with half the oil and salt, then roast for 15 minutes.', 'Rub the chicken with the rest of the oil and salt and the paprika.', 'Add the chicken, lemon, and thyme to the pan and roast for 30 minutes, until the chicken reaches 165°F.', 'Rest for 5 minutes, then spoon the pan juices over everything.']),
+  recipe('soup', 'Black bean soup', 'Soups', '6 servings', '10 min', '30 min', 'freezer, vegetarian',
+    ['1 tbsp olive oil', '1 onion, diced', '2 tsp cumin', '3 cans (15 oz) black beans, drained', '4 cups vegetable broth', '1 lime, juiced', '1/2 cup chopped cilantro'],
+    ['Cook the onion in the oil for 6 minutes, until soft.', 'Stir in the cumin, then add the beans and broth.', 'Simmer for 20 minutes.', 'Blend half of it, stir it back in, and finish with the lime and cilantro.'],
+    'Good with avocado and crushed tortilla chips.'),
+  recipe('eggs', 'Skillet eggs in tomato', 'Breakfast', '2 servings', '10 min', '20 min', 'one pan, vegetarian',
+    ['2 tbsp olive oil', '1 red bell pepper, sliced', '2 garlic cloves, sliced', '1 tsp smoked paprika', '1 can (14 oz) diced tomatoes', '4 eggs', '2 oz feta, crumbled', '1/4 cup chopped parsley'],
+    ['Cook the bell pepper in the oil over medium heat for 6 minutes.', 'Add the garlic and paprika and stir for 1 minute.', 'Pour in the tomatoes and simmer for 8 minutes, until thick.', 'Make four wells, crack in the eggs, cover, and cook for 5 minutes, until the whites set.', 'Scatter over the feta and parsley and take the pan to the table.'],
+    'Serve with bread for the sauce.'),
+  recipe('salad', 'Cucumber and tomato salad', 'Sides', '4 servings', '15 min', '', 'no cook, summer',
+    ['2 cucumbers, sliced', '1 lb ripe tomatoes, cut in wedges', '1 red onion, thinly sliced', '4 oz feta, crumbled', '3 tbsp olive oil', '1 tbsp red wine vinegar', '1/2 tsp salt', '1/4 cup mint leaves'],
+    ['Toss the onion with the vinegar and salt and leave for 10 minutes.', 'Add the cucumbers, tomatoes, and oil and toss gently.', 'Top with the feta and mint.']),
+  recipe('tart', 'Plum tart', 'Baking', '8 servings', '30 min', '45 min', 'dessert, weekend',
+    ['1 1/4 cups all-purpose flour', '1/2 cup cold butter, cubed', '1/4 tsp salt', '3 tbsp ice water', '6 plums, sliced', '1/3 cup sugar', '1 tsp cinnamon'],
+    ['Rub the butter into the flour and salt until it looks like crumbs, then add the ice water and press into a dough.', 'Chill the dough for 30 minutes.', 'Heat the oven to 400°F. Roll the dough out and press it into a 9-inch tart pan.', 'Toss the plums with the sugar and cinnamon and arrange them in rings.', 'Bake the tart for 45 minutes, until the edges are dark gold. Cool for 20 minutes before slicing.'],
+    'Peaches work the same way.'),
+  recipe('bread', 'Overnight bread', 'Baking', '1 loaf', '15 min', '45 min', 'no knead, weekend',
+    ['3 cups bread flour', '1 1/2 tsp salt', '1/4 tsp instant yeast', '1 1/2 cups water'],
+    ['Stir the flour, salt, yeast, and water into a rough dough. Cover and leave on the counter overnight.', 'Fold the dough over itself a few times, shape it into a ball, and rest for 1 hour.', 'Put a lidded pot in the oven and heat it to 450°F for 30 minutes.', 'Drop the dough into the hot pot, cover, and bake for 30 minutes.', 'Take off the lid and bake for 15 minutes more, until deep brown. Cool for 1 hour before cutting.'])
+];

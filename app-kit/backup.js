@@ -7,7 +7,7 @@ export function backupDialog({ name, data, read }) {
   openDialog({
     label: 'Backup and restore',
     build: ({ close, refresh }) => [
-      dialogHeader('Backup and restore', `${name} saves in this browser only. Keep a copy of anything you’d miss.`, close),
+      dialogHeader('Backup and restore', `${name} saves on this device only. Keep a copy of anything you’d miss.`, close),
       h('div', { class: 'dialog-body' },
         h('div', {}, button('Download a backup', () => download(`${name.toLowerCase()}-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json'), { icon: 'download', key: 'backup-download' })),
         h('label', { class: 'field' }, h('span', {}, 'Restore from a backup'), h('input', { type: 'file', key: 'backup-file', accept: '.json,application/json', onchange: async event => {

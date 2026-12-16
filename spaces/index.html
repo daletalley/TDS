@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TDS Spaces · Your links, grouped the way you work</title>
-  <meta name="description" content="TDS Spaces keeps the links you use in groups you can search and open together. A product by Talley Digital Studio.">
+  <meta name="description" content="A start page that keeps your links, notes and checklists in separate spaces. A product by Talley Digital Studio.">
   <link rel="canonical" href="https://talleydigitalstudio.com/spaces/">
-  <meta name="theme-color" content="#f2eefc">
+  <meta name="theme-color" content="#5440dc">
   <meta property="og:type" content="website">
   <meta property="og:title" content="TDS Spaces">
   <meta property="og:description" content="Keep the links you use in groups you can search and open together.">
@@ -16,18 +16,34 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../app-kit/app.css">
   <link rel="stylesheet" href="spaces.css">
+  <link rel="stylesheet" href="tiles.css">
+  <link rel="stylesheet" href="panels.css">
   <script src="../tds-storage.js" defer></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="app">
-    <header class="side">
+  <a class="skip" href="#main">Skip to your tiles</a>
+  <div class="shell" id="shell">
+    <div class="sky" id="sky" aria-hidden="true"></div>
+    <header class="top">
       <a class="logo" href="./"><img src="logo.svg" width="28" height="28" alt="">TDS Spaces</a>
-      <div id="sidebar"></div>
-      <div class="side-foot"><span>Saved in this browser.</span><button class="link" id="backup" type="button">Backup</button><a class="link" href="../#work">By Talley Digital Studio</a></div>
+      <button class="find" id="find" type="button" data-key="find" aria-haspopup="dialog"></button>
+      <div class="top-end">
+        <a class="byline" href="../#work">By Talley Digital Studio</a>
+        <button class="round solid" id="add" type="button" data-key="add" aria-haspopup="dialog"></button>
+        <button class="round" id="settings" type="button" data-key="settings" aria-haspopup="dialog"></button>
+      </div>
     </header>
-    <main class="main" id="main" tabindex="-1"><noscript>TDS Spaces needs JavaScript to run.</noscript></main>
+    <div class="heading">
+      <h1 class="sr-only" id="title">TDS Spaces</h1>
+      <nav class="strip" id="strip" aria-label="Spaces"></nav>
+      <button class="round" id="new-space" type="button" data-key="new-space" aria-haspopup="dialog"></button>
+      <button class="round" id="space-menu" type="button" data-key="space-menu" aria-haspopup="dialog"></button>
+    </div>
+    <main class="stage" id="main" tabindex="-1"><noscript>TDS Spaces needs JavaScript to run.</noscript></main>
+    <p class="hint" id="hint" hidden></p>
+    <div class="tray" id="tray" aria-hidden="true"></div>
+    <p class="sr-only" id="announce" role="status"></p>
   </div>
 </body>
 </html>

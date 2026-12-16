@@ -1,0 +1,78 @@
+/** Lists and backups going in and out. */
+import { button, dialogHeader, download, h, openDialog, plural } from '../../app-kit/ui.js';
+import * as stock from '../domain.js';
+import { change } from './changes.js';
+import { store } from './session.js';
+import { confirmChange, focusFirstField } from './forms.js';
+import { demoWorkspace, withoutSample } from '../demo.js';
+
+const today = () => new Date().toLocaleDateString('en-CA');
+
+export const exportParts = () => download(`parts-${today()}.csv`, stock.exportItems(store.data.items, store.data), 'text/csv');
+export const saveBackup = () => download(`inventory-backup-${today()}.json`, JSON.stringify(store.data), 'application/json');
+
+/** A dialog that reads one file. `read` returns what was found: a summary to show, and the change to make. */
+function fileDialog({ title, help, accept, submit, read }) {
+  let found = null;
+  let problem = '';
+  const dialog = openDialog({
+    label: title,
+    build: ({ close, refresh }) => [
+      dialogHeader(title, null, close),
+      h('div', { class: 'dialog-body' },
+        h('label', { class: 'field' }, h('span', {}, 'File'), h('input', { type: 'file', accept, key: 'file', onchange: async event => {
+          const [file] = event.target.files;
+          if (!file) return;
+          found = null;
+          problem = '';
+          try { found = read(await file.text()); } catch (error) { problem = error.message; }
+          refresh();
+        } })),
+        h('p', { class: 'quiet' }, help),
+        problem && h('p', { class: 'notice', role: 'alert' }, problem),
+        found && h('div', { role: 'status' }, h('strong', {}, found.summary), found.notes?.length > 0 && h('ul', { class: 'quiet' }, found.notes.map(text => h('li', {}, text))))),
+      h('footer', { class: 'dialog-foot' }, button('Cancel', close), button(submit, () => change(found.update, found.message, { onSaved: close }), { kind: 'primary', disabled: !found?.update, key: 'confirm-file' }))
+    ]
+  });
+  focusFirstField(dialog);
+}
+
+export const importDialog = () => fileDialog({
+  title: 'Load a list', accept: '.csv,text/csv', submit: 'Load',
+  help: 'A CSV file with a “name” and a “sku” (part number) column. It can also have quantity, minimum (order more when down to this), supplier, location, unit, and cost. Parts you already have are updated.',
+  read: text => {
+    const { added, updated, skipped } = stock.importItems(store.data, text);
+    return {
+      summary: `${added} new, ${updated} updated`, message: 'List loaded.',
+      notes: skipped.length ? [`${plural(skipped.length, 'row')} will be skipped:`, ...skipped.slice(0, 5)] : [],
+      update: added + updated > 0 && (workspace => stock.importItems(workspace, text).workspace)
+    };
+  }
+});
+
+export const restoreDialog = () => fileDialog({
+  title: 'Load a backup', accept: '.json,application/json', submit: 'Load',
+  help: 'This replaces everything here with what is in the backup. You can undo it.',
+  read: text => {
+    let saved;
+    try { saved = JSON.parse(text); } catch { saved = null; }
+    if (!Array.isArray(saved?.items)) throw new Error('This is not an Inventory backup.');
+    const workspace = stock.restoreWorkspace(saved);
+    return { summary: plural(workspace.items.length, 'part'), message: 'Backup loaded.', update: () => workspace };
+  }
+});
+
+const UNDO_NOTE = 'You can undo it until you close this page.';
+
+export const startOwn = () => confirmChange({
+  title: 'Start with your own parts?', submit: 'Take the samples away', detail: `This takes the sample parts away. Anything you added stays. ${UNDO_NOTE}`,
+  run: () => change(withoutSample, 'Sample parts taken away.')
+});
+export const clearAll = () => confirmChange({
+  title: 'Clear everything?', submit: 'Clear everything', detail: `This removes every part, order, and shelf you have here. ${UNDO_NOTE}`,
+  run: () => change(stock.emptyWorkspace, 'Everything cleared.')
+});
+export const resetSample = () => confirmChange({
+  title: 'Put the sample parts back?', submit: 'Put them back', detail: `The list goes back to the sample shop as it was at the start. ${UNDO_NOTE}`,
+  run: () => change(demoWorkspace, 'Sample parts are back.')
+});

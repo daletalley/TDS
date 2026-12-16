@@ -1,0 +1,134 @@
+/** Dialogs for adding and changing parts, shelves, and shop details. */
+import { button, dialogHeader, h, openDialog } from '../../app-kit/ui.js';
+import * as stock from '../domain.js';
+import { change } from './changes.js';
+import { store } from './session.js';
+import { readWhole } from './pieces.js';
+
+function showErrors(form, error) {
+  if (!(error instanceof stock.ValidationError)) throw error;
+  form.querySelectorAll('small').forEach(node => node.remove());
+  form.querySelectorAll('[aria-invalid]').forEach(node => { node.removeAttribute('aria-invalid'); node.removeAttribute('aria-describedby'); });
+  const inputs = Object.entries(error.fields).map(([name, message]) => {
+    const input = form.elements[name];
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', `error-${name}`);
+    input.after(h('small', { id: `error-${name}` }, message));
+    return input;
+  });
+  inputs.forEach(input => { const details = input.closest('details'); if (details) details.open = true; });
+  inputs[0]?.focus();
+}
+
+const field = (name, label, value = '', { wide, options, ...props } = {}) => h('label', { class: `field ${wide ? 'wide' : ''}` }, h('span', {}, label),
+  h('input', { name, type: 'text', value, autocomplete: 'off', list: options && `${name}-options`, ...props }),
+  options && h('datalist', { id: `${name}-options` }, options.map(option => h('option', { value: option }))));
+
+/** Anything already in the first field is selected, so typing replaces it. */
+export function focusFirstField(dialog) {
+  const first = dialog.element.querySelector('input, select');
+  first?.focus();
+  if (first?.matches('[type=text]')) first.select();
+}
+
+/** A dialog around one form. `save` gets the typed values; field errors are shown beside their fields. */
+function formDialog({ title, detail, fields, submit, save, remove }) {
+  const dialog = openDialog({
+    label: title,
+    build: ({ close }) => [h('form', {
+      novalidate: true,
+      onsubmit: async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        try { await save(Object.fromEntries(new FormData(form)), close); }
+        catch (error) { showErrors(form, error); }
+      }
+    },
+    dialogHeader(title, detail, close),
+    h('div', { class: 'dialog-body form-grid' }, fields),
+    h('footer', { class: 'dialog-foot' },
+      remove && button(remove.label, async event => {
+        const { form } = event.currentTarget;
+        try { await remove.run(close); } catch (error) { showErrors(form, error); }
+      }, { kind: 'quiet danger push', key: 'delete' }),
+      button('Cancel', close), h('button', { class: 'button primary', type: 'submit' }, submit)))]
+  });
+  focusFirstField(dialog);
+}
+
+function spotField(item) {
+  const held = stock.itemsByBin(store.data);
+  return h('label', { class: 'field wide' }, h('span', {}, 'Spot'), h('select', { name: 'bin' }, h('option', { value: '', selected: !item.bin }, 'No shelf'), store.data.bays.map(bay => h('optgroup', { label: bay.name }, stock.binsIn(bay).map(bin => {
+    const holder = held.get(bin.code);
+    return h('option', { value: bin.code, selected: bin.code === item.bin }, `${bin.code}: ${holder === item ? 'where it is now' : holder ? `trade places with ${holder.name}` : 'free'}`);
+  })))));
+}
+
+const shelfField = () => h('label', { class: 'field' }, h('span', {}, 'Shelf (optional)'), h('select', { name: 'bay' }, h('option', { value: '' }, 'No shelf yet'), store.data.bays.map(bay => h('option', { value: bay.code }, bay.name))));
+
+/** The few things everyone needs come first. The rest waits under “More details”. */
+export function itemForm(item, { name = '' } = {}) {
+  const used = key => [...new Set(store.data.items.map(entry => entry[key]))].sort();
+  const whole = { inputmode: 'numeric' };
+  formDialog({
+    title: item ? 'Edit part' : 'Add a part', submit: item ? 'Save' : 'Add part',
+    fields: [
+      field('name', 'Name', item?.name ?? name, { wide: true }),
+      !item && field('quantity', 'How many now', '', whole), field('minimum', 'Order more when down to', item?.minimum || '', { ...whole, placeholder: 'optional' }),
+      field('supplier', 'Supplier', item?.supplier, { options: used('supplier') }), !item && store.data.bays.length > 0 && shelfField(),
+      h('details', { class: 'wide' }, h('summary', {}, 'More details'), h('div', { class: 'form-grid' },
+        field('sku', 'Part number', item && stock.partNumber(item)), field('cost', 'Cost of one ($)', item?.cost, { inputmode: 'decimal' }),
+        field('unit', 'Counted in', item?.unit === 'each' ? '' : item?.unit, { placeholder: 'box, jug, set' }), field('category', 'Category', item?.category, { options: used('category') })))
+    ],
+    save: (input, close) => change(workspace => stock.saveItem(workspace, { ...input, sku: input.sku.trim() || (item?.autoSku && item.sku) || stock.suggestSku(workspace), autoSku: !input.sku.trim() }, item?.id), item ? `${input.name} saved.` : `${input.name} added.`, { onSaved: close }),
+    remove: item && { label: 'Delete part', run: close => change(workspace => stock.removeItem(workspace, item.id), `${item.name} deleted.`, { onSaved: () => { close(); location.hash = '#/parts'; } }) }
+  });
+}
+
+export const moveForm = item => formDialog({
+  title: `Move ${item.name}`, submit: 'Move', fields: spotField(item),
+  save: async ({ bin }, close) => (bin === item.bin ? close() : change(workspace => stock.moveItem(workspace, item.id, bin), `${item.name} moved.`, { onSaved: close }))
+});
+
+/** One number. Saving the `unchanged` one just closes. */
+export const amountForm = ({ title, label, value, unchanged, submit, save }) => formDialog({
+  title, submit, fields: field('quantity', label, value, { wide: true, inputmode: 'numeric' }),
+  save: async ({ quantity }, close) => {
+    const amount = readWhole(quantity);
+    if (amount === null) throw new stock.ValidationError({ quantity: 'Enter a whole number.' });
+    if (amount === unchanged) return close();
+    return save(amount, { onSaved: close });
+  }
+});
+
+export const bayForm = bay => formDialog({
+  title: bay ? 'Edit shelf' : 'Add a shelf', submit: bay ? 'Save name' : 'Add shelf',
+  fields: field('name', 'Name', bay?.name, { wide: true }),
+  save: ({ name }, close) => change(workspace => (bay ? stock.renameBay(workspace, bay.code, name) : stock.addBay(workspace, name)), bay ? `Shelf renamed to ${name}.` : 'Shelf added.', { onSaved: close }),
+  remove: bay && { label: 'Remove shelf', run: close => change(workspace => stock.removeBay(workspace, bay.code), `${bay.name} removed.`, { onSaved: close }) }
+});
+
+/** The minimum, asked the way people say it. */
+export const minimumForm = item => amountForm({
+  title: item.name, label: 'Order more when down to', value: item.minimum || '', unchanged: item.minimum, submit: 'Save',
+  save: (amount, options) => change(workspace => stock.setMinimum(workspace, item.id, amount), amount ? `${item.name}: order more when down to ${amount}.` : `${item.name}: no reminder to order.`, options)
+});
+
+/** Ask once before something large. */
+export function confirmChange({ title, detail, submit, run }) {
+  const dialog = openDialog({
+    label: title,
+    build: ({ close }) => [dialogHeader(title, null, close), h('div', { class: 'dialog-body' }, h('p', {}, detail)),
+      h('footer', { class: 'dialog-foot' }, button('Cancel', close, { key: 'keep' }), button(submit, () => { close(); run(); }, { kind: 'primary', key: 'confirm' }))]
+  });
+  dialog.element.querySelector('[data-key=keep]').focus();
+}
+
+export function shopForm() {
+  const { shop } = store.data;
+  formDialog({
+    title: 'Shop details', detail: 'Printed on your orders.', submit: 'Save',
+    fields: [field('name', 'Shop name', shop.name, { wide: true }), field('address', 'Address', shop.address, { wide: true }), field('phone', 'Phone', shop.phone, { wide: true, inputmode: 'tel' })],
+    save: (input, close) => change(workspace => stock.saveShop(workspace, input), 'Shop details saved.', { onSaved: close })
+  });
+}

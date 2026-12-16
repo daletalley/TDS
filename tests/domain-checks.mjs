@@ -1,13 +1,12 @@
-/* Rules of the four studio apps, without a browser: node --test tests/domain-checks.mjs */
+/* Shared CSV rules and the promises each app keeps to saved data. Each app's own rules are in tests/apps/. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDelimited, toCsv } from '../app-kit/csv.js';
 import * as stock from '../inventory/domain.js';
 import { demoWorkspace } from '../inventory/demo.js';
 import * as tidy from '../list-cleaner/engine.js';
-import { demoText } from '../list-cleaner/demo.js';
 import * as spaces from '../spaces/domain.js';
-import * as cookbook from '../cookbook/domain.js';
+import { starter } from '../spaces/starter.js';
 
 const item = (overrides = {}) => ({ name: 'Bolt', sku: 'B-1', supplier: 'Acme', quantity: 5, minimum: 10, cost: 2, ...overrides });
 const workspaceWith = (...items) => items.reduce((next, entry) => stock.saveItem(next, entry), stock.emptyWorkspace());
@@ -62,23 +61,6 @@ test('TDS Inventory: brings across items from the first version', () => {
   assert.equal(workspace.items[0].quantity, 4);
 });
 
-test('TDS List Cleaner: cleans the sample and leaves the source alone', () => {
-  const source = tidy.readTable(demoText);
-  const copy = structuredClone(source);
-  const result = tidy.cleanTable(source, tidy.allFixes());
-  assert.deepEqual(source, copy);
-  assert.deepEqual(result.types, ['name', 'email', 'phone', 'name', 'date', 'text']);
-  assert.deepEqual(result.rows[0].cells.slice(0, 5), ['Maria Delgado', 'maria.delgado@example.com', '(913) 555-0142', 'Overland Park', '2026-03-09']);
-  assert.equal(result.rows.length, 12);
-  assert.equal(result.problems, 3);
-});
-test('TDS List Cleaner: fixes can be turned off, and edits win', () => {
-  const source = tidy.readTable(demoText);
-  const none = tidy.cleanTable(source, {});
-  assert.deepEqual(none.rows.map(row => row.cells), source.rows);
-  assert.equal(none.changes, 0);
-  assert.equal(tidy.cleanTable(source, tidy.allFixes(), new Map([['3:1', 'jordan@example.com']])).problems, 2);
-});
 test('TDS List Cleaner: will not guess', () => {
   const source = tidy.readTable('Last Visit,Phone,Name\n2/30/2026,12345,McDonald\n2026-01-02,9135550100,DeShawn');
   assert.deepEqual(tidy.cleanTable(source, tidy.allFixes()).rows[0].cells, ['2/30/2026', '12345', 'McDonald']);
@@ -110,7 +92,7 @@ test('TDS Spaces: opens data saved by the earlier version, in its order', () => 
   assert.equal(spaces.normalize({}), null);
 });
 test('TDS Spaces: edit, move, and bulk add', () => {
-  let data = spaces.starter();
+  let data = starter();
   const [work, home] = data.folders;
   data = spaces.saveLink(data, { url: 'example.com/new', title: 'Moved', folderId: home.id }, work.links[0].id);
   assert.equal(data.folders[0].links.length, work.links.length - 1);
@@ -118,22 +100,4 @@ test('TDS Spaces: edit, move, and bulk add', () => {
   const result = spaces.addLines(data, home.id, 'Weather radar.example.com\n[Docs](https://docs.example.com)\nNotes | notes.example.com\nnot a link\nradar.example.com');
   assert.deepEqual([result.added, result.skipped], [3, ['not a link', 'radar.example.com']]);
   assert.deepEqual(result.data.folders[1].links.slice(-3).map(link => link.title), ['Weather', 'Docs', 'Notes']);
-});
-
-test('TDS Cookbook: scales amounts and nothing else', () => {
-  const cases = [['1 1/2 cups flour', 2, '3 cups flour'], ['1/2 cup milk', 3, '1½ cup milk'], ['½ tsp salt', .5, '¼ tsp salt'], ['1½ lb beef', 2, '3 lb beef'], ['2-3 cloves', 2, '4-6 cloves'], ['0.5 oz yeast', 2, '1 oz yeast'], ['1 can (28 oz) tomatoes', 2, '2 can (28 oz) tomatoes'], ['Salt to taste', 2, 'Salt to taste'], ['1/3 cup oil', 2, '⅔ cup oil'], ['10 pancakes', .5, '5 pancakes']];
-  for (const [line, factor, expected] of cases) assert.equal(cookbook.scaleLine(line, factor), expected);
-});
-test('TDS Cookbook: timers come from the step', () => {
-  assert.equal(cookbook.stepMinutes('Simmer for 20 minutes.'), 20);
-  assert.equal(cookbook.stepMinutes('Roast 1 hour at 350°F'), 60);
-  assert.equal(cookbook.stepMinutes('Heat the oven to 425°F.'), 0);
-});
-test('TDS Cookbook: keeps saved recipes, and restoring only replaces matches', () => {
-  const old = { id: 'recipe_1', title: 'Soup', tags: ['a', 'A'], ingredients: ['x'], steps: ['y'], createdAt: '2026-01-01', updatedAt: '2026-01-02' };
-  assert.equal(cookbook.normalize([old])[0].id, 'recipe_1');
-  assert.deepEqual(cookbook.normalize([]), [], 'an emptied library stays empty');
-  const merged = cookbook.mergeRecipes(cookbook.starter(), cookbook.normalize([{ ...old, title: 'red sauce' }, { ...old, id: 'z', title: 'New' }]));
-  assert.equal(merged.length, 6);
-  assert.throws(() => cookbook.saveRecipe([], { title: 'T', ingredients: 'a', steps: '' }), /step/);
 });

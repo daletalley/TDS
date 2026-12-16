@@ -5,15 +5,19 @@ const captures = {
   inventory: `${base}/inventory/`, 'list-cleaner': `${base}/list-cleaner/`, spaces: `${base}/spaces/`, cookbook: `${base}/cookbook/`,
   ...(process.env.TDS_CAPTURE_SITES && { cellwise: 'https://cellwise.app/', 'cms-kansas': 'https://www.cmskansas.com/', 'nicole-meeker': 'https://www.nicolemeeker.com/' })
 };
+/** Puts an app in the state that shows it best. */
+const poses = {
+  'list-cleaner': page => page.locator('[data-key=sample]').click()
+};
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) });
   try {
     for (const [name, url] of Object.entries(captures)) {
-      // Apps are captured closer in, so they stay readable at card size.
       const own = url.startsWith(base);
-      const page = await browser.newPage({ viewport: own ? { width: 1005, height: 670 } : { width: 1200, height: 800 }, deviceScaleFactor: own ? 1.6 : 1, reducedMotion: 'reduce' });
+      const page = await browser.newPage({ viewport: own ? { width: 1280, height: 853 } : { width: 1200, height: 800 }, deviceScaleFactor: own ? 1.25 : 1, reducedMotion: 'reduce' });
       await page.goto(url, { waitUntil: 'load' });
       await page.waitForTimeout(own ? 600 : 3500);
+      if (poses[name]) { await poses[name](page); await page.waitForTimeout(400); }
       await page.screenshot({ path: `assets/${name}.jpg`, type: 'jpeg', quality: 86 });
       await page.close();
     }

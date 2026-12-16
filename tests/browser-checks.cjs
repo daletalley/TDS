@@ -16,7 +16,7 @@ fs.mkdirSync(output, { recursive: true });
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400 && !response.url().includes('/api/test-contact')) failures.push(`${response.status()} ${response.url()}`);
   });
-  const routes = [['home', '/'], ['automate', '/automate/'], ['privacy', '/privacy/'], ['inventory', '/inventory/'], ['list-cleaner', '/list-cleaner/'], ['spaces', '/spaces/'], ['cookbook', '/cookbook/']];
+  const routes = [['home', '/'], ['automate', '/automate/'], ['privacy', '/privacy/'], ['kansas-city', '/kansas-city-web-design/'], ['auto-shops', '/auto-shop-websites/'], ['inventory', '/inventory/'], ['list-cleaner', '/list-cleaner/'], ['spaces', '/spaces/'], ['cookbook', '/cookbook/']];
   for (const [name, route] of routes) {
     for (const width of [320,375,390,768,1024,1440]) {
       await page.setViewportSize({ width, height: 1000 });

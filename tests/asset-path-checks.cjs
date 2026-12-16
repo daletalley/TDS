@@ -6,7 +6,7 @@ const path = require('node:path');
 const playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = fs.realpathSync(path.resolve(__dirname, '..'));
 const output = process.env.TDS_OUTPUT_DIR || 'output/playwright';
-const pages = [['home', ''], ['automate', 'automate/'], ['privacy', 'privacy/'], ['inventory', 'inventory/'], ['list-cleaner', 'list-cleaner/'], ['spaces', 'spaces/'], ['cookbook', 'cookbook/']];
+const pages = [['home', ''], ['automate', 'automate/'], ['privacy', 'privacy/'], ['kansas-city', 'kansas-city-web-design/'], ['auto-shops', 'auto-shop-websites/'], ['inventory', 'inventory/'], ['list-cleaner', 'list-cleaner/'], ['spaces', 'spaces/'], ['cookbook', 'cookbook/']];
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
 async function serve(prefix) {
   // A nested mount deliberately rejects root requests: /shared.css must fail there.
@@ -54,7 +54,7 @@ async function serve(prefix) {
         assert(sheets.length >= 2 && sheets.every(sheet => sheet.loaded), `${mode}/${name}: every stylesheet loaded`);
         await page.locator('h1').waitFor();
         if (name === 'home') {
-          await page.locator('#work img').evaluateAll(images => images.forEach(image => { image.loading = 'eager'; }));
+          await page.locator('main img').evaluateAll(images => images.forEach(image => { image.loading = 'eager'; }));
           await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth > 0));
           assert.equal(await page.locator('#work .site-card').count() > 0, true);
         } else if (name === 'automate') {
