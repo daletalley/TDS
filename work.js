@@ -41,7 +41,7 @@
   };
   // Small paragraphs ride on their piece of page only at rest; in flight just the strong shapes stay.
   const QUIET = ['lede', 'text', 'first', 'second'];
-  const V = '?v=20261216a';
+  const V = '?v=20261216j';
   // Where each moment sits, in screen heights scrolled into the section: a calm rest at each site, a flight between.
   const RESTS = [[0, .35], [1.6, 1.95], [3.2, 3.55]];
   const KEYS = [[-1, -1], [0, 0], [.35, 0], [1.6, 1], [1.95, 1], [3.2, 2], [3.55, 2], [4.55, 3]];
