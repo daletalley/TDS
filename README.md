@@ -1,6 +1,6 @@
 # Talley Digital Studio
 
-A static, dependency-free website and collection of browser-local tools. No framework, bundler, application server, or installation step is needed.
+The studio website and four small apps. Everything is static files: no framework, build step, server, or dependencies.
 
 ## Preview
 
@@ -8,84 +8,58 @@ A static, dependency-free website and collection of browser-local tools. No fram
 python3 -m http.server 4174
 ```
 
-Open http://localhost:4174. The existing Conductor workflow uses the same Python server (port 4173 by default). Deploy the repository as static files on a host that serves directory `index.html` files; `/automate` resolves to `automate/index.html`. Nothing in this redesign deploys or provisions a service.
+Open http://localhost:4174. The apps are ES modules, which browsers only load over HTTP, so opening the files from disk doesn't work. GitHub Pages publishes the root of `main`, so a push to `main` goes live.
 
-All first-party asset and navigation paths are relative to their HTML page. Opening `index.html` directly or serving the project from a nested preview path loads the same styles, scripts, images, and linked pages. Keep the project folder together when previewing; the HTML references its accompanying files. Internal links use explicit `index.html` filenames so file previews work as well as HTTP hosting. The public canonical URLs remain `/` and `/automate`.
+## Pages
 
-## Routes and design system
+| Address | What it is |
+| --- | --- |
+| `/` | Homepage, work, and contact form |
+| `/automate/` | Automation services with a local example |
+| `/inventory/` | Inventory for small shops: stock, orders, activity |
+| `/list-cleaner/` | Cleans up customer lists (CSV, TSV, JSON, Markdown) |
+| `/spaces/` | Link organizer |
+| `/cookbook/` | Recipes with scaling and a cooking view |
+| `/privacy/`, `/404.html` | Privacy page and not-found page |
 
-- `/`: studio homepage, contact form, and the original Snake engine (opened from the footer).
-- `/automate`: automation services, local interactive example, FAQ, and workflow inquiry draft.
-- `/spaces/`: local link/workspace organizer.
-- `/tools/cookbook/`: recipe library.
-- `/tools/inventory/`: stock tracking.
-- `/tools/exporter/`: structured data conversion.
+`/tools/cookbook/`, `/tools/inventory/`, and `/tools/exporter/` forward to the new addresses and keep the query and hash.
 
-`shared.css` contains the semantic color/material/spacing/type tokens, base fields, buttons, badges, focus states, reduced-motion and reduced-transparency rules. `style.css` contains marketing layouts. `tools/tool-ui.css` and `tools/tool-ui.js` share tool chrome and modal accessibility. Route styles only cover their application layouts. The data editor and exported code intentionally retain monospace text for alignment; canvas positioning and generated progress indicators remain dynamic. Spaces now separates its HTML, CSS, and existing JavaScript for maintainability.
+## Code
 
-The requested lightest blue button gradient stop does not meet 4.5:1 against a white label on its own. A subtle dark tint over the specified gradient provides a minimum calculated contrast of 4.64:1. Supporting text uses a slightly darker semantic muted value for contrast on ambient backgrounds. Input boundaries use `--tds-border`, separately from decorative dividers.
+- `shared.css` has the marketing tokens and base components. `style.css` has the marketing layouts.
+- `app-kit/` is shared by the apps: `ui.js` (rendering, dialogs, messages), `store.js` (saving and undo), `csv.js`, `backup.js`, and `app.css`.
+- Each app keeps its rules in `domain.js` or `engine.js`, with no page code, and its screens in `app.js`.
+- `tds-storage.js` saves to the browser. A change appears only after the save succeeds.
 
-## Contact behavior and optional receiving endpoint
+Saved data keys: `tds:inventory:v2`, `spaces_v1`, `tds:cookbook:recipes:v1`. Inventory also reads the older `tds:inventory:v1` once. Don't rename these without a migration, because people's data lives under them.
 
-Both inquiry forms POST JSON to FormSubmit (`https://formsubmit.co/ajax/<address>`), which emails `dale@talleydigitalstudio.com`. The address must be activated once, from the confirmation email FormSubmit sends after the first live submission. FormSubmit is a third party and its documentation says submissions are kept for 30 days.
+When you change a marketing CSS or JS file, update its `?v=` in the pages that use it.
 
-`contact.js` is the common form boundary. The message shows as sent only when the service confirms it. A network error, a 15-second timeout, or any other reply keeps the visitor's details and opens the email draft, so an inquiry is never lost. Removing `data-endpoint` returns a form to draft-only behavior.
+## Contact forms
 
-`data-endpoint` also accepts a same-origin path such as `/api/contact`. That service must return an HTTP success status **and** JSON `{ "ok": true }`. Other origins are rejected. Never put service credentials in client files.
+Both forms post to FormSubmit, which emails the studio. FormSubmit sends a confirmation email after the first live submission, and nothing is delivered until that link is clicked.
 
-## Interactive features
+A message shows as sent only when the service confirms it. Otherwise the visitor's details stay in the form and an email draft opens.
 
-The automation example uses fictional samples and deterministic templates. All input remains in memory on the current page: no email, SMS, AI requests, analytics, storage, accounts, or paid services. Reset/navigation cancel timers; reduced motion shows all four results immediately.
-
-The completed example offers one **Run again** action. **Cancel** is available only during a run and retains the inquiry. Changing the sample or editing the message clears stale results. Snake similarly offers one **Play again** action after game over; Restart is reserved for an active or paused run.
-
-Editing a completed example clears its outdated results. Mobile navigation remains available if JavaScript is disabled; enhanced navigation moves keyboard focus to its destination. Contact errors clear when corrected. Tool dialogs preserve their opener even in browsers that do not focus clicked buttons.
-
-`ambient-snake.js` preserves the seeded ambient mode, movement, wraparound/collision behavior, power-ups, scoring, and `tds-snake-best-v2` score persistence. Deliberate play uses the same canvas in a native dialog. Arrows/WASD, Space/Enter, R, and F are scoped to play; editable fields are excluded and Escape exits. Only the play area captures swipes. Reduced motion disables ambient animation while allowing intentional play. The engine retains its `render_game_to_text`, `advanceTime`, and testing hooks. Game code loads only on the homepage.
-
-Player records update as points are earned. A loss freezes the board and final score until explicit replay; held movement keys, swipes, and direction buttons cannot start another run. Play again clears the run's score, combo, level, and powerups while keeping Best. The decorative background never earns points. Best is stored in this browser when local storage is available; if storage is blocked, it remains available for the current page session.
-
-Fullscreen expands the entire game and keeps its modal above the fullscreen document. Browsers without native fullscreen use the same layout within the browser viewport. The button and F toggle the view; Escape leaves fullscreen before exiting the game. Switching views pauses play and scales the existing logical board, preserving the snake, food, powerups, and score; Resume continues the same run.
-
-`tds-storage.js` and the tools' data keys/formats are unchanged. Portfolio images are actual tool captures with built-in sample data, not client records or fabricated product screens. Studio projects are explicitly labeled. The former external project links lacked evidence for contribution attribution and suitable visuals, so they are not presented as case studies.
-
-All four tools share studio navigation and header structure. Mobile layouts put working content ahead of management: Cookbook uses a recipe disclosure, Inventory opens its editor on request, Exporter follows source → columns → export, and Spaces groups secondary actions in native disclosures. Snake's ambient canvas is contained in the homepage hero; entering play still uses the original engine and canvas.
-
-`motion.js` shares direction-aware navigation across all six pages. Scrolling down hides it, scrolling up restores it, and small movements are ignored. Keyboard focus and an open mobile menu keep navigation available. Motion tokens in `shared.css` coordinate entrances, section reveals, buttons, menus, dialogs, selection, and feedback. Reduced-motion preferences disable animation and immediately reveal pending content; no-JavaScript content remains visible. The copyright year stays at this version’s publication year rather than advancing automatically with the calendar.
-
-Cookbook, Inventory, and Spaces apply data changes only after storage confirms the write. Failed saves retain entered values and prior data, and overlapping writes are blocked. Spaces saves a restore point before accepting an import. Cookbook ingredient and step ordering also supports keyboard-operated move buttons. Snake power-ups use distinct hourglass and shield shapes with a text legend.
-
-## Verification
-
-No build, lint, typecheck, or test workflow existed in the original repository. JavaScript syntax can be checked with `node --check`. Static files themselves are the deployment artifact.
-
-Browser checks use Playwright from an existing installation, without adding runtime dependencies:
+## Tests
 
 ```sh
-# Start the preview server first. Point to your installed Playwright package if needed.
-PLAYWRIGHT_MODULE=/absolute/path/to/node_modules/playwright node tests/browser-checks.cjs
+node --test tests/domain-checks.mjs
+
+# Browser checks need the preview server running and an installed Playwright.
+PLAYWRIGHT_MODULE=/path/to/node_modules/playwright node tests/browser-checks.cjs
 ```
 
-If Playwright resolves normally, omit `PLAYWRIGHT_MODULE`. `TDS_PREVIEW_URL` can override the default `http://127.0.0.1:4174`. Checks use isolated browser storage and intercepted local form responses, and send no inquiries. They cover all routes at 320, 375, 390, 768, 1024, and 1440 pixels; one H1 and overflow; mobile navigation; cross-route anchors; contact validation/draft/success/failure; demo repeat/reset/reduced motion; game key isolation and focus return. Run `tests/tool-checks.cjs` with the same environment for CRUD, persistence, exports, modal focus, and storage-failure retry checks. Run `tests/snake-checks.cjs` for deterministic movement, real food/scoring, pause, collision, resizing, visibility, and best-score persistence. Screenshots and check receipts are written to `output/playwright/`.
+| File in `tests/` | Covers |
+| --- | --- |
+| `domain-checks.mjs` | App rules, without a browser |
+| `app-checks.cjs` | Using each app on desktop and phone, including reloads, undo, bad input, and a refused save |
+| `browser-checks.cjs` | Every page at six widths, links, old addresses, contact form, automation example |
+| `asset-path-checks.cjs` | The site at a root address and in a subfolder |
+| `experience-checks.cjs` | Keyboard menu, 200% text, and JavaScript turned off |
+| `motion-checks.cjs` | Navigation hiding and reduced motion |
+| `contact-polish-checks.cjs` | Contact form focus and email drafts |
 
-Run `tests/snake-score-checks.cjs` for scored losses, frozen game-over input, visible Play again clicks, fresh scoring, immediate Best persistence, record retention on restart/reload, ambient isolation, the production animation callback, and unavailable storage.
+The form service is always intercepted, so tests never send a message. `capture-work.cjs` refreshes the portfolio images; set `TDS_CAPTURE_SITES=1` to include the external sites.
 
-Run `tests/snake-fullscreen-checks.cjs` for native fullscreen, unsupported/rejected API fallbacks, visible and clickable controls, preserved runs, repeated toggles, keyboard dismissal, and desktop/mobile/landscape layouts.
-
-The supplied Apple Materials page exposed only a JavaScript requirement to the web reader. Implementation follows the explicit material and layout specification in the brief.
-
-Additional regression suites:
-
-- `tests/contact-polish-checks.cjs`: desktop/mobile keyboard validation, focused email-draft handoff, exact mailto contents, edit invalidation, and primary-button hover backing. No email is sent.
-- `tests/exporter-polish-checks.cjs`: collision-free data and renamed-column hints, distinct JSON/nested path identities, retained special keys and empty objects, keyboard focus, complete source Undo, invalid-format recovery, and file format detection.
-- `tests/tool-polish-checks.cjs`: recipe readiness/cook boundaries, focus continuity, stable import IDs, replacement disclosure, and held/failed confirmed writes with accessible retry feedback.
-- `tests/asset-path-checks.cjs`: all six pages opened directly from disk, served at an HTTP root, and served under an isolated nested URL; verifies applied CSS, scripts, project images, navigation, Snake, demo, and tool controls. Creates its own temporary local servers.
-- `tests/experience-checks.cjs`: destination focus, no-JavaScript navigation/contact fallback, corrected validation, edited demo results, and 200% text on six populated routes at 390/768/1440px.
-- `tests/persistence-checks.cjs`: Cookbook/Inventory rejected and false writes, retry, retained data, concurrent submissions, and keyboard reordering at 320px.
-- `tests/spaces-persistence-checks.cjs`: bulk add, pin/delete, settings, concurrent writes, import/restore failures, and retry.
-- `tests/refinement-checks.cjs`: expanded filter layout, mobile recipe selection and column editing, stock entry/focus, Spaces disclosure states, menu Escape, and edit focus restoration.
-- `tests/motion-checks.cjs`: navigation hiding/return on all six routes, movement thresholds, keyboard/mobile-menu guards, section visibility, live reduced-motion changes, and dialog focus.
-
-The [five-round design review](design-review.md) records findings, honest reviewer ratings, screenshots, and final verification. `tests/capture-design.cjs` and `tests/capture-design-states.cjs` reproduce visual evidence; `tests/capture-work.cjs` refreshes the authentic portfolio assets from sample data. Capture scripts use Chromium.
-
-All suites accept `TDS_BROWSER` (`chromium` by default), optional `TDS_BROWSER_PATH`, and `TDS_OUTPUT_DIR`. Route, interaction, and tool checks were also run in WebKit. Firefox's installed binary was incompatible with the available Playwright version; no Firefox verification is claimed. Physical devices, screen readers, and browser-chrome zoom were not tested; responsive reflow and 200% text were checked separately.
+Optional settings: `TDS_PREVIEW_URL`, `TDS_BROWSER`, `TDS_BROWSER_PATH`, `TDS_OUTPUT_DIR`.

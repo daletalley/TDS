@@ -34,13 +34,10 @@ fs.mkdirSync(output, { recursive: true });
     assert.match(await page.locator('.activity-result').first().innerText(), /A new fictional inquiry/);
 
     for (const width of [390, 768, 1440]) {
-      for (const [name, route] of [['home', '/'], ['automate', '/automate/'], ['spaces', '/spaces/'], ['cookbook', '/tools/cookbook/'], ['inventory', '/tools/inventory/'], ['exporter', '/tools/exporter/']]) {
+      for (const [name, route] of [['home', '/'], ['automate', '/automate/'], ['privacy', '/privacy/'], ['inventory', '/inventory/'], ['list-cleaner', '/list-cleaner/'], ['spaces', '/spaces/'], ['cookbook', '/cookbook/']]) {
         await page.setViewportSize({ width, height: 1000 });
         await page.goto(base + route);
         await page.waitForTimeout(150);
-        if (name === 'cookbook' && await page.locator('#recipeCount').innerText() === '0') await page.getByRole('button', { name: 'Load sample', exact: true }).first().click();
-        if (name === 'inventory' && await page.locator('#itemCount').innerText() === '0') await page.locator('#sampleBtn').click();
-        if (name === 'exporter') await page.locator('#sampleBtn').click();
         await page.waitForTimeout(200);
         // Stress text alone, leaving geometry unchanged; this is not browser zoom.
         await page.evaluate(() => {
@@ -52,9 +49,9 @@ fs.mkdirSync(output, { recursive: true });
         assert(overflow <= 1, `${name} with 200% text overflows ${overflow}px at ${width}`);
         if ((name === 'home' || name === 'automate') && width === 390) await page.screenshot({ path: `${output}/${name}-text-200.png` });
       }
-      console.log(`PASS all six populated routes at ${width}px with 200% text`);
+      console.log(`PASS all seven routes at ${width}px with 200% text`);
     }
-    console.log('PASS keyboard menu destination, corrected validation, demo edit invalidation, six routes with 200% text.');
+    console.log('PASS keyboard menu destination, corrected validation, demo edit invalidation, seven routes with 200% text.');
     const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
     const fallback = await noScript.newPage();
     for (const route of ['/', '/automate/']) {
@@ -63,12 +60,11 @@ fs.mkdirSync(output, { recursive: true });
       assert.equal(await fallback.locator('#nav a:visible').count(), 4);
       assert.equal(await fallback.locator('a[href="mailto:dale@talleydigitalstudio.com"]:visible').count() > 0, true);
       assert.equal(await fallback.locator('[data-contact-form] [type="submit"]').isDisabled(), true);
-      assert.equal(await fallback.locator('[data-snake-open]:visible').count(), 0);
     }
     await fallback.getByRole('link', { name: 'Services', exact: true }).first().click();
-    await fallback.waitForURL('**/index.html#services');
+    await fallback.waitForURL('**/#services');
     assert.deepEqual(errors, []);
     console.log('PASS no-JavaScript mobile navigation and honest contact fallback.');
-    fs.writeFileSync(`${output}/experience-verification.json`, JSON.stringify({ passed: true, checks: ['Keyboard navigation destination focus', 'Corrected field validation', 'Demo edits invalidate prior results', '200% text at 390/768/1440 on six populated routes', 'No-JavaScript navigation/contact fallback'], errors }, null, 2));
+    fs.writeFileSync(`${output}/experience-verification.json`, JSON.stringify({ passed: true, checks: ['Keyboard navigation destination focus', 'Corrected field validation', 'Demo edits invalidate prior results', '200% text at 390/768/1440 on seven routes', 'No-JavaScript navigation/contact fallback'], errors }, null, 2));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

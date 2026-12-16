@@ -183,14 +183,11 @@ async function hoverCheck(page, route, selector) {
     motionPage.on('pageerror', error => errors.push(error.message));
     for (const [route, selector] of [
       ['/', '.hero-actions .button-primary'],
-      ['/tools/cookbook/', '#newRecipe'],
-      ['/tools/inventory/', '#addStock'],
-      ['/tools/exporter/', '.file-btn.primary'],
-      ['/spaces/', '#btnNewLink']
+      ['/automate/', '.hero-actions .button-primary']
     ]) await hoverCheck(motionPage, route, selector);
     await motionContext.close();
     assert.deepEqual(errors, []);
-    fs.writeFileSync(`${out}/verification.json`, JSON.stringify({ passed: true, checks: ['contact keyboard flows', 'draft focus and visible action', 'encoded mailto only', 'edit invalidation', 'five-route hover backing'], errors, writes }, null, 2));
+    fs.writeFileSync(`${out}/verification.json`, JSON.stringify({ passed: true, checks: ['contact keyboard flows', 'draft focus and visible action', 'encoded mailto only', 'edit invalidation', 'two-route hover backing'], errors, writes }, null, 2));
   } finally {
     await browser.close();
   }

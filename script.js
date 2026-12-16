@@ -40,7 +40,9 @@
   if (menu && nav) document.body.classList.add('nav-ready');
   const interest = new URLSearchParams(location.search).get('interest');
   const select = document.querySelector('select[name="interest"]');
-  if (select && [...select.options].some(option => option.value === interest)) select.value = interest;
+  const choose = value => { if (select && [...select.options].some(option => option.value === value)) select.value = value; };
+  choose(interest);
+  document.querySelectorAll('a[data-interest]').forEach(link => link.addEventListener('click', () => choose(link.dataset.interest)));
   // Preserve the old homepage Offer anchor without keeping obsolete markup.
   if (location.hash === '#offer') location.replace(`${location.pathname}${location.search}#services`);
 })();

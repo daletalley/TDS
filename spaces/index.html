@@ -1,137 +1,33 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Spaces | Talley Digital Studio</title>
-  <meta name="description" content="Spaces by Talley Digital Studio. Local-first workspace launcher for grouped links." />
-  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="../shared.css?v=20260919g" />
-  <script src="../tds-storage.js?v=20260919g"></script>
-  <link rel="stylesheet" href="../tools/tool-ui.css?v=20260919g" />
-  <link rel="stylesheet" href="spaces.css?v=20260919g" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TDS Spaces · Your links, grouped the way you work</title>
+  <meta name="description" content="TDS Spaces keeps the links you use in groups you can search and open together. A product by Talley Digital Studio.">
+  <link rel="canonical" href="https://talleydigitalstudio.com/spaces/">
+  <meta name="theme-color" content="#f2eefc">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TDS Spaces">
+  <meta property="og:description" content="Keep the links you use in groups you can search and open together.">
+  <meta property="og:url" content="https://talleydigitalstudio.com/spaces/">
+  <meta property="og:image" content="https://talleydigitalstudio.com/assets/spaces.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../app-kit/app.css">
+  <link rel="stylesheet" href="spaces.css">
+  <script src="../tds-storage.js" defer></script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#workspace">Skip to workspace</a>
-  <main class="app app-shell" id="workspace">
-    <nav class="tool-nav" aria-label="Studio navigation">
-      <a class="tool-nav-brand" href="../index.html">TDS<span>Talley Digital Studio</span></a>
-      <div class="tool-nav-links">
-        <a href="index.html" aria-current="page">Spaces</a>
-        <a href="../tools/cookbook/index.html">Cookbook</a>
-        <a href="../tools/inventory/index.html">Inventory</a>
-        <a href="../tools/exporter/index.html">Exporter</a>
-      </div>
-    </nav>
-    <header class="topbar">
-      <div class="top-left">
-        <div class="brand-wrap">
-          <h1>Spaces</h1>
-          <p>A place for the links you come back to.</p>
-        </div>
-      </div>
-      <div class="top-actions">
-        <button id="btnPalette" class="ghost" type="button">Search commands <span class="kbd" aria-hidden="true">⌘ K</span></button>
-        <button id="btnIO" class="ghost" type="button">Import / export</button>
-        <button id="btnSettings" class="ghost" type="button">Settings</button>
-      </div>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="app">
+    <header class="side">
+      <a class="logo" href="./"><img src="logo.svg" width="28" height="28" alt="">TDS Spaces</a>
+      <div id="sidebar"></div>
+      <div class="side-foot"><span>Saved in this browser.</span><button class="link" id="backup" type="button">Backup</button><a class="link" href="../#work">By Talley Digital Studio</a></div>
     </header>
-
-    <div class="content">
-      <section class="space-sidebar" aria-label="Choose and manage spaces">
-        <div class="space-picker">
-          <label for="spaceSelect">Current space</label>
-          <select id="spaceSelect"></select>
-        </div>
-        <details id="spaceManager" class="space-manager panel" open>
-          <summary><span>Your spaces</span><span id="folderCount" class="mini">0</span></summary>
-          <div id="folderList" class="scroll" role="list"></div>
-          <div class="space-management-footer">
-            <button id="btnNewFolder" class="ghost" type="button">+ New space</button>
-            <p class="dragHint">Drag spaces to reorder.</p>
-          </div>
-        </details>
-      </section>
-
-      <section class="panel links-panel" aria-labelledby="activeFolderName">
-        <div class="workspace-heading">
-          <div class="workspace-title">
-            <h2 id="activeFolderName">Your links</h2>
-            <p><span id="activeFolderLinks">0</span> saved links</p>
-          </div>
-          <div class="workspace-primary">
-            <button id="btnOpenAll" class="ghost" type="button" title="Open all links in this space">Open all <span aria-hidden="true">↗</span></button>
-            <button id="btnNewLink" class="success" type="button">+ New link</button>
-          </div>
-        </div>
-        <div class="toolbar">
-          <div class="toolbar-field">
-            <label for="searchInput">Search links</label>
-            <div class="search" title="Search links in the current space">
-              <span class="searchIcon" aria-hidden="true">⌕</span>
-              <input id="searchInput" type="text" placeholder="Search this space…" />
-              <button id="btnClearSearch" class="searchClear ghost" type="button" aria-label="Clear search" hidden>Clear</button>
-              <span class="hint"><span class="kbd">/</span></span>
-            </div>
-          </div>
-          <details class="more-menu toolbar-more">
-            <summary>Options <span aria-hidden="true">⌄</span></summary>
-            <div class="menu-surface">
-          <div class="toolbar-field sort-field">
-            <label for="sortMode">Sort links</label>
-            <select id="sortMode" class="selectControl">
-              <option value="manual">Custom order</option>
-              <option value="pinned">Pinned first</option>
-              <option value="alpha">A to Z</option>
-              <option value="recent">Recently opened</option>
-              <option value="domain">Domain</option>
-            </select>
-          </div>
-              <button id="btnAddTabs" type="button" hidden>Add from tabs</button>
-              <button id="btnBulkAdd" type="button">Add a list of links</button>
-              <button id="btnCapture" type="button">Set up link capture</button>
-            </div>
-          </details>
-        </div>
-        <div id="itemsWrap" class="scroll">
-          <div id="itemsGrid" class="grid"></div>
-          <div id="emptyState" class="empty" role="status" aria-live="polite" hidden></div>
-        </div>
-      </section>
-    </div>
-    <footer class="tool-footer"><span>Saved on this device. Export a copy to keep a backup.</span><a href="../automate/index.html">Explore business automation ↗</a></footer>
-  </main>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <div id="openQueue" class="openQueue" aria-live="polite"></div>
-
-  <div id="paletteBg" class="paletteBg" data-open="false" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Command palette">
-    <div class="palette">
-      <div class="paletteHead"><h2>Command palette</h2><button id="paletteClose" class="ghost" type="button">Close</button></div>
-      <div class="paletteSearch"><label for="paletteInput">Find a space or link</label>
-      <input id="paletteInput" type="text" placeholder="Search spaces and links..." autocomplete="off" />
-      </div>
-      <div id="paletteResults" class="paletteResults" role="listbox"></div>
-    </div>
+    <main class="main" id="main" tabindex="-1"><noscript>TDS Spaces needs JavaScript to run.</noscript></main>
   </div>
-
-  <div id="modalBg" class="modalBg" data-open="false" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modalTitle">
-    <div class="modal">
-      <div class="modalHead">
-        <h3 id="modalTitle">Modal</h3>
-        <button id="modalClose" class="ghost" type="button">Close</button>
-      </div>
-      <div class="modalBody" id="modalBody"></div>
-      <div class="modalFoot" id="modalFoot"></div>
-    </div>
-  </div>
-
-  <noscript>
-    <div class="noscript">Spaces needs JavaScript enabled to work.</div>
-  </noscript>
-
-  <script src="../tools/tool-ui.js?v=20260919g"></script>
-  <script src="spaces.js?v=20260919g"></script>
-  <script src="../motion.js?v=20260919g" defer></script>
 </body>
 </html>

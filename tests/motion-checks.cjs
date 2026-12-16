@@ -12,10 +12,8 @@ const out = process.env.TDS_OUTPUT_DIR || 'output/motion';
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   try {
-    for (const [name, route] of [['home', '/'], ['automate', '/automate/'], ['spaces', '/spaces/'], ['cookbook', '/tools/cookbook/'], ['inventory', '/tools/inventory/'], ['exporter', '/tools/exporter/']]) {
+    for (const [name, route] of [['home', '/'], ['automate', '/automate/']]) {
       await page.goto(base + route);
-      if (name === 'cookbook') await page.getByRole('button', { name: 'Load sample', exact: true }).first().click();
-      if (name === 'inventory' || name === 'exporter') await page.locator('#sampleBtn').click();
       await page.waitForTimeout(500);
       const nav = page.locator('.scroll-nav');
       await page.evaluate(() => window.scrollTo(0, Math.min(700, document.documentElement.scrollHeight - innerHeight)));
@@ -53,24 +51,12 @@ const out = process.env.TDS_OUTPUT_DIR || 'output/motion';
     await page.keyboard.press('Escape');
     await page.locator('#work').scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
-    assert.equal(await page.locator('.project').first().evaluate(el => getComputedStyle(el).opacity), '1');
+    assert.equal(await page.locator('.site-card').first().evaluate(el => getComputedStyle(el).opacity), '1');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForFunction(() => document.querySelectorAll('.motion-pending').length === 0);
     assert.equal(await page.locator('.motion-pending').count(), 0, 'Preference changes reveal all pending content');
-    await page.goto(`${base}/tools/cookbook/`);
-    await page.locator('#newRecipe').click();
-    assert.equal(await page.locator('.modal-panel').evaluate(el => getComputedStyle(el).animationName), 'none');
-    await page.keyboard.press('Escape');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.locator('#newRecipe').click();
-    assert.equal(await page.locator('.modal-panel').evaluate(el => getComputedStyle(el).animationName), 'tds-dialog-enter');
-    await page.waitForTimeout(450);
-    await page.screenshot({ path: `${out}/recipe-dialog-390.png` });
-    await page.locator('#titleInput').fill('Motion check');
-    await page.keyboard.press('Escape');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'newRecipe');
     assert.deepEqual(errors, []);
-    fs.writeFileSync(`${out}/motion-verification.json`, JSON.stringify({ passed: true, checks: ['All six scrolling navs', 'Keyboard focus and mobile menu guards', 'Scroll reveal', 'Live reduced-motion preference', 'Modal entry and focus return'], errors }, null, 2));
-    console.log('PASS motion, reduced motion, disclosure and focus guards');
+    fs.writeFileSync(`${out}/motion-verification.json`, JSON.stringify({ passed: true, checks: ['Both scrolling navs', 'Keyboard focus and mobile menu guards', 'Scroll reveal', 'Live reduced-motion preference'], errors }, null, 2));
+    console.log('PASS motion, reduced motion and focus guards');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

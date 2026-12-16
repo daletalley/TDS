@@ -16,7 +16,7 @@ fs.mkdirSync(output, { recursive: true });
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400 && !response.url().includes('/api/test-contact')) failures.push(`${response.status()} ${response.url()}`);
   });
-  const routes = [['home', '/'], ['automate', '/automate/'], ['spaces', '/spaces/'], ['cookbook', '/tools/cookbook/'], ['inventory', '/tools/inventory/'], ['exporter', '/tools/exporter/']];
+  const routes = [['home', '/'], ['automate', '/automate/'], ['privacy', '/privacy/'], ['inventory', '/inventory/'], ['list-cleaner', '/list-cleaner/'], ['spaces', '/spaces/'], ['cookbook', '/cookbook/']];
   for (const [name, route] of routes) {
     for (const width of [320,375,390,768,1024,1440]) {
       await page.setViewportSize({ width, height: 1000 });
@@ -38,11 +38,10 @@ fs.mkdirSync(output, { recursive: true });
   await page.locator('#menu').click();
   assert.equal(await page.locator('#menu').getAttribute('aria-expanded'), 'true');
   await page.locator('#nav').getByRole('link', { name: 'Automation', exact: true }).click();
-  await page.waitForURL('**/automate/index.html');
-  assert.equal(await page.locator('#snake-field').count(), 0, 'Snake stays off automation route');
+  await page.waitForURL('**/automate/');
   await page.locator('#menu').click();
   await page.locator('#nav').getByRole('link', { name: 'Services', exact: true }).click();
-  await page.waitForURL('**/index.html#services');
+  await page.waitForURL('**/#services');
   await page.waitForFunction(() => document.querySelector('#services').getBoundingClientRect().top >= 90);
   assert.equal(await page.locator('#menu').getAttribute('aria-expanded'), 'false');
   await page.locator('#menu').click();
@@ -155,19 +154,25 @@ fs.mkdirSync(output, { recursive: true });
   console.log('PASS demo validation, all steps, reduced motion, repeat, reset, cancellation and no network');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
-  const gameBefore = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
-  await page.keyboard.press('ArrowDown');
-  const gameAfter = await page.evaluate(() => JSON.parse(window.render_game_to_text()));
-  assert.equal(gameBefore.mode, gameAfter.mode, 'Arrow keys do not enter play');
-  await page.locator('[name="message"]').fill('wasd r f');
-  assert.equal((await page.evaluate(() => JSON.parse(window.render_game_to_text()))).mode, gameBefore.mode);
-  await page.locator('[data-snake-open]').click();
-  assert(await page.locator('.snake-dialog').isVisible());
-  await page.keyboard.press('Escape');
-  assert.equal(await page.locator('.snake-dialog').isVisible(), false);
-  assert(await page.locator('[data-snake-open]').evaluate(node => node === document.activeElement));
-  console.log('PASS snake keyboard isolation, reduced-motion intentional entry, Escape and focus return');
+  // Every link on the marketing pages goes somewhere real. Other sites are listed, not requested.
+  const links = new Set();
+  for (const route of ['/', '/automate/', '/privacy/', '/404.html']) {
+    await page.goto(base + route);
+    for (const href of await page.locator('a[href]').evaluateAll(nodes => nodes.map(node => node.href))) links.add(href);
+  }
+  for (const href of links) {
+    if (!href.startsWith(base)) { assert.match(href, /^(https|mailto|tel):/); continue; }
+    const response = await page.goto(href);
+    assert(!response || response.ok(), `Link works: ${href}`);
+    const { hash } = new URL(href);
+    if (hash) assert.equal(await page.locator(hash).count(), 1, `Anchor exists: ${href}`);
+    assert.doesNotMatch(new URL(href).pathname, /index\.html/, `Clean address: ${href}`);
+  }
+  for (const [from, to] of [['tools/cookbook', 'cookbook'], ['tools/inventory', 'inventory'], ['tools/exporter', 'list-cleaner']]) {
+    await page.goto(`${base}/${from}/?a=1#b`);
+    await page.waitForURL(`${base}/${to}/?a=1#b`);
+  }
+  console.log(`PASS ${links.size} links and the three old app addresses`);
 
   assert.deepEqual(failures, [], 'No browser exceptions or missing route assets');
   fs.writeFileSync(`${output}/verification.json`, JSON.stringify({ passed: true, routes: routes.map(([,route]) => route), widths: [320,375,390,768,1024,1440], browserErrors: failures }, null, 2));
