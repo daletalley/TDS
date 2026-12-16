@@ -54,7 +54,7 @@ Used only when someone asks for them, from `cookbook/online.js` and `cookbook/ph
 
 ## Contact forms
 
-Both forms post to FormSubmit, which emails the studio. FormSubmit sends a confirmation email after the first live submission, and nothing is delivered until that link is clicked.
+Both forms post to Web3Forms, which emails the studio. The access key in each form's `data-key` is public by design: it can only send mail to the studio's inbox. Change the inbox or the key in the Web3Forms dashboard.
 
 A message shows as sent only when the service confirms it. Otherwise the visitor's details stay in the form and an email draft opens.
 

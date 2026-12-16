@@ -2,7 +2,7 @@
 (() => {
   const recipient = 'dale@talleydigitalstudio.com';
   const interests = { website: 'Website', automation: 'Business automation', software: 'Custom software', support: 'Existing project support', unsure: 'Help defining a project' };
-  const relayOrigin = 'https://formsubmit.co';
+  const relayOrigin = 'https://api.web3forms.com';
   const controllers = new Set();
   const subjectFor = payload => payload.source === '/automate' ? 'Automation workflow inquiry' : 'Project inquiry — Talley Digital Studio';
   document.querySelectorAll('[data-contact-form]').forEach((form, index) => {
@@ -81,11 +81,18 @@
           const endpoint = new URL(form.dataset.endpoint, location.origin);
           const relay = endpoint.origin === relayOrigin;
           if (!relay && endpoint.origin !== location.origin) throw new Error('Contact endpoint is not allowed.');
-          const message = relay ? { ...payload, interest: interests[values.interest] || values.interest, _subject: subjectFor(payload), _template: 'table' } : payload;
-          const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(message), signal: controller.signal });
+          let request = { headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload) };
+          if (relay) {
+            // Plain form data needs no permission check from the browser first, so there is one less thing to fail.
+            const body = new FormData();
+            const message = { access_key: form.dataset.key, subject: subjectFor(payload), from_name: 'Talley Digital Studio website', ...payload, interest: interests[values.interest] || values.interest };
+            for (const [name, value] of Object.entries(message)) body.append(name, value);
+            request = { headers: { Accept: 'application/json' }, body };
+          }
+          const response = await fetch(endpoint, { method: 'POST', ...request, signal: controller.signal });
           const result = await response.json();
-          const confirmed = relay ? String(result.success) === 'true' : result.ok === true;
-          if (!response.ok || !confirmed) throw new Error(`Not confirmed (${response.status}): ${result.message || 'no reason given'}`);
+          const confirmed = relay ? result.success === true : result.ok === true;
+          if (!response.ok || !confirmed) throw new Error(`Not confirmed (${response.status}): ${result.message || result.body?.message || 'no reason given'}`);
           sent = true;
           status.textContent = 'Thanks! Your message was sent. I’ll get back to you soon.';
           status.dataset.kind = 'success';
