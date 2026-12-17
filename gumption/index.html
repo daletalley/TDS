@@ -26,19 +26,38 @@
       <a class="button" href="#" aria-disabled="true">Coming Soon to the App Store</a>
     </section>
 
-    <section class="features" aria-label="Features">
-      <div class="card">
-        <h3>Built around your energy</h3>
-        <p>Tired or fired up, tap how you feel and get a 5 to 30 minute workout that fits the day you're having.</p>
+    <section class="demo" aria-labelledby="try-title">
+      <p class="eyebrow">Try it right here</p>
+      <h2 id="try-title">How's your energy?</h2>
+      <div class="energy" role="radiogroup" aria-label="Energy level">
+        <button type="button" role="radio" aria-checked="false" data-e="1"><span class="bat"><i style="width:0%"></i></span>Empty</button>
+        <button type="button" role="radio" aria-checked="false" data-e="2"><span class="bat"><i style="width:28%"></i></span>Tired</button>
+        <button type="button" role="radio" aria-checked="true" data-e="3"><span class="bat"><i style="width:52%"></i></span>Okay</button>
+        <button type="button" role="radio" aria-checked="false" data-e="4"><span class="bat"><i style="width:76%"></i></span>Good</button>
+        <button type="button" role="radio" aria-checked="false" data-e="5"><span class="bat"><i style="width:100%"></i></span>Great</button>
       </div>
-      <div class="card">
-        <h3>A coach in your ear</h3>
-        <p>Spoken guidance through every move and every rep, with your music still playing.</p>
+      <div class="plan card" aria-live="polite">
+        <p class="plan-kicker">Suggested for you</p>
+        <h3 id="plan-title"></h3>
+        <p id="plan-why" class="plan-why"></p>
+        <ol id="plan-moves"></ol>
       </div>
-      <div class="card">
-        <h3>Made for beginners</h3>
-        <p>Short sessions, animated demos and an easier version of every move. It even plans around sore muscles.</p>
-      </div>
+
+      <h2 class="demo-h2">Or just say it.</h2>
+      <p class="sub">Type like you'd text a friend. Gumption shows what it understood as you go.</p>
+      <label class="say">
+        <span class="visually-hidden">Describe your workout</span>
+        <input id="say" type="text" autocomplete="off" value="15 min, legs, my back is sore">
+      </label>
+      <div id="tags" class="tags" aria-live="polite"></div>
+      <p class="fine">This page runs the same simple rules the app does, right in your browser. Nothing you type leaves this page.</p>
+    </section>
+
+    <section class="shots" aria-label="App screens">
+      <figure><img src="img/1-today.jpg" alt="Today screen with the weekly goal ring, a coach note and muscle recovery rings" loading="lazy" width="300" height="652"><figcaption>Knows what you worked yesterday</figcaption></figure>
+      <figure><img src="img/2-suggestion.jpg" alt="A suggested workout picked from your energy level" loading="lazy" width="300" height="652"><figcaption>Picks today's workout for you</figcaption></figure>
+      <figure><img src="img/4-plan.jpg" alt="Workout plan with an animated demo for every move" loading="lazy" width="300" height="652"><figcaption>A demo for every move</figcaption></figure>
+      <figure><img src="img/5-workout.jpg" alt="Guided workout screen with a big timer ring" loading="lazy" width="300" height="652"><figcaption>Talks you through every rep</figcaption></figure>
     </section>
 
     <section class="features" aria-label="More features">
@@ -67,5 +86,6 @@
     <a href="support.html">Support</a>
     <a href="privacy.html">Privacy Policy</a>
   </footer>
+  <script src="demo.js" defer></script>
 </body>
 </html>
