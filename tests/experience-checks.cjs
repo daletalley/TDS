@@ -57,7 +57,7 @@ fs.mkdirSync(output, { recursive: true });
     for (const route of ['/', '/automate/']) {
       await fallback.goto(base + route);
       assert.equal(await fallback.locator('#menu').isVisible(), false);
-      assert.equal(await fallback.locator('#nav a:visible').count(), 4);
+      assert.equal(await fallback.locator('#nav a:visible').count(), 5);
       assert.equal(await fallback.locator('a[href="mailto:dale@talleydigitalstudio.com"]:visible').count() > 0, true);
       assert.equal(await fallback.locator('[data-contact-form] [type="submit"]').isDisabled(), true);
     }

@@ -23,6 +23,9 @@
       showNavigation();
       return;
     }
+    // While the client sites fill the screen, the bar stays out of the way so it never sits on a sample site's own header.
+    const pinned = document.querySelector('.work.is-live');
+    if (pinned) { const box = pinned.getBoundingClientRect(); if (box.top <= 1 && box.bottom >= window.innerHeight - 1) { navigation.classList.add('is-nav-hidden'); distance = 0; return; } }
     if (Math.abs(delta) < 1) return;
     const nextDirection = Math.sign(delta);
     if (nextDirection !== direction) distance = 0;
@@ -39,7 +42,8 @@
     }, { passive: true });
     navigation.addEventListener('focusin', showNavigation);
     navigation.addEventListener('pointerenter', showNavigation);
-    window.addEventListener('pageshow', () => { previousY = Math.max(0, window.scrollY); showNavigation(); });
+    // Arriving on a link straight into the client sites keeps the bar off them from the first frame.
+    window.addEventListener('pageshow', () => { previousY = Math.max(0, window.scrollY); showNavigation(); requestAnimationFrame(updateNavigation); });
     window.addEventListener('resize', () => { previousY = Math.max(0, window.scrollY); showNavigation(); }, { passive: true });
     window.addEventListener('pagehide', () => { cancelAnimationFrame(scrollFrame); scrollFrame = 0; });
   }

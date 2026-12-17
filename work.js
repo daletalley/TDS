@@ -44,7 +44,7 @@
   const V = '?v=20261216j';
   // Where each moment sits, in screen heights scrolled into the section: a calm rest at each site, a flight between.
   const RESTS = [[0, .35], [1.6, 1.95], [3.2, 3.55]];
-  const KEYS = [[-1, -1], [0, 0], [.35, 0], [1.6, 1], [1.95, 1], [3.2, 2], [3.55, 2], [4.55, 3]];
+  const KEYS = [[-1, -1], [0, 0], [.35, 0], [1.6, 1], [1.95, 1], [3.2, 2], [3.55, 2], [4.55, 2]];
 
   const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -165,7 +165,7 @@
     draw(performance.now());
   }
 
-  // Screen heights scrolled into the section, and the camera position: 0 at the first site, 1 at the second, 3 out the far side.
+  // Screen heights scrolled into the section, and the camera position: 0 at the first site, 1 at the second, the last site stays as the section scrolls away.
   const scrolled = () => -section.getBoundingClientRect().top / innerHeight;
   function camera(y) {
     const end = section.offsetHeight / innerHeight, keys = KEYS.map(([at, c], i) => [i === KEYS.length - 1 ? end : at, c]);
@@ -182,7 +182,9 @@
     const passed = Math.min(50, now - before || 16), goal = camera(scrolled());
     before = now;
     if (!near || Number.isNaN(cam) || goal <= -1 || goal >= 3) { cam = goal; pace = 0; return cam; }
-    const want = clamp((goal - cam) / .14, -FASTEST, FASTEST);
+    // Near the end of the pinned stretch the camera catches up, so the last site is always fully there as the section leaves.
+    const room = clamp((section.getBoundingClientRect().bottom - innerHeight) / innerHeight, 0, 1), fastest = FASTEST * (1 + (1 - room) * 5);
+    const want = clamp((goal - cam) / .14, -fastest, fastest);
     pace += (want - pace) * (1 - Math.exp(-passed / 90));
     const step = pace * passed / 1000;
     if (Math.abs(goal - cam) < .0005 || Math.sign(goal - cam) !== Math.sign(goal - cam - step)) { cam = goal; pace = 0; } else cam += step;
@@ -225,6 +227,8 @@
           if (layer.words && layer.w * layer.h > cw * ch * .2) alpha *= 1 - smooth(.1, .32, d);
           // After the last site the page turns white for what comes next, so nothing may still be flying then.
           if (i === sites.length - 1) alpha *= 1 - smooth(.06, .28, d);
+          // Every piece is gone before it grows large enough to read as a stray, magnified bit of page.
+          alpha *= 1 - smooth(.22, .42, d);
         } else if (d < 0) {
           // Arriving: already large behind the last pieces, settling as it comes into focus.
           z = d * P * (layer.plate ? 1.1 : 1.1 - .3 * s);
@@ -267,7 +271,15 @@
     marker.querySelector('b').textContent = at + 1;
     marks.forEach((line, i) => { line.style.setProperty('--fill', Math.min(fill[i], 1).toFixed(3)); line.classList.toggle('is-here', i === at); });
   }
-  const loop = now => { draw(now); frame = near && !document.hidden ? requestAnimationFrame(loop) : 0; };
+  // The loop runs only while the section is really on screen and something is moving: the scroll, the pointer, or the
+  // first few seconds of drift after they stop. Scrolling or the pointer wakes it again.
+  let lastCam = NaN, busy = 0;
+  const loop = now => {
+    draw(now);
+    const box = section.getBoundingClientRect(), seen = box.bottom > 0 && box.top < innerHeight;
+    if (cam !== lastCam || Math.abs(mouse.toX - mouse.x) + Math.abs(mouse.toY - mouse.y) > .002) busy = now; lastCam = cam;
+    frame = near && seen && !document.hidden && now - busy < 4000 ? requestAnimationFrame(loop) : 0;
+  };
   const wake = () => { if (live && near && !frame) frame = requestAnimationFrame(loop); };
 
   // Scrolling that stops between two sites eases on to the nearer one. Any touch of the wheel, finger or keys hands control straight back.
@@ -288,11 +300,16 @@
     glide = requestAnimationFrame(step);
   }
   const release = () => { cancelAnimationFrame(glide); glide = 0; clearTimeout(idle); };
+  // Settling always carries on the way the visitor was going, never back against them, so short wheel bursts
+  // with pauses between them move steadily through the sites instead of being pulled back to the last one.
+  // The glide's own steps keep lastY current, so the next nudge is measured from where the page really is.
+  let heading = 0, lastY = scrollY;
+  const notice = () => { const y = scrollY; if (Math.abs(y - lastY) > 1) heading = Math.sign(y - lastY); lastY = y; };
   function settle() {
     const y = scrolled();
     for (let i = 0; i < RESTS.length - 1; i++) {
       const a = RESTS[i][1], b = RESTS[i + 1][0];
-      if (y > a && y < b) travel(y - a < b - y ? a - .04 : b + .04);
+      if (y > a && y < b) travel(heading < 0 ? a - .04 : heading > 0 ? b + .04 : y - a < b - y ? a - .04 : b + .04);
     }
   }
 
@@ -310,10 +327,10 @@
     build(); layout();
     new IntersectionObserver((entries, watcher) => {
       if (!live) return watcher.disconnect();
-      near = entries[0].isIntersecting; section.classList.toggle('is-near', near);
+      near = entries[entries.length - 1].isIntersecting; section.classList.toggle('is-near', near);
       if (near) { load(sites[0]); wake(); }
     }, { rootMargin: '25% 0px' }).observe(section);
-    addEventListener('scroll', () => { wake(); if (!glide) { clearTimeout(idle); idle = setTimeout(settle, 170); } }, { passive: true, signal });
+    addEventListener('scroll', () => { wake(); if (glide) lastY = scrollY; else notice(); if (!glide) { clearTimeout(idle); idle = setTimeout(settle, 170); } }, { passive: true, signal });
     for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, release, { passive: true, capture: true, signal });
     addEventListener('resize', layout, { signal });
     // Safari settles the stage's height (svh, toolbars) and the words' wrapping after this first measure without
@@ -325,12 +342,15 @@
     addEventListener('load', relayout, { once: true, signal });
     addEventListener('pageshow', relayout, { signal });
     document.addEventListener('visibilitychange', wake, { signal });
-    stage.addEventListener('pointermove', event => { if (event.pointerType !== 'mouse') return; const box = stage.getBoundingClientRect(); mouse.toX = (event.clientX - box.left) / box.width * 2 - 1; mouse.toY = (event.clientY - box.top) / box.height * 2 - 1; }, { signal });
-    stage.addEventListener('pointerleave', () => { mouse.toX = mouse.toY = 0; }, { signal });
+    stage.addEventListener('pointermove', event => { if (event.pointerType !== 'mouse') return; const box = stage.getBoundingClientRect(); mouse.toX = (event.clientX - box.left) / box.width * 2 - 1; mouse.toY = (event.clientY - box.top) / box.height * 2 - 1; wake(); }, { signal });
+    stage.addEventListener('pointerleave', () => { mouse.toX = mouse.toY = 0; wake(); }, { signal });
     // A keyboard visit to a client's link brings that client to rest.
     section.addEventListener('focusin', event => {
       const i = cards.indexOf(event.target.closest('.work-card')), y = scrolled();
-      if (i >= 0 && (y < RESTS[i][0] || y > RESTS[i][1])) travel((RESTS[i][0] + RESTS[i][1]) / 2);
+      // The keyboard goes straight there, with no flight, so the focused link is never hidden behind the last site.
+      if (i < 0) return;
+      if (y < RESTS[i][0] || y > RESTS[i][1]) { release(); scrollTo({ top: sectionTop() + (RESTS[i][0] + RESTS[i][1]) / 2 * innerHeight, behavior: 'instant' }); }
+      cam = camera(scrolled()); pace = 0; draw(performance.now()); wake();
     }, { signal });
   }
   function end() {

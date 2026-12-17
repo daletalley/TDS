@@ -2,7 +2,7 @@
 .work { --edge: max(var(--tds-gutter),calc((100vw - var(--tds-content)) / 2)); --now: #0f2740; position: relative; }
 .work-dale { --bg: #0f2740; --fg: #fbf1e0; --soft: #a9b0b8; } .work-cms { --bg: #0675be; --fg: #fff; --soft: #c4def1; } .work-nicole { --bg: #a31f3b; --fg: #fdf0e6; --soft: #e6b2b6; }
 /* The hero fades into the first room instead of meeting it at an edge */
-.work::before { content: ""; position: absolute; z-index: 1; inset: -34vh 0 100%; background: linear-gradient(rgb(15 39 64 / 0),var(--now)); pointer-events: none; }
+.work::before { content: ""; position: absolute; z-index: 1; inset: -16vh 0 100%; background: linear-gradient(rgb(15 39 64 / 0),var(--now)); pointer-events: none; }
 
 .work-card { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: clamp(32px,5vh,56px); min-height: 100vh; min-height: 100svh; padding: clamp(96px,13vh,132px) var(--edge) clamp(40px,7vh,72px); background: var(--bg); color: var(--fg); }
 .work-say { max-width: 15.5em; font-size: min(var(--t2),7.4vh); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; overflow-wrap: break-word; }

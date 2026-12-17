@@ -88,6 +88,8 @@ main, .site-footer { position: relative; z-index: 2; }
   .nav-ready .menu { display: block; }
   .header-cta { display: none; }
   body:not(.nav-ready) .topbar { position: relative; top: 0; }
+  /* Without scripts the links sit in one short row under the name, not a tall open panel. */
+  body:not(.nav-ready) .nav { flex-direction: row; flex-wrap: wrap; gap: 0 4px; padding-top: 4px; } body:not(.nav-ready) .nav-group { display: none !important; }
   .nav { display: flex; flex-direction: column; align-items: stretch; width: 100%; order: 4; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--tds-line); }
   /* With scripts the menu opens over the page, on the same glass, and closes the way it came. */
   .nav-ready .topbar::before { transition: inset .45s var(--tds-ease); }
@@ -204,3 +206,5 @@ html .topbar .nav .nav-auto a.nav-apps-all { grid-column: auto; }
 }
 @media (max-height: 500px) and (orientation: landscape) { .topbar { top: calc(8px + env(safe-area-inset-top, 0px)); margin-top: calc(8px + env(safe-area-inset-top, 0px)); } }
 @media (max-width: 760px) { body:not(.nav-ready) .topbar { top: 0; } }
+/* The phone menu ends with a way to call. On wider screens the number is in the footer and the contact section. */
+.nav-call { display: none; } @media (max-width: 760px) { .nav .nav-call { position: relative; display: block; margin-top: 7px; font-weight: 600; color: var(--tds-accent-strong, #1d5be0); } .nav .nav-call::before { content: ""; position: absolute; top: -4px; left: 12px; right: 12px; height: 1px; background: var(--tds-line); } }

@@ -109,7 +109,7 @@
     copy.append(title, el('p', 's-line', line), actions);
     const picture = el('div', 's-art'); picture.innerHTML = art; // Fixed artwork from this file, never what was typed.
     const hero = el('div', 's-hero'); hero.append(picture, copy);
-    const scroll = el('div', 's-scroll'); scroll.append(hero, ...more.sections.map(section));
+    const scroll = el('div', 's-scroll'); scroll.tabIndex = -1; scroll.append(hero, ...more.sections.map(section));
     const foot = el('footer', 's-foot'), again = el('span', 's-btn', act); again.dataset.do = more.act;
     foot.append(said('s-big'), el('p', '', line), again, el('small', '', 'A sample site by Talley Digital Studio'));
     scroll.append(foot);
@@ -290,6 +290,7 @@
       setTimeout(() => next.classList.remove('is-arriving'), 2600);
     });
     name(input.value);
+    offer();
   }
 
   const wait = time => new Promise(resolve => { setTimeout(resolve, time); });
@@ -307,7 +308,13 @@
       if (over()) return;
     }
   }
-  const take = () => { turn++; };
+  // While the demo plays, a small Pause sits after the hint. Anything the visitor does themselves stops the demo for good.
+  const pause = el('button', 'try-pause', 'Pause demo'); pause.type = 'button'; pause.hidden = true;
+  // Someone who picks or types an auto shop is pointed to the page written for auto shops.
+  const forAuto = el('a', 'try-more', 'See websites made for auto shops'); forAuto.href = 'auto-shop-websites/'; forAuto.hidden = true;
+  const offer = () => { forAuto.hidden = !(look === 'auto' && pause.hidden); };
+  const take = () => { turn++; pause.hidden = true; offer(); };
+  pause.addEventListener('click', () => { take(); input.focus({ preventScroll: true }); });
   const tried = () => document.querySelector('#try-stage')?.classList.add('is-tried');
   if (input && screens.length) {
     document.querySelector('.try-head').append(caret); document.querySelector('#try-kinds').append(mark);
@@ -356,7 +363,11 @@
     });
     stage.addEventListener('wheel', () => { take(); tried(); }, { passive: true });
     document.addEventListener('pointerdown', event => { if (!stage.contains(event.target)) stage.classList.remove('is-live'); });
-    if (!still.matches && !early) show();
+    document.querySelector('#try-hint')?.after(pause);
+    document.querySelector('.try-bar .hero-actions')?.append(forAuto);
+    if (!still.matches && !early) { pause.hidden = false; show(); }
+    // A keyboard visitor takes over as soon as they press anything, so nothing keeps changing under them.
+    addEventListener('keydown', event => { if (!event.metaKey && !event.ctrlKey && event.key !== 'Shift') take(); }, { once: false, passive: true });
     still.addEventListener('change', take);
   }
 

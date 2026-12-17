@@ -190,3 +190,4 @@
 @media (prefers-reduced-motion: reduce) { .town-map, .policy section::before, .lost-word { animation: none; } .lost-word, .rise.is-waiting:not(:focus-within), .piece.is-waiting { transform: none; opacity: 1; } .phone .piece { transition-delay: 0s !important; } .car, .barge, .road::after, .shop::before { display: none; } }
 @media print { .is-waiting, .price-sum.is-waiting span { opacity: 1 !important; transform: none !important; } }
 @media (forced-colors: active) { .go-link { border: 2px solid; } }
+.lost .lost-else { margin: 28px 0 0; font-size: var(--t5); } .lost-else a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }

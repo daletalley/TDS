@@ -456,11 +456,13 @@
   };
 
   const ambientDirection = () => {
-    const options = [direction, ...DIRECTIONS].filter((option, index, list) => (
+    // The footer's snake keeps to the empty space around the words; only if it is boxed in does it cross them.
+    const choices = clear => [direction, ...DIRECTIONS].filter((option, index, list) => (
       list.findIndex(item => item.x === option.x && item.y === option.y) === index
       && !opposite(option, direction)
-      && safeDirection(option)
+      && safeDirection(option, { avoidContent: clear })
     ));
+    const clearOptions = choices(true), options = clearOptions.length ? clearOptions : choices(false);
     if (!options.length) return null;
 
     return options.reduce((bestOption, option) => {
@@ -999,7 +1001,7 @@
     } else scheduleFrame();
   });
   if (ambientHost && 'IntersectionObserver' in window) {
-    const watch = new IntersectionObserver(([entry]) => { offscreen = !entry.isIntersecting; lastFrame = 0; if (!offscreen) scheduleFrame(); }, { rootMargin: '200px 0px' });
+    const watch = new IntersectionObserver(entries => { const entry = entries[entries.length - 1]; offscreen = !entry.isIntersecting; lastFrame = 0; if (!offscreen) { readAvoidRects(); scheduleFrame(); } }, { rootMargin: '200px 0px' });
     watch.observe(ambientHost); events.signal.addEventListener('abort', () => watch.disconnect());
   }
   listen(window, 'resize', () => resize(), { passive: true });

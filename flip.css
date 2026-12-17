@@ -4,12 +4,14 @@
 .flip-steps { display: grid; gap: 72px; width: min(var(--tds-content),calc(100% - var(--tds-gutter) * 2)); margin: 0 auto; padding: clamp(72px,9vw,130px) 0; }
 .flip-step h3 { margin: 0 0 14px; font-size: var(--t2); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; } .flip-step p { margin: 0 0 24px; font-size: var(--t4); letter-spacing: -.02em; line-height: 1.4; max-width: 24ch; text-wrap: pretty; }
 .flip-open { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 2px solid; font-size: var(--t5); font-weight: 600; } .flip-still { width: 100%; height: auto; margin-top: 28px; border-radius: 18px; } .flip:not(.is-live) .flip-mess p { display: none; }
-.is-live { height: 720vh; transition: color .3s; }
+.is-live { height: 800vh; transition: color .3s; }
 .is-live .flip-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .is-live .flip-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-.is-live .flip-frame { display: block; position: absolute; top: 50%; left: calc(var(--flip-edge) + min(23vw,330px) + 3.2vw); width: min(82vw,calc((100svh - 156px) * 1.6)); aspect-ratio: 1.6; translate: 0 -50%; border-radius: 18px; }
+.is-live .flip-frame { display: block; position: absolute; top: 50%; left: calc(var(--flip-edge) + min(23vw,330px) + 3.2vw); width: min(82vw,calc((100svh - 156px) * 1.6),calc(100vw - var(--flip-edge) * 2 - min(23vw,330px) - 3.2vw)); aspect-ratio: 1.6; translate: 0 -50%; border-radius: 18px; }
 .is-live .flip-steps { position: absolute; z-index: 2; inset: 0; display: block; width: auto; margin: 0; padding: 0; pointer-events: none; }
 .is-live .flip-still { display: none; }
+/* A link reached with the keyboard shows its words at once. */
+.is-live .flip-step:focus-within { opacity: 1; translate: 0 -50%; transition-duration: .2s; transition-delay: 0s; pointer-events: auto; }
 .is-live .flip-step { position: absolute; top: 50%; left: var(--flip-edge); width: min(23vw,330px); opacity: 0; translate: 0 calc(-50% + 34px); transition: opacity .25s, translate .25s; pointer-events: none; }
 .is-live .flip-step.is-past { translate: 0 calc(-50% - 34px); }
 .is-live .flip-step.is-on { opacity: 1; translate: 0 -50%; transition: opacity .8s .2s, translate 1.1s .2s var(--tds-ease); pointer-events: auto; }
@@ -33,7 +35,7 @@
 }
 /* A phone on its side. */
 @media (max-height: 500px) and (orientation: landscape) {
-  .is-live .flip-frame, .is-live .flip-step:not(.flip-mess) { top: calc(50% - 18px); } .is-live .flip-frame { width: min(82vw,calc((100svh - 84px) * 1.6)); } .is-live .flip-dots { bottom: 0; } .is-live .flip-step p { margin-bottom: 14px; line-height: 1.25; } .is-live .flip-step .flip-open { min-height: 46px; }
+  .is-live .flip-frame, .is-live .flip-step:not(.flip-mess) { top: calc(50% - 18px); } .is-live .flip-frame { width: min(82vw,calc((100svh - 84px) * 1.6),calc(100vw - var(--flip-edge) * 2 - min(23vw,330px) - 3.2vw)); } .is-live .flip-dots { bottom: 0; } .is-live .flip-step p { margin-bottom: 14px; line-height: 1.25; } .is-live .flip-step .flip-open { min-height: 46px; }
 }
 @media (min-width: 900px) {
   .flip:not(.is-live) .flip-step:has(.flip-still) { display: grid; grid-template: auto auto 1fr / minmax(0,.5fr) minmax(0,1fr); column-gap: 48px; justify-items: start; align-items: start; } .flip:not(.is-live) .flip-still { grid-area: 1 / 2 / 4 / 3; margin: 0; }

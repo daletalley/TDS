@@ -6,7 +6,8 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   if (!canvas) return;
   // Opaque, and it keeps its last frame: iOS Safari can show an idle WebGL canvas as black once drawing stops.
-  const gl = still.matches ? null : canvas.getContext('webgl2', { alpha: false, antialias: true, preserveDrawingBuffer: true });
+  // Sharp screens skip antialiasing, which they do not need and which costs the most there.
+  const gl = still.matches ? null : canvas.getContext('webgl2', { alpha: false, antialias: (devicePixelRatio || 1) < 2, preserveDrawingBuffer: true });
   if (!gl) return;
 
   const frame = section.querySelector('.flip-frame');
@@ -56,7 +57,7 @@
     place.z += sin(e * 3.14159) * (120. + 420. * s.w);
     float roll = mix(time * (.35 + r.w * .7) + s.w * 6.28, (s.w - .5) * 1.5 + time * .14, glide);
     vec4 rock = spin(vec3(.2, 1., .15), cos(phase) * .9 * glide);
-    vec4 tumble = join(rock, join(spin(r.xyz - .5, roll + near * wind * 1.6), spin(vec3(0, 0, 1), s.x * 6.28)));
+    vec4 tumble = join(rock, join(spin(r.xyz - .5, roll + near * wind * 1.6), spin(vec3(0, 0, 1), (s.x - .5) * 1.3)));
     if (tumble.w < 0.) tumble = -tumble;
     vec4 pose = normalize(mix(tumble, vec4(0, 0, 0, 1), e));
     // Turning over, from paper to app or back again.
@@ -99,7 +100,8 @@
       float landed = smoothstep(.55, .95, settled); if (landed > .99) discard;
       color = vec4(0., 0., 0., soft * mix(.1, .3, depth) * (1. - landed)); return;
     }
-    vec3 n = normalize(normal); float back = n.z < 0. ? 1. : 0.; if (back > .5) n = -n;
+    // Which side faces the eye comes from the triangle itself, so the printed side is never seen mirrored.
+    vec3 n = normalize(normal); float back = gl_FrontFacing ? 0. : 1.; if (n.z < 0.) n = -n;
     vec4 ink; float edge = 1.;
     if (face < .5) {
       // Fronts fill the top half of the sheet, and each one's own back sits four rows below it.
@@ -119,6 +121,8 @@
     // Far sheets sink into the room's own colour, like air between them.
     vec3 lit = mix(ink.rgb * clamp(light, .35, 1.25) * edgeShade * mix(.55, 1., depth), fog, (1. - depth) * .55) + shine * (1. - settled);
     float band = (whole.x + whole.y * .4 - sheen) * 7.; lit += exp(-band * band) * .075 * settled;
+    // App tiles still in flight carry a pale rim, so they read as cards landing, not as stray pixels.
+    if (face > .5) { vec2 r2 = min(uv, 1. - uv); float rimLine = 1. - smoothstep(0., .07, min(r2.x, r2.y)); lit = mix(lit, vec3(1.), rimLine * .55 * (1. - smoothstep(.6, .98, settled))); }
     color = vec4(lit, 1.) * edge;
   }`;
   // Behind the papers, the next app's color opens out from the middle.
@@ -146,8 +150,8 @@
   ];
   /** The papers each app replaces, in page order. The first app gathers up all of them. */
   const JOBS = [[0, 2, 14, 22], [7, 13, 21, 11], [16, 17, 20, 4], [18, 23, 7, 6], [19, 3, 8, 9]];
-  // Big enough to stay crisp when a paper passes close by.
-  const CELL = innerWidth < 700 ? 448 : gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 8192 && devicePixelRatio > 1 ? 640 : 512;
+  // Big enough to stay crisp when a paper passes close by, small enough to sit lightly in a phone's memory.
+  const CELL = innerWidth < 700 ? 320 : 448;
   function drawPapers() {
     const sheet = document.createElement('canvas'); sheet.width = CELL * 6; sheet.height = CELL * 8;
     const c = sheet.getContext('2d');
@@ -194,6 +198,7 @@
   let shape = '', drawn = '';
   const c = document.createElement('canvas').getContext('2d');
   function drawYours() {
+    if (!ready) return;
     const tall = shape === 'tall', name = document.querySelector('#contact-business')?.value.trim() || 'Your business';
     if (drawn === shape + name) return;
     drawn = shape + name; [c.canvas.width, c.canvas.height] = tall ? [780, 1080] : [2400, 1500];
@@ -248,11 +253,11 @@
   }
 
   // ---- Scroll, pointer, frames
-  const FASTEST = .55;
+  const FASTEST = .75, TAIL = .95;
   // Each page's color is written once, in the stylesheet.
   const washes = steps.map(step => { section.dataset.step = step.dataset.page; const hex = parseInt(getComputedStyle(section).getPropertyValue('--bg').trim().slice(1), 16); return [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(part => part / 255).concat(1); });
   section.dataset.step = 'mess';
-  let hurry = 0, view = [0, 0], box = [0, 0, 0, 0], near = false, loaded = false, running = 0, now = -1, pace = 0, arriving = -1, fromAbove = true, below = null, shown = -1, clock = 0, before = 0, last = -1, idle = 0, calm = 0, life = 0, source = [0, 0], lost = false, progress = 0, sharp;
+  let leap = null, ready = false, hurry = 0, view = [0, 0], box = [0, 0, 0, 0], near = false, loaded = false, running = 0, now = -1, pace = 0, arriving = -1, fromAbove = true, below = null, shown = -1, clock = 0, before = 0, last = -1, idle = 0, calm = 0, life = 0, source = [0, 0], lost = false, progress = 0, sharp;
   const pointer = { x: 9999, y: 9999, px: 9999, py: 9999, vx: 0, vy: 0, on: 0, want: 0 };
   function measure() {
     const outer = canvas.getBoundingClientRect(), inner = frame.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2);
@@ -261,10 +266,10 @@
     view = [outer.width, outer.height]; canvas.width = Math.round(outer.width * ratio); canvas.height = Math.round(outer.height * ratio);
     box = [inner.left - outer.left + inner.width / 2 - outer.width / 2, outer.height / 2 - (inner.top - outer.top + inner.height / 2), inner.width, inner.height];
     const fits = inner.width < inner.height ? 'tall' : 'wide';
-    if (fits !== shape) { shape = fits; scatter(); if (loaded) load(); }
+    if (fits !== shape) { shape = fits; if (ready) { scatter(); if (loaded) load(); } }
     dirty = true;
   }
-  const track = () => { const rect = section.getBoundingClientRect(); return clamp(-rect.top / (rect.height - innerHeight)) * (PAGES + .55); };
+  const track = () => { const rect = section.getBoundingClientRect(); return clamp(-rect.top / (rect.height - innerHeight)) * (PAGES + TAIL); };
   // Stop scrolling part way through a turn and it finishes by itself, whichever way is nearer.
   const rest = where => { const page = Math.floor(where), part = where - page; if (where < .22 || page >= PAGES) return where; if (page < 1) return where > .6 ? 1 : .2; return part < .42 ? where : part > .71 ? page + 1 : page + .42; };
   function announce(step) {
@@ -280,14 +285,18 @@
   function draw(stamp) {
     running = near ? requestAnimationFrame(draw) : 0;
     const passed = Math.min(50, stamp - before || 16); before = stamp;
-    const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = scrolled / (PAGES + .55);
+    const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = scrolled / (PAGES + TAIL);
     const goal = idle > 140 ? rest(scrolled) : scrolled;
     // However fast the page moves, the story plays at a pace that can be watched: it follows the scroll closely,
-    // but never faster than about one app every two seconds, so a first-time visitor can follow it, speeding up and slowing down smoothly. The stage stays pinned
+    // but at an easy pace a first-time visitor can follow, about one app a second at most, speeding up and slowing down smoothly. The stage stays pinned
     // while it catches up. Arriving from above, it always starts at the beginning.
     if (now < 0) { now = fromAbove ? Math.min(goal, .1) : goal; pace = 0; }
+    // A jump from the Apps menu, a link or the keyboard starts just before the chosen app, so only its own arrival plays.
+    if (leap !== null) { now = Math.min(leap, goal); pace = 0; leap = null; }
     // Someone moving through with the keyboard gets there quickly, so the focused link is never hidden for long.
-    const fastest = stamp < hurry ? FASTEST * 3.4 : FASTEST;
+    // As the end of the pinned stretch comes near, the story speeds up enough to always reach the last app before the section leaves.
+    const room = clamp((section.getBoundingClientRect().bottom - innerHeight) / innerHeight, 0, 1.5);
+    const fastest = (stamp < hurry ? FASTEST * 3.4 : FASTEST) * (1 + (1.5 - room) * 4);
     const want = Math.max(-fastest, Math.min(fastest, (goal - now) / (idle > 140 ? .4 : .22)));
     pace += (want - pace) * (1 - Math.exp(-passed / 160));
     const step = pace * passed / 1000;
@@ -302,7 +311,9 @@
     if (gather < 1 || turn > 0) clock += passed / 1000;
     // Eight seconds of quiet life: a ripple, a pause, a passing light, a pause.
     const resting = gather === 1 && turn === 0 && goal === now; calm += ((resting ? 1 : 0) - calm) * (1 - Math.exp(-passed / 180));
+    // The quiet life plays twice after the story comes to rest, then the scene holds still until something moves.
     if (resting) life += passed / 8000; else if (calm < .02) life = .8;
+    if (life > 2.8) life = 2.8;
     const beat = life % 1; if (beat < .02 && resting) source = [box[0] + (Math.sin(Math.floor(life) * 2.4) * .42) * box[2], box[1] + (Math.cos(Math.floor(life) * 3.1) * .4) * box[3]];
     const alive = calm > .02 && (beat < .36 || (beat > .5 && beat < .8));
     if (!moving && !alive && !dirty) return;
@@ -329,25 +340,38 @@
   section.addEventListener('pointermove', event => { if (event.pointerType === 'touch') return; const rect = canvas.getBoundingClientRect(); pointer.x = event.clientX - rect.left; pointer.y = event.clientY - rect.top; if (pointer.px > 9000) { pointer.px = pointer.x; pointer.py = pointer.y; } pointer.want = 1; });
   section.addEventListener('pointerleave', () => { pointer.want = 0; });
   document.querySelector('#contact-business')?.addEventListener('change', () => { drawYours(); dirty = true; });
-  const ahead = new IntersectionObserver(([entry]) => { if (entry.isIntersecting && !loaded) { loaded = true; load(); } }, { rootMargin: '60% 0px' });
-  const watch = new IntersectionObserver(([entry]) => {
+  /** The graphics are built only as the section comes near, so the page above never waits for them. */
+  function init() {
+    if (ready) return true;
+    try { setup(); } catch (error) { console.warn('Paperwork:', error.message); plain(); return false; }
+    ready = true; scatter(); dirty = true;
+    return true;
+  }
+  const soon = callback => (window.requestIdleCallback ? requestIdleCallback(callback, { timeout: 400 }) : setTimeout(callback, 60));
+  // A fast jump can report the way out and the way in together: the last report is the one that counts.
+  const latest = entries => entries[entries.length - 1];
+  const ahead = new IntersectionObserver(entries => { const entry = latest(entries); if (entry.isIntersecting && !loaded) soon(() => { if (loaded || !init()) return; loaded = true; load(); }); }, { rootMargin: '120% 0px' });
+  const watch = new IntersectionObserver(entries => {
+    const entry = latest(entries);
     // Where the section was the last time it was out of sight says which way the visitor came in, however far one flick went.
     if (!entry.isIntersecting) below = entry.boundingClientRect.top > 0;
     else if (!running) fromAbove = below ?? entry.boundingClientRect.top > -innerHeight * .5;
     near = entry.isIntersecting && !lost;
     if (!near) return;
+    if (!init()) { near = false; return; }
+    if (!loaded) { loaded = true; load(); }
     drawYours(); dirty = true;
     if (!running) { now = -1; running = requestAnimationFrame(draw); }
-  });
+  }, { rootMargin: '-12px 0px' });
   const sizer = new ResizeObserver(measure);
-  const goTo = (index, behavior) => { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top + (index + 1.15) / (PAGES + .55) * (rect.height - innerHeight), behavior }); };
-  dots.forEach((dot, index) => dot.addEventListener('click', event => { event.preventDefault(); goTo(index, 'smooth'); }));
+  const goTo = (index, behavior) => { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top + (index + 1.15) / (PAGES + TAIL) * (rect.height - innerHeight), behavior }); };
+  dots.forEach((dot, index) => dot.addEventListener('click', event => { event.preventDefault(); leap = index ? index + .42 : .3; goTo(index, 'instant'); }));
   // The Apps menu in the top bar: the story plays from the papers to the app that was picked.
   const pick = name => { const index = steps.findIndex(step => step.dataset.page === name); return name === 'all' ? -1 : index - 1; };
-  const travel = (name, behavior) => { const index = pick(name); if (index < -1) return false; fromAbove = true; arriving = index + 1; if (index < 0) { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top, behavior }); } else goTo(index, behavior); return true; };
-  document.querySelectorAll('.nav-apps a[data-app]').forEach(link => link.addEventListener('click', event => { if (live() && travel(link.dataset.app, 'smooth')) event.preventDefault(); }));
+  const travel = name => { const index = pick(name); if (index < -1) return false; fromAbove = true; arriving = index + 1; if (index < 0) { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top, behavior: 'instant' }); } else { leap = index ? index + .42 : .3; goTo(index, 'instant'); } return true; };
+  document.querySelectorAll('.nav-apps a[data-app]').forEach(link => link.addEventListener('click', event => { if (live() && travel(link.dataset.app)) event.preventDefault(); }));
   // Moving through the links with a keyboard brings each app to the front.
-  steps.forEach((step, index) => index && step.addEventListener('focusin', () => { if (index !== shown) { hurry = performance.now() + 2500; goTo(index - 1, 'instant'); } }));
+  steps.forEach((step, index) => index && step.addEventListener('focusin', () => { if (index !== shown) { leap = index + .15; goTo(index - 1, 'instant'); } }));
   const live = () => section.classList.contains('is-live');
   const stop = () => { near = false; cancelAnimationFrame(running); running = 0; };
   /** Back to the plain list, on the same app. */
@@ -370,10 +394,9 @@
     watch.disconnect(); watch.observe(section);
   });
   still.addEventListener('change', event => { if (event.matches) plain(); });
-  try { setup(); } catch (error) { console.warn('Paperwork:', error.message); plain(); return; }
   measure(); announce(0);
   const asked = location.hash.match(/^#app-([\w-]+)$/)?.[1];
   // The sections above finish their layout at load; aiming before that lands a page or two short.
-  if (asked) { history.replaceState(null, '', location.pathname + location.search); const go = () => requestAnimationFrame(() => travel(asked, 'smooth')); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
+  if (asked) { history.replaceState(null, '', location.pathname + location.search); const go = () => requestAnimationFrame(() => travel(asked)); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
   sizer.observe(canvas); ahead.observe(section); watch.observe(section);
 })();

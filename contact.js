@@ -40,7 +40,9 @@
       let firstInvalid;
       fields.forEach(field => {
         const blank = field.required && !field.value.trim();
-        field.setCustomValidity(blank ? 'Please complete this field.' : '');
+        // An address needs a dot after the @ (joe@gmail is a typo, not an address Dale can answer).
+        const loose = !blank && field.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(field.value.trim());
+        field.setCustomValidity(blank ? 'Please complete this field.' : loose ? 'Enter a valid email address.' : '');
         if (field.checkValidity()) { clearError(field); return; }
         if (!firstInvalid) firstInvalid = field;
         const reason = field.type === 'email' && field.value ? 'Enter a valid email address.' : 'Please complete this field.';

@@ -14,10 +14,22 @@
     if (menu) menu.textContent = 'Menu';
     if (restoreFocus && wasOpen) menu?.focus();
   };
-  menu?.addEventListener('click', () => {
+  // The open phone menu is its own small world for the keyboard: focus goes to its first link, and Tab goes round
+  // the links and the Close button until it is closed. The button sits after the links in the page, so this keeps the order.
+  const inMenu = () => [menu, ...[...nav.querySelectorAll('a[href], button')].filter(node => node.getClientRects().length)];
+  menu?.addEventListener('click', event => {
     const open = document.body.classList.toggle('menu-open');
     menu.setAttribute('aria-expanded', String(open));
     menu.textContent = open ? 'Close' : 'Menu';
+    // A tap leaves focus alone; a keyboard press (no pointer position) moves it into the menu.
+    if (open && event.detail === 0) requestAnimationFrame(() => inMenu()[1]?.focus());
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || !document.body.classList.contains('menu-open') || !mobile.matches || !menu || !nav) return;
+    const order = inMenu(), at = order.indexOf(document.activeElement);
+    if (at < 0) return;
+    event.preventDefault();
+    order[(at + (event.shiftKey ? -1 : 1) + order.length) % order.length].focus();
   });
   nav?.addEventListener('click', event => {
     const link = event.target.closest('a');
