@@ -8,7 +8,7 @@ import { anyRecipe, view } from '../state.js';
 
 const GLYPHS = {
   clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', pause: '<path d="M8.500 5v14M15.500 5v14"/>', play: '<path d="M8 5l11 7-11 7V5Z"/>', next: '<path d="M4 12h16M14 6l6 6-6 6"/>', back: '<path d="M20 12H4M10 6l-6 6 6 6"/>',
-  down: '<path d="M12 4v16M6 14l6 6 6-6"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>', ring: '<circle cx="12" cy="12" r="11"/><circle cx="12" cy="12" r="11" pathLength="1"/>'
+  down: '<path d="M12 4v16M6 14l6 6 6-6"/>', minus: '<path d="M5 12h14"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>', basket: '<path d="M4 9h16l-1.6 9.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8L4 9Z"/><path d="m8.500 9 3.500-5 3.500 5M9.500 13v3M14.500 13v3"/>', pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.500 6.500 4 4"/>', more: '<circle cx="6" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="18" cy="12" r="1.300"/>', camera: '<path d="M4 8h3l1.500-2.500h7L17 8h3v11H4V8Z"/><circle cx="12" cy="13.500" r="3.500"/>', save: '<path d="M6 3h12v18l-6-4.500L6 21V3Z"/>', ring: '<circle cx="12" cy="12" r="11"/><circle cx="12" cy="12" r="11" pathLength="1"/>'
 };
 export function glyph(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -124,9 +124,12 @@ export function updateClocks(timers, now) {
 export const scaleButtons = (value, onpick, label) => h('div', { class: 'scale', role: 'group', 'aria-label': label },
   [.5, 1, 2, 3].map(factor => h('button', { type: 'button', key: `scale-${factor}`, keep: `scale-${factor}`, 'aria-pressed': String(value === factor), onclick: () => onpick(factor) }, factor === .5 ? '½×' : `${factor}×`)));
 
+/** A recipe action: a small drawing and its words. Words marked `long` give way to the drawing on the narrowest phones, and stay for screen readers. */
+export const actionButton = (name, words, onclick, props = {}) => h('button', { type: 'button', class: 'button', onclick, ...props }, glyph(name), h('span', {}, words));
+
 /** One quiet menu for everything that is not the main thing to do here. */
 export const moreMenu = items => h('details', { class: 'more', keep: 'more-menu' },
-  h('summary', { class: 'button', key: 'more-menu' }, 'More'),
+  h('summary', { class: 'button', key: 'more-menu' }, glyph('more'), h('span', {}, 'More')),
   h('div', { class: 'more-items', keep: 'more-items' }, items.map(([label, run, key]) => h('button', { type: 'button', key, onclick: event => { event.currentTarget.closest('details').open = false; run(); } }, label))));
 export function closeMenus(event) {
   for (const menu of document.querySelectorAll('.more[open]')) {

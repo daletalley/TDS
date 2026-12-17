@@ -4,7 +4,7 @@ import * as stock from '../domain.js';
 import { change, moveStock } from './changes.js';
 import { currentTimeline, notify, refresh, store, view } from './session.js';
 import { dateOn, longDate, shortDate, unitFor } from './format.js';
-import { backLink, changeCells, emptyBin, readWhole, statusWord, stepper } from './pieces.js';
+import { backLink, changeCells, emptyBin, partTile, readWhole, statusWord, stepper } from './pieces.js';
 import { amountForm, itemForm, minimumForm, moveForm } from './forms.js';
 import { openMenu } from './menu.js';
 import { flies, lasts, moves, rolls } from './motion.js';
@@ -43,7 +43,8 @@ function moreMenu(item) {
 function history(item) {
   const entries = store.data.movements.filter(entry => entry.itemId === item.id);
   return h('section', { class: 'part-history', ...lasts('part-history') }, h('h2', {}, 'History'),
-    h('ul', { class: 'log', keep: 'part-log' }, entries.slice(0, RECENT).map(entry => h('li', lasts(`log-${entry.id}`, 'drop'), changeCells(entry), h('time', { class: 'quiet', datetime: entry.at }, shortDate(entry.at))))),
+    !entries.length && h('p', { class: 'quiet' }, 'Nothing has changed yet.'),
+    h('ul', { class: 'log', keep: 'part-log' }, entries.slice(0, RECENT).map(entry => h('li', { class: `reason-${entry.reason}`, ...lasts(`log-${entry.id}`, 'drop') }, changeCells(entry), h('time', { class: 'quiet', datetime: entry.at }, shortDate(entry.at))))),
     entries.length > RECENT && h('a', { class: 'link', href: `#/history/${item.id}`, key: 'all-history' }, 'See all history'));
 }
 
@@ -54,16 +55,22 @@ export function partPage(itemId, from) {
   const pace = outlook(item);
   const least = item.minimum ? `Order more when down to ${item.minimum}` : 'Tell me when I’m down to…';
   const problem = amount === null ? 'Enter a whole number.' : amount > item.quantity && item.quantity > 0 ? `Only ${item.quantity} left to use.` : '';
+  const kind = [item.category !== 'General' && item.category, item.supplier !== 'No supplier' && item.supplier].filter(Boolean).join(' · ');
   return [h('div', { class: 'part-page', keep: `page-${item.id}` },
     h('div', { class: 'part-top' }, from === 'past' ? backLink('#/past', 'Back to the last 90 days') : backLink('#/parts', 'All parts'), button('Part options', () => moreMenu(item), { key: 'part-more', keep: 'part-more', 'aria-haspopup': 'dialog' })),
     from === 'past' && h('p', { class: 'notice calm' }, `This is what you have today, ${longDate(Date.now())}.`),
-    h('h1', { ...flies(`name-${item.id}`), ...moves(`title-${item.name}`, 'fade') }, item.name),
-    h('p', { class: `big-count ${stock.itemStatus(item)}` }, h('strong', { ...flies(`count-${item.id}`), ...rolls(`left-${item.id}`) }, item.quantity), h('span', {}, `${unitFor(item.quantity, item.unit)} left`.trim()), statusWord(item)),
-    h('div', { class: 'outlook', ...lasts('outlook') }, h('p', moves(`pace-${pace}`, 'fade'), pace), h('button', { type: 'button', class: 'text-button', key: 'minimum', keep: 'minimum', onclick: () => minimumForm(item) }, h('span', moves(least, 'fade'), least))),
-    h('form', { class: 'adjust', ...lasts('adjust'), novalidate: true, onsubmit: event => { event.preventDefault(); if (amount && amount <= item.quantity) adjust(item, 'used'); } },
-      stepper({ value: view.amount, label: 'How many', key: 'amount', least: 1, onset: text => { view.amount = text; refresh(); } }),
-      h('button', { type: 'submit', class: 'button primary', key: 'used', keep: 'used', disabled: !amount || amount > item.quantity }, 'Used'),
-      button('Got more', () => adjust(item, 'received'), { key: 'got-more', keep: 'got-more', disabled: !amount }),
-      h('p', { class: 'problem', keep: 'problem', role: 'status' }, problem && h('span', moves(problem, 'drop'), problem))),
+    h('section', { class: 'part-hero', 'aria-label': 'Stock', ...lasts('part-hero', 'stay') },
+      h('div', { class: 'hero-top' },
+        partTile(item, 'large'),
+        h('div', { class: 'hero-words' },
+          kind && h('p', { class: 'part-kind' }, kind),
+          h('h1', { ...flies(`name-${item.id}`), ...moves(`title-${item.name}`, 'fade') }, item.name),
+          h('p', { class: `big-count ${stock.itemStatus(item)}` }, h('strong', { ...flies(`count-${item.id}`), ...rolls(`left-${item.id}`) }, item.quantity), h('span', {}, `${unitFor(item.quantity, item.unit)} left`.trim()), statusWord(item)))),
+      h('div', { class: 'outlook', ...lasts('outlook') }, h('p', moves(`pace-${pace}`, 'fade'), pace), h('button', { type: 'button', class: 'text-button', key: 'minimum', keep: 'minimum', onclick: () => minimumForm(item) }, h('span', moves(least, 'fade'), least))),
+      h('form', { class: 'adjust', ...lasts('adjust'), novalidate: true, onsubmit: event => { event.preventDefault(); if (amount && amount <= item.quantity) adjust(item, 'used'); } },
+        stepper({ value: view.amount, label: 'How many', key: 'amount', least: 1, onset: text => { view.amount = text; refresh(); } }),
+        h('button', { type: 'submit', class: 'button primary', key: 'used', keep: 'used', disabled: !amount || amount > item.quantity }, 'Used'),
+        button('Got more', () => adjust(item, 'received'), { key: 'got-more', keep: 'got-more', disabled: !amount }),
+        h('p', { class: 'problem', keep: 'problem', role: 'status' }, problem && h('span', moves(problem, 'drop'), problem)))),
     history(item))];
 }

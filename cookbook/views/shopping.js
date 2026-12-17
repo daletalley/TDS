@@ -38,16 +38,26 @@ export function shoppingView() {
     if (await change(shopping, current => addExtra(current, text), `${text.trim()} added.`)) document.querySelector('[name=extra]')?.focus();
     else view.extra = text;
   };
+  const empty = !items.length && !list.recipes.some(entry => findRecipe(entry.recipeId));
+  const extraForm = h('form', { class: 'extra', 'data-move': 'extra', onsubmit: add }, h('label', { class: 'field' }, h('span', {}, empty ? 'Or jot something down' : 'Anything else?'), h('input', { name: 'extra', type: 'text', value: view.extra, oninput: event => { view.extra = event.target.value; }, key: 'extra', keep: 'extra', maxlength: 80, autocomplete: 'off', enterkeyhint: 'done', placeholder: 'Coffee' })), h('button', { class: 'button primary', type: 'submit', key: 'add-extra', keep: 'add-extra' }, 'Add'));
   return [h('div', { class: 'sheet shopping' },
     h('header', { class: 'sheet-head' },
       h('div', {}, h('h1', { 'data-arrive': true }, 'Shopping list'), h('p', { role: 'status' }, items.length ? [rolling('got', got, String(got)), ` of ${plural(items.length, 'item')} in the basket`] : 'Nothing on it yet.')),
       items.length > 0 && h('div', { class: 'actions', 'data-move': 'list-actions', 'data-enter': 'fade' },
         moreMenu([['Copy as text', () => copyText(listText(groups), 'Shopping list copied.'), 'copy'], ['Print', () => window.print(), 'print'], ['Clear list', () => change(shopping, emptyList, 'List cleared.'), 'clear']]))),
-    h('div', { class: 'shopping-body' },
+    empty ? h('div', { class: 'shopping-body nothing' },
+      h('section', { class: 'empty-list', 'aria-labelledby': 'empty-title', 'data-move': 'basket', 'data-enter': 'fade' },
+        picture(BASKET, 'tile', { class: 'basket' }),
+        h('div', { class: 'empty-text' },
+          h('h2', { id: 'empty-title' }, 'Your list is empty'),
+          h('p', {}, 'Open any recipe and choose Add to shopping list. Or plan a few meals and add the whole week in one go. Amounts are added up for you and sorted by aisle.'),
+          h('div', { class: 'actions' }, h('a', { class: 'button primary', href: '#week', key: 'to-week' }, 'Plan the week'), h('a', { class: 'button', href: '#', key: 'to-recipes' }, 'Browse recipes')))),
+      extraForm)
+    : h('div', { class: 'shopping-body' },
       h('aside', { class: 'sources' },
         h('h2', {}, 'From these recipes'),
         list.recipes.some(entry => findRecipe(entry.recipeId)) ? h('ul', {}, list.recipes.map(source)) : h('p', { 'data-move': 'no-sources', 'data-enter': 'fade' }, 'Open a recipe and choose Add to shopping list, or add a whole week at once. ', h('a', { class: 'link', href: '#week', key: 'to-week' }, 'Go to the week'))),
-      h('div', { class: 'by-hand' }, h('form', { class: 'extra', 'data-move': 'extra', onsubmit: add }, h('label', { class: 'field' }, h('span', {}, 'Anything else?'), h('input', { name: 'extra', type: 'text', value: view.extra, oninput: event => { view.extra = event.target.value; }, key: 'extra', keep: 'extra', maxlength: 80, autocomplete: 'off', placeholder: 'Coffee' })), h('button', { class: 'button primary', type: 'submit', key: 'add-extra', keep: 'add-extra' }, 'Add')),
+      h('div', { class: 'by-hand' }, extraForm,
         byHand && h('section', { 'aria-label': BY_HAND }, h('ul', { class: 'to-buy' }, byHand.items.map(row)))),
       h('div', { class: 'aisles' }, !items.length && picture(BASKET, 'tile', { class: 'basket', 'data-move': 'basket', 'data-enter': 'fade' }), groups.filter(group => group !== byHand).map(({ aisle, items: rows }) => h('section', { 'aria-label': aisle }, h('h2', { 'data-move': `aisle-${aisle}`, 'data-arrive': true }, aisle), h('ul', { class: 'to-buy' }, rows.map(row)))))))];
 }

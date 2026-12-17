@@ -1,73 +1,10 @@
-/* Quiet background motion: ruled paper, messy scraps turning tidy at the finish, a sheet straightening, a sheen on fixes. */
-.lc-ambient { display: none; }
-.bar { position: relative; }
+/* Quiet background motion, kept to the few places it explains something. The old ruled paper and margin scraps are retired. */
+.lc-ambient { display: none !important; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Ruled paper under the page, kept clear of the reading column and leaning a little with the pointer. */
-  .lc-ambient { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; user-select: none; --lean-x: 0; --lean-y: 0; }
-  [data-step=whole] .lc-ambient { display: none; }
-  /* The first screen is one whole sheet, ruled edge to edge. Phones keep the lines and lose the margin. */
-  [data-step=add] .lc-paper { mask-image: none; }
-  @media (max-width: 600px) { [data-step=add] .lc-paper { background: repeating-linear-gradient(transparent 0 31px, rgb(17 17 17 / .045) 31px 32px); } }
-  .lc-paper {
-    position: absolute; inset: -24px;
-    background:
-      linear-gradient(90deg, transparent 63px, rgb(156 15 58 / .07) 63px 64px, transparent 64px),
-      repeating-linear-gradient(transparent 0 31px, rgb(17 17 17 / .045) 31px 32px);
-    mask-image: linear-gradient(90deg, #000 calc(50% - 560px), transparent calc(50% - 430px), transparent calc(50% + 430px), #000 calc(50% + 560px));
-    transform: translate3d(calc(var(--lean-x) * -14px), calc(var(--lean-y) * -8px), 0);
-    opacity: 0; animation: lc-fade 2.4s var(--move) .4s forwards;
-  }
-
-  /* Scraps of a messy list at the far edges, which settle straight at the finish. */
-  .lc-scraps { display: none; position: absolute; top: max(150px, 24vh); width: 150px; opacity: .3; font: 12.5px/1 var(--data); color: #111; white-space: pre; translate: calc(var(--lean-x) * 6px) calc(var(--lean-y) * 4px); }
-  .lc-left { left: 32px; }
-  .lc-right { right: 32px; text-align: right; }
-  .lc-right .lc-scrap { justify-items: end; }
-  .lc-scrap { position: absolute; top: calc(var(--row) * 40px); left: 0; right: 0; display: grid; justify-items: start; opacity: 0; font-style: normal; }
-  .lc-scrap::before, .lc-scrap::after { grid-area: 1 / 1; }
-  .lc-scrap::before { content: attr(data-messy); }
-  .lc-scrap::after { content: attr(data-tidy); opacity: 0; padding-bottom: 3px; background: linear-gradient(var(--marker-strong), var(--marker-strong)) 0 100% / 0 2px no-repeat; }
-  .lc-right .lc-scrap::after { background-position: 100% 100%; }
-  @media (min-width: 1200px) and (min-height: 560px) {
-    [data-step=done] .lc-scraps { display: block; }
-  }
-  /* A quiet finish: every scrap settles straight and gets a mark, once. */
-  [data-step=done] .lc-scrap { opacity: 1; animation: lc-settle 1.6s var(--move) calc(var(--i) * .14s + .5s) both; }
-  [data-step=done] .lc-scrap::before { opacity: 0; }
-  [data-step=done] .lc-scrap::after { opacity: 1; animation: lc-underline .7s var(--move) calc(var(--i) * .14s + 1.5s) both; }
-
-  /* The sheet in the drop zone: its crooked lines straighten one by one, get marked, and drift loose again. Under a dragged file it lifts and straightens. */
-  .sheet-art { transition: rotate var(--throw) var(--snap), translate var(--throw) var(--snap); }
-  .dragging .sheet-art { rotate: 0deg; translate: 0 -4px; }
-  .sheet-art i { animation: lc-line 11s var(--move) calc(var(--k) * .16s + .7s) infinite both; }
-  .sheet-art i::after { animation: lc-line-mark 11s var(--move) calc(var(--k) * .16s + .7s) infinite both; }
-  .sheet-art i:nth-child(1) { --k: 0; } .sheet-art i:nth-child(2) { --k: 1; } .sheet-art i:nth-child(3) { --k: 2; } .sheet-art i:nth-child(4) { --k: 3; }
-
   /* Now and then a slow sheen passes along a fix, under the text. */
   [data-step=fixes] .example > ins { position: relative; z-index: 0; overflow: clip; }
-  [data-step=fixes] .example > ins::before { content: ""; position: absolute; inset: 0; z-index: -1; width: 45%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .6) 50%, transparent); transform: translateX(-110%); animation: lc-sheen 13s var(--move) calc(var(--turn, 0) * 1.3s + var(--lc-at, 5s)) infinite; }
-
-  /* The done list: each green square gets its tick, once. */
-  .changes li::after { content: ""; position: absolute; top: 12px; left: 2px; width: 14px; height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='m3.4 7.3 2.4 2.4 4.8-5.2' fill='none' stroke='%23111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); animation: lc-tick .5s var(--touch) calc(var(--n, 6) * .05s + .3s) both; }
-  .changes li:nth-child(1) { --n: 0; } .changes li:nth-child(2) { --n: 1; } .changes li:nth-child(3) { --n: 2; } .changes li:nth-child(4) { --n: 3; } .changes li:nth-child(5) { --n: 4; }
-  .changes.lc-seen li::after { animation: none; }
-
-  /* A thin green glint runs under the black bar every so often. */
-  .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--marker-strong), transparent) -70% 0 / 40% 100% no-repeat; animation: lc-glint 19s var(--move) 3s infinite; }
-  [data-step=whole] .bar::after { display: none; }
-
-  /* Held still offscreen and while the tab is hidden. */
-  .lc-hidden :is(.lc-paper, .lc-scrap, .bar), .lc-hidden .lc-scrap::before, .lc-hidden .lc-scrap::after, .lc-hidden .bar::after,
-  .lc-hidden .sheet-art i, .lc-hidden .sheet-art i::after, .drop.lc-still .sheet-art i, .drop.lc-still .sheet-art i::after, .lc-hidden .example > ins::before, .lc-hidden .changes li::after,
-  .fixes.lc-still .example > ins::before, .changes.lc-still li::after, .bar.lc-still::after { animation-play-state: paused; }
+  [data-step=fixes] .example > ins::before { content: ""; position: absolute; inset: 0; z-index: -1; width: 45%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .65) 50%, transparent); transform: translateX(-110%); animation: lc-sheen 13s var(--move) calc(var(--turn, 0) * 1.3s + var(--lc-at, 5s)) infinite; }
+  .lc-hidden .example > ins::before, .fixes.lc-still .example > ins::before { animation-play-state: paused; }
 }
-
-@keyframes lc-fade { to { opacity: 1; } }
-@keyframes lc-line { 0%, 6% { rotate: var(--r); translate: var(--x) var(--y); } 22%, 86% { rotate: 0deg; translate: 0 0; } 100% { rotate: var(--r); translate: var(--x) var(--y); } }
-@keyframes lc-line-mark { 0%, 22% { transform: scaleX(0); opacity: 1; } 32%, 80% { transform: none; opacity: 1; } 88%, 100% { transform: none; opacity: 0; } }
-@keyframes lc-settle { from { opacity: 0; transform: translate(calc(var(--x) * .5), calc(var(--y) * .5)) rotate(calc(var(--r) * .5)); } }
-@keyframes lc-underline { to { background-size: 100% 2px; } }
 @keyframes lc-sheen { 0%, 80% { transform: translateX(-110%); } 96%, 100% { transform: translateX(240%); } }
-@keyframes lc-tick { from { clip-path: inset(0 100% 0 0); } }
-@keyframes lc-glint { 0%, 70% { background-position: -70% 0; } 100% { background-position: 170% 0; } }

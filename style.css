@@ -1,7 +1,8 @@
 /* The only text sizes on the website, largest to smallest. */
 :root {
-  --t1: min(13vw,clamp(50px,8vw,120px));
-  --t2: min(10.4vw,clamp(38px,5.4vw,84px));
+  /* The two largest sizes also answer to the screen's height, so a phone on its side still sees more than one headline. */
+  --t1: min(13vw,clamp(50px,8vw,120px),max(40px,14svh));
+  --t2: min(10.4vw,clamp(38px,5.4vw,84px),max(32px,11svh));
   --t3: clamp(24px,3.2vw,46px);
   --t4: clamp(20px,2vw,28px);
   --t5: 18px;
@@ -24,7 +25,7 @@
 .brand span { max-width: 100px; font-size: var(--t6); line-height: 1.25; color: var(--tds-muted); }
 .nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; margin-left: auto; }
 .nav a { padding: 10px 13px; min-height: 44px; font-size: var(--t6); border-radius: 9px; }
-.nav a:hover,.nav a[aria-current] { background: var(--tds-accent-soft); color: var(--tds-accent-strong); }
+.nav a[aria-current] { background: var(--tds-accent-soft); color: var(--tds-accent-strong); }
 .header-cta { min-height: 44px; padding: 10px 16px; font-size: var(--t6); }
 .menu { display: none; border: 1px solid var(--tds-border); border-radius: var(--tds-radius-button); padding: 8px 14px; color: var(--tds-ink); background: transparent; font-size: var(--t6); }
 main, .site-footer { position: relative; z-index: 2; }
@@ -73,12 +74,13 @@ main, .site-footer { position: relative; z-index: 2; }
 .footer-identity > p { margin: 0; font-size: var(--t6); color: var(--tds-muted); }
 .footer-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t6); color: var(--tds-muted); }
-.footer-links a:hover { color: var(--tds-accent-strong); }
+@media (hover: hover) { .nav a:hover { background: var(--tds-accent-soft); color: var(--tds-accent-strong); } .footer-links a:hover, .footer-contact a:hover { color: var(--tds-accent-strong); } }
+/* Touch gets its feedback on the press itself, since there is no hover to show it. */
+:is(.nav a,.nav-more,.footer-links a,.footer-contact a,.footer-meta a,.brand):active { opacity: .62; transition: opacity 0s; }
 .footer-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--tds-line); color: var(--tds-muted); font-size: var(--t6); }
 .footer-meta p { margin: 0; }
 .footer-contact { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .footer-contact a { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
-.footer-contact a:hover { color: var(--tds-accent-strong); }
 @media (max-width: 1050px) { .site-card h3 { font-size: 20px; } .brand span { display: none; } .topbar { gap: 16px; } .section-heading{ gap: 40px; } }
 @media (max-width: 760px) {
   .topbar { top: 10px; margin-top: 10px; padding: 11px 15px 11px 21px; min-height: 64px; flex-wrap: wrap; gap: 12px; }
@@ -109,6 +111,8 @@ main, .site-footer { position: relative; z-index: 2; }
   .contact-form { padding: 24px; }
   .footer-inner { align-items: flex-start; flex-direction: column; }
 }
+/* Short screens (a phone on its side): a slimmer bar, closer to the top. */
+@media (max-height: 500px) and (orientation: landscape) { .topbar { top: 8px; margin-top: 8px; min-height: 56px; padding-block: 6px; } }
 @media (max-width: 390px) { .hero-actions { flex-direction: column; width: 100%; } .hero-actions .button { width: 100%; } .process { grid-template-columns: 1fr; } .contact-form { padding: 20px; } }
 .footer-meta p a { display: inline-block; padding: 12px 4px; }
 .site-card .text-link { max-width: 100%; flex-wrap: wrap; overflow-wrap: anywhere; }
@@ -135,13 +139,13 @@ main, .site-footer { position: relative; z-index: 2; }
 .nav-group { position: relative; display: flex; }
 .nav-more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 11px 10px 13px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-size: var(--t6); cursor: pointer; }
 .nav-more svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: rotate .3s var(--tds-ease); }
-.nav-more:hover, .nav-more[aria-expanded=true] { background: var(--tds-accent-soft); color: var(--tds-accent-strong); } .nav-more[aria-expanded=true] svg { rotate: 180deg; }
+@media (hover: hover) { .nav-more:hover { background: var(--tds-accent-soft); color: var(--tds-accent-strong); } } .nav-more[aria-expanded=true] { background: var(--tds-accent-soft); color: var(--tds-accent-strong); } .nav-more[aria-expanded=true] svg { rotate: 180deg; }
 .nav-apps { position: absolute; top: calc(100% + 14px); left: 50%; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 540px; padding: 10px; border: 1px solid var(--tds-border); border-radius: 18px; background: #fff; box-shadow: 0 30px 60px -18px rgb(16 20 28 / .3), 0 2px 6px rgb(16 20 28 / .06); translate: -50% -8px; opacity: 0; visibility: hidden; transition: opacity .18s, translate .35s var(--tds-ease), visibility 0s .35s; }
 .nav-apps::before { content: ""; position: absolute; inset: -16px 0 auto; height: 16px; }
 .nav-group.is-open .nav-apps { translate: -50% 0; opacity: 1; visibility: visible; transition: opacity .22s, translate .45s var(--tds-ease), visibility 0s; }
 @media (hover: hover) and (min-width: 761px) { .nav-group:hover .nav-apps { translate: -50% 0; opacity: 1; visibility: visible; transition: opacity .22s, translate .45s var(--tds-ease), visibility 0s; } }
 html .topbar .nav .nav-apps a.nav-app { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; min-height: 0; padding: 10px; border-radius: 12px; color: var(--tds-ink); background: transparent; }
-html .topbar .nav .nav-apps a.nav-app:hover, html .topbar .nav .nav-apps a.nav-app:focus-visible { background: #f2f3f6; }
+@media (hover: hover) { html .topbar .nav .nav-apps a.nav-app:hover { background: #f2f3f6; } } html .topbar .nav .nav-apps a.nav-app:focus-visible { background: #f2f3f6; }
 .nav-app img, .nav-app-cell { grid-row: span 2; width: 40px; height: 40px; border-radius: 10px; transition: scale .3s var(--tds-ease); } .nav-app:hover img, .nav-app:hover .nav-app-cell { scale: 1.06; }
 .nav-app-cell { display: block; background: #0c5a37 linear-gradient(#eafff2,#eafff2) 50% 50% / 22px 2px no-repeat; box-shadow: inset 0 0 0 9px #0c5a37, inset 0 0 0 10.5px #eafff2; }
 .nav-app b { align-self: end; font-size: var(--t6); font-weight: 650; letter-spacing: -.01em; } .nav-app span { align-self: start; font-size: 13px; color: var(--tds-muted, #5c6472); line-height: 1.3; }
@@ -153,7 +157,7 @@ html .topbar .nav .nav-apps a.nav-apps-all:hover { background: #2a3140; } .nav-a
   .nav-apps { position: static; display: none; grid-template-columns: 1fr; width: auto; margin: 2px 0 6px; padding: 4px; border: 0; border-radius: 14px; background: #f2f3f6; box-shadow: none; translate: none; opacity: 1; visibility: visible; transition: none; }
   .nav-apps::before { display: none; }
   .nav-group.is-open .nav-apps { display: grid; translate: none; animation: nav-apps-in .4s var(--tds-ease); }
-  html .topbar .nav .nav-apps a.nav-app:hover { background: #fff; } html .topbar .nav .nav-apps a.nav-apps-all { grid-column: auto; margin-top: 4px; }
+  @media (hover: hover) { html .topbar .nav .nav-apps a.nav-app:hover { background: #fff; } } html .topbar .nav .nav-apps a.nav-app:active { background: #fff; } html .topbar .nav .nav-apps a.nav-apps-all { grid-column: auto; margin-top: 4px; }
 }
 @keyframes nav-apps-in { from { opacity: 0; translate: 0 -8px; } }
 @media (prefers-reduced-motion: reduce) { .nav-apps, .nav-group.is-open .nav-apps, .nav-more svg { transition: none; animation: none; } }
@@ -179,3 +183,24 @@ html .topbar .nav .nav-auto a.nav-apps-all { grid-column: auto; }
 @media (prefers-reduced-motion: reduce) { .nav-auto-step { animation: none !important; } }
 /* Without JavaScript the drop-down can't open, so a plain link takes its place. */
 .nav-ready .nav-plain { display: none !important; } body:not(.nav-ready) .nav-group-auto { display: none !important; }
+/* The phone menu, finished: phone-sized words, a page that steps back behind it, and a panel that scrolls on its own when it is taller than the screen. */
+@media (max-width: 760px) {
+  .nav-ready .nav { flex-wrap: nowrap; max-height: calc(100svh - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } .nav-ready .nav > * { flex-shrink: 0; }
+  /* When the panel scrolls, its words pass under the bar's row instead of through the name and the Close button. */
+  .nav-ready .nav::before { content: ""; position: sticky; z-index: 1; top: -74px; flex-shrink: 0; height: 74px; margin: -74px -14px -4px; background: #fbfcff; pointer-events: none; }
+  .nav-ready .nav > a, .nav-ready .nav-more { min-height: 50px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+  .nav-ready .nav-more svg { width: 14px; height: 14px; }
+  body.nav-ready::after { content: ""; position: fixed; z-index: 99; inset: 0; background: rgb(16 20 28 / .32); opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+  body.nav-ready.menu-open::after { opacity: 1; visibility: visible; transition: opacity .3s; }
+}
+@media (max-width: 760px) and (prefers-reduced-transparency: reduce) { body.nav-ready::after { background: rgb(16 20 28 / .55); } }
+
+/* Saved to an iPhone home screen, the page runs up behind the clock: keep the top bar and the open menu below it. */
+.topbar { top: calc(16px + env(safe-area-inset-top, 0px)); margin-top: calc(16px + env(safe-area-inset-top, 0px)); }
+.topbar::after { top: calc(-16px - env(safe-area-inset-top, 0px)); height: calc(100% + 40px + env(safe-area-inset-top, 0px)); }
+@media (max-width: 760px) {
+  .topbar { top: calc(10px + env(safe-area-inset-top, 0px)); margin-top: calc(10px + env(safe-area-inset-top, 0px)); }
+  .nav-ready .nav { max-height: calc(100svh - 20px - env(safe-area-inset-top, 0px)); }
+}
+@media (max-height: 500px) and (orientation: landscape) { .topbar { top: calc(8px + env(safe-area-inset-top, 0px)); margin-top: calc(8px + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 760px) { body:not(.nav-ready) .topbar { top: 0; } }

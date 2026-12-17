@@ -22,6 +22,20 @@ const nav = document.querySelector('#nav');
 const STAGES = ['ordered', 'arrived'];
 const PAGES = { parts: homePage, part: partPage, order: orderPage, shelves: shelvesPage, past: pastPage, history: historyPage, count: countPage, labels: labelsPage };
 const PLACES = [['parts', 'Parts'], ['order', 'Orders'], ['shelves', 'Shelves']];
+// Drawn after the name, so each tab still starts with its own word.
+const GLYPHS = {
+  parts: '<path d="M4 9h16l-1.6 10.2a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8z"/><path d="M7 9V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V9M9.5 14h5"/>',
+  order: '<path d="M8 4.5H6.5A1.5 1.5 0 0 0 5 6v13.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H16"/><rect x="8" y="3" width="8" height="3.5" rx="1"/><path d="m8.5 13 2 2 4-4.5M8.5 18h7"/>',
+  shelves: '<path d="M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16"/><path d="M7 9V6h4v3M13 15v-3.5h4V15"/>'
+};
+function glyph(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'nav-glyph');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = GLYPHS[name];
+  return svg;
+}
 // Addresses used by earlier versions.
 const RENAMED = { items: 'parts', overview: 'parts', orders: 'order', stockroom: 'shelves', activity: 'history' };
 
@@ -64,7 +78,7 @@ function paintRoute({ name, detail, from }) {
   if (name !== 'past') leavePast();
   render(nav, PLACES.map(([key, label]) => {
     const here = name === key || (name === 'part' && key === 'parts');
-    return h('a', { href: `#/${key}`, key: `nav-${key}`, keep: `nav-${key}`, 'aria-current': here && 'page' }, h('span', { class: 'nav-name' }, label),
+    return h('a', { href: `#/${key}`, key: `nav-${key}`, keep: `nav-${key}`, 'aria-current': here && 'page' }, h('span', { class: 'nav-name' }, label), glyph(key),
       key === 'order' && waiting > 0 && h('span', { class: 'tally', ...lasts('nav-tally', 'pop'), ...rolls('nav-tally') }, waiting), here && h('i', { class: 'here', ...lasts('nav-here', 'slide') }));
   }));
   render(main, PAGES[name](detail, from));

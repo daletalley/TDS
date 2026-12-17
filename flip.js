@@ -5,7 +5,8 @@
   const canvas = section?.querySelector('canvas');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   if (!canvas) return;
-  const gl = still.matches ? null : canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
+  // Opaque: the wash covers every pixel anyway, and iOS Safari shows a see-through WebGL canvas that stops redrawing as black.
+  const gl = still.matches ? null : canvas.getContext('webgl2', { alpha: false, antialias: true });
   if (!gl) return;
 
   const frame = section.querySelector('.flip-frame');
@@ -335,9 +336,12 @@
     const beside = progress > 0 && progress < 1; section.classList.remove('is-live'); frame.hidden = true;
     if (beside) steps[Math.max(shown, 0)].scrollIntoView({ block: 'start', behavior: 'instant' });
   };
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; stop(); });
+  // A phone short on memory can take the canvas away. If it isn't back almost at once, the plain list takes over instead of an empty room.
+  let giveUp = 0;
+  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; stop(); clearTimeout(giveUp); giveUp = setTimeout(plain, 1200); });
   canvas.addEventListener('webglcontextrestored', () => {
-    lost = false; drawn = '';
+    if (!section.classList.contains('is-live')) return;
+    clearTimeout(giveUp); lost = false; drawn = '';
     try { setup(); } catch { plain(); return; }
     scatter(); if (loaded) load();
     watch.disconnect(); watch.observe(section);

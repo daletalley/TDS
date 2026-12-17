@@ -1,16 +1,17 @@
 /* Paper: only the content prints, dark on white, at its real size. */
 @page { size: letter; margin: .6in; }
 @page labels { size: letter; margin: 0; }
-:root { color-scheme: light; --ink: #111; --muted: #555; --floor: #fff; --plate: #fff; --raised: #ddd; --line: #bbb; --edge: #888; --stock: #777; --yellow: #8a6200; --red: #b3261e; --red-text: #b3261e; }
+:root { color-scheme: light; --ink: #111; --muted: #555; --paper: #fff; --card: #fff; --sunk: #eee; --line: #bbb; --accent: #1f36a8; }
 * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 html, body { background: #fff; padding: 0; display: block; min-height: 0; }
-.bar, .status, .skip, .button, .back, .toast, .stages, .inline, .past, .text-button, .sample, .big-search, .stepper button, .count-by-one button, dialog { display: none !important; }
+.bar, .status, .skip, .button, .back, .toast, .stages, .inline, .past, .text-button, .sample, .big-search, .stepper button, .count-by-one button, .needs, .bin-key, dialog, .motion-layer { display: none !important; }
 main { max-width: none !important; padding: 0; }
 .part-row, .order-row, .card, .rack, .order-paper tr { break-inside: avoid; }
-.count-by-one, .stepper { grid-template-columns: 60px; } .stepper input { border: 0 !important; }
+.shelf-group, .card, .rack, .part-hero, .part-history, .order-paper, .label-paper, .arrived-list, .choices { box-shadow: none !important; }
+.count-by-one, .stepper { grid-template-columns: 60px; background: none; box-shadow: none; } .stepper input { border: 0 !important; }
 .shelf-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); } .racks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.well { background: #fff; } .fill { background: #999 !important; } .low .fill { background: #e0a200 !important; }
-.order-paper { padding: 0; background: #fff; }
+.order-paper { padding: 0; background: #fff; } .order-paper::before { display: none; }
+.total { background: none; padding: 0; }
 .page-head:has(~ .label-sheets), .part-top { display: none; }
 main:has(.label-sheets) { display: block; } .label-sheets { display: block; overflow: visible; }
 .label-paper { page: labels; break-after: page; background: #fff; } .label-paper:last-child { break-after: auto; }

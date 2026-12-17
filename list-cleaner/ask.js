@@ -28,6 +28,7 @@ const EXITS = {
 export function askScreen(app) {
   const { session, view } = app;
   const place = h('p', { class: 'place', role: 'status' });
+  const meter = h('div', { class: 'meter', 'aria-hidden': 'true' }, h('i'));
   const deck = h('div', { class: 'deck' });
   const aside = h('p', { class: 'aside' }, button('Skip the rest', () => app.answer({ skipped: new Set([...session.list.skipped, ...app.open().map(item => item.id)]) }), { kind: 'text', key: 'skip-rest' }));
   let shown = null;
@@ -38,6 +39,7 @@ export function askScreen(app) {
     const like = app.questions().filter(({ group }) => group === question.group).length;
     const numbers = now.map(tally);
     place.replaceChildren('Question ', numbers[0], ' of ', numbers[1], session.list.opened.has(question.group) ? `, ${like.toLocaleString()} left like this` : '');
+    meter.style.setProperty('--done', (now[0] - 1) / Math.max(1, now[1]));
     if (shown) numbers.forEach((number, index) => roll(number, shown[index]));
     shown = now;
   }
@@ -63,7 +65,7 @@ export function askScreen(app) {
     });
     play(card, { opacity: [0, 1], transform: [`translateX(${52 * direction}px)`, 'none'] }, { duration: 360, delay: EXITS[how] ? 190 : 80 });
   }
-  return { root: h('div', { class: 'page' }, app.stepHead(2), place, deck, aside), update };
+  return { root: h('div', { class: 'page ask-page' }, app.stepHead(2), h('div', { class: 'progress' }, place, meter), deck, aside), update };
 }
 
 const leaveIt = (app, items, answer, label = 'Leave it as it is') => button(label, () => answer(leaveAsTyped(app.session.list, items)), { key: 'leave' });
@@ -73,7 +75,7 @@ function groupCard({ session }, { group, items }, answer) {
   const pairs = items[0].kind === 'pair';
   return [
     heading(pairs ? `${items.length.toLocaleString()} pairs of rows might be the same person` : `${items.length.toLocaleString()} ${items[0].problem.many}`),
-    h('p', {}, 'For example:'),
+    h('p', { class: 'for-example' }, 'For example:'),
     h('ul', { class: 'examples' }, items.slice(0, 3).map(item => h('li', {}, pairs ? compareRows(session, item).filter(field => !field.same).slice(0, 1).map(field => `${field.a || '(empty)'} / ${field.b || '(empty)'}`) : item.value))),
     h('div', { class: 'buttons' },
       button('Leave them all as they are', () => answer(leaveAsTyped(session.list, items)), { kind: 'primary', key: 'leave-all' }),
@@ -88,9 +90,9 @@ function orderCard(app, question, answer) {
   return [
     heading(problem.text),
     h('p', {}, `Your answer goes for ${cells.length === 1 ? 'this date' : `all ${cells.length.toLocaleString()} dates like it`} in “${list.source.columns[column]}”.`),
-    h('div', { class: 'buttons' },
-      button(problem.readings?.month ?? 'Month first', choose('month'), { key: 'month-first' }), button(problem.readings?.day ?? 'Day first', choose('day'), { key: 'day-first' }),
-      leaveIt(app, [question], answer, 'Leave them as they are'))
+    h('div', { class: 'buttons choices' },
+      button(problem.readings?.month ?? 'Month first', choose('month'), { kind: 'choice', key: 'month-first' }), button(problem.readings?.day ?? 'Day first', choose('day'), { kind: 'choice', key: 'day-first' })),
+    h('div', { class: 'buttons' }, leaveIt(app, [question], answer, 'Leave them as they are'))
   ];
 }
 
@@ -180,7 +182,7 @@ function cellCard(app, question, answer) {
     cells.length === 1 ? h('dl', { class: 'about' }, h('div', {}, h('dt', {}, 'Row'), h('dd', {}, rowNumber(list.source, cells[0].row).toLocaleString())), about.map(([label, cell]) => h('div', {}, h('dt', {}, label), h('dd', {}, cell))))
       : h('p', {}, `It’s in ${cells.length.toLocaleString()} rows. Your answer changes all of them.`),
     problem.choices.length > 1
-      ? h('div', { class: 'buttons' }, problem.choices.map((choice, index) => button(inWords(choice), () => save(choice), { key: `choice-${index}` })), leaveIt(app, [question], answer))
+      ? [h('div', { class: 'buttons choices' }, problem.choices.map((choice, index) => button(inWords(choice), () => save(choice), { kind: 'choice', key: `choice-${index}` }))), h('div', { class: 'buttons' }, leaveIt(app, [question], answer))]
       : h('form', { onsubmit: event => { event.preventDefault(); save(input.value === shown && !problem.choices.length ? value : input.value); } },
         h('label', { for: 'answer' }, problem.choices.length ? `${name}, with our best guess` : name), input,
         h('div', { class: 'buttons' }, h('button', { type: 'submit', class: 'button primary', 'data-key': 'save' }, 'Save'), leaveIt(app, [question], answer)))

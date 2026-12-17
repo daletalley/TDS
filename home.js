@@ -417,3 +417,13 @@
     if (!now) note.querySelectorAll('.letter-lines p, .letter-send').forEach((node, index) => node.animate({ translate: ['0 34px', '0 0'], opacity: [0, 1] }, { duration: 560, delay: index * 45, easing: EASE, fill: 'backwards' }));
   }).observe(note, { attributeFilter: ['class'] });
 })();
+
+/* The strip behind the phone's clock (home-screen app, Android Chrome) takes the hero's colour. */
+(() => {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  const rooms = { food: '#ffe7ae', auto: '#ffd3c6', salon: '#f8dbe3', home: '#c9e9e3', other: '#dcd9ff' };
+  const tint = () => { const room = rooms[document.body.dataset.look]; if (room) meta.content = room; };
+  tint();
+  new MutationObserver(tint).observe(document.body, { attributeFilter: ['data-look'] });
+})();

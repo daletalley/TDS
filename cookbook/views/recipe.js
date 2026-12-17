@@ -1,14 +1,17 @@
-import { h, button } from '../../app-kit/ui.js';
+import { h } from '../../app-kit/ui.js';
 import { paperFor } from '../art/scene.js';
 import { saveRecipe, servingCount, yieldText } from '../domain.js';
 import { convertStep, headingText, isHeading, isUnscaled, scaleLine, stepHasAmounts } from '../measure.js';
 import { addRecipes } from '../shopping.js';
 import { kitchen } from '../kitchen.js';
 import { recipes, shopping, change, changeKeeping, isSaved } from '../state.js';
-import { ORIGINAL_SIZE, glyph, iconButton, moreMenu, picture, rolling, rollingLine, scaleButtons, stepText, titleText, unitsFor } from './parts.js';
+import { ORIGINAL_SIZE, actionButton, glyph, iconButton, moreMenu, picture, rolling, rollingLine, scaleButtons, stepText, titleText, unitsFor } from './parts.js';
 import { openEditor } from './editor.js';
 import { planDialog } from './week.js';
 import { credit } from './library.js';
+
+/** Narrow screens show the dish in a wide banner above the recipe; wider ones beside it, as a tall page. Same width as the layout switch in cookbook.css. */
+export const narrow = matchMedia('(max-width: 800px)');
 
 const niceDate = day => new Date(`${day}T12:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 const cookedText = cooked => `Cooked ${cooked.length === 1 ? 'once' : `${cooked.length} times`}, last on ${niceDate([...cooked].sort().at(-1))}.`;
@@ -35,7 +38,7 @@ export function recipeView(recipe) {
   const saved = isSaved(recipe);
   const save = () => change(recipes, list => saveRecipe(list, recipe, recipe.id), `${recipe.title} is saved to your cookbook.`);
   return [h('article', { class: 'spread', style: { '--paper': paper, '--on-paper': ink } },
-    picture(recipe, 'page', { class: 'plate', 'data-art': recipe.id, 'data-picture': `plate ${recipe.id}` }),
+    picture(recipe, narrow.matches ? 'banner' : 'page', { class: 'plate', 'data-art': recipe.id, 'data-picture': `plate ${recipe.id}` }),
     h('div', { class: 'page' },
       h('header', { class: 'recipe-head' },
         h('p', { class: 'kicker', 'data-arrive': true }, [!saved && 'From the recipe library', recipe.category, ...recipe.tags].filter(Boolean).join(', ')),
@@ -43,9 +46,9 @@ export function recipeView(recipe) {
         facts(recipe, factor, setFactor),
         h('div', { class: 'actions', 'data-arrive': true },
           h('a', { class: 'button primary', href: `#cook/${recipe.id}`, key: 'cook' }, underway ? `Continue from step ${kitchen.cooking.step + 1}` : 'Start cooking'),
-          saved ? null : button('Save recipe', save, { icon: 'plus', key: 'save', keep: 'save' }),
-          button('Add to shopping list', () => changeKeeping(recipe, shopping, list => addRecipes(list, [{ recipeId: recipe.id, factor }]), 'Added to the shopping list.'), { key: 'shop', keep: 'shop' }),
-          saved && button('Edit', () => openEditor(recipe), { key: 'edit', 'aria-label': 'Edit recipe' }),
+          saved ? null : actionButton('save', 'Save recipe', save, { key: 'save', keep: 'save', class: 'button save' }),
+          actionButton('basket', ['Add to ', h('span', { class: 'long' }, 'shopping '), 'list'], () => changeKeeping(recipe, shopping, list => addRecipes(list, [{ recipeId: recipe.id, factor }]), 'Added to the shopping list.'), { key: 'shop', keep: 'shop' }),
+          saved && actionButton('pencil', 'Edit', () => openEditor(recipe), { key: 'edit', 'aria-label': 'Edit recipe' }),
           moreMenu([['Plan for a day', () => planDialog(recipe), 'plan'], ['Print', () => window.print(), 'print']]))),
       h('section', { 'aria-labelledby': 'ingredients-title', 'data-move': 'ingredients', 'data-arrive': true },
         h('header', { class: 'section-head' }, h('h2', { id: 'ingredients-title' }, 'Ingredients'), h('div', { class: 'switches' }, unitSwitch(recipe), !servingCount(recipe) && scaleButtons(factor, setFactor, 'How much to make'))),

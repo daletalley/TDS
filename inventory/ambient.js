@@ -2,7 +2,7 @@
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const root = document.documentElement;
 // The things whose glow or glass moves on its own.
-const LIT = '.well, .figure.low, .figure.out, .big-count > strong:first-child, .empty';
+const LIT = '.figure.low, .figure.out, .empty';
 
 /* One loop for everything script moves. It runs only while a job still has somewhere to go. */
 const jobs = new Set();
@@ -22,29 +22,6 @@ const wake = job => {
 };
 const rest = () => { cancelAnimationFrame(frame); frame = 0; last = 0; jobs.clear(); };
 
-/* A soft pool of light trails the mouse. */
-const light = document.createElement('div');
-light.className = 'amb-light';
-light.setAttribute('aria-hidden', 'true');
-document.body.append(light);
-const at = { x: 0, y: 0 };
-const to = { x: 0, y: 0 };
-const place = () => { light.style.translate = `${at.x}px ${at.y}px`; };
-const follow = step => {
-  const ease = 1 - Math.exp(-step / 160);
-  at.x += (to.x - at.x) * ease;
-  at.y += (to.y - at.y) * ease;
-  place();
-  return Math.abs(to.x - at.x) + Math.abs(to.y - at.y) > 0.5;
-};
-window.addEventListener('pointermove', event => {
-  if (event.pointerType !== 'mouse' || calm.matches) return;
-  to.x = event.clientX;
-  to.y = event.clientY;
-  if (!light.classList.contains('on')) { Object.assign(at, to); place(); light.classList.add('on'); }
-  wake(follow);
-}, { passive: true });
-document.addEventListener('mouseout', event => { if (!event.relatedTarget) light.classList.remove('on'); });
 
 /* Loops run on the page clock, so one that stops out of sight comes back in step with the rest. */
 const inStep = animations => animations.filter(animation => animation.animationName?.startsWith('amb-')).forEach(animation => { animation.startTime = 0; });
@@ -67,7 +44,7 @@ within(document.body).forEach(lit => sight.observe(lit));
 
 function settle() {
   const asleep = document.hidden || calm.matches;
-  if (asleep) { rest(); light.classList.remove('on'); root.dataset.ambient = 'asleep'; }
+  if (asleep) { rest(); root.dataset.ambient = 'asleep'; }
   else if (root.dataset.ambient) { delete root.dataset.ambient; inStep(document.getAnimations()); }
 }
 document.addEventListener('visibilitychange', settle);

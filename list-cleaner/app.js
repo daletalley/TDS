@@ -10,7 +10,10 @@ import { doneScreen } from './done.js';
 import { createWholeList } from './whole.js';
 import { demoName, demoText } from './demo.js';
 import { swallowFile, turnPage } from './motion.js';
+import { glyph, withGlyph } from './art.js';
 import './ambient.js';
+
+const STEP_NAMES = ['', 'Add', 'Review', 'Download'];
 
 const FILE_LIMIT = 20 * 1024 * 1024;
 const main = document.querySelector('#main');
@@ -42,10 +45,14 @@ const app = {
   back() {
     if (view.step !== 'ask' || !takeBack()) history.back();
   },
+  /** Back on the left; where you are in the three steps on the right, as a small track and in words. */
   stepHead: step => h('div', { class: 'step-head' },
-    button('Back', app.back, { kind: 'text', icon: 'undo', key: 'back' }),
-    step > 0 && h('span', { class: 'step-place' }, `Step ${step} of 3`),
-    !session.list.own && h('span', { class: 'made-up' }, 'Made-up sample')),
+    withGlyph(button('Back', app.back, { kind: 'back', key: 'back' }), 'back'),
+    !session.list.own && h('span', { class: 'made-up' }, glyph('sample'), 'Made-up sample'),
+    step > 0 && h('div', { class: 'steps' },
+      h('span', { class: 'track', 'aria-hidden': 'true' }, [1, 2, 3].map(place => h('i', { class: place < step ? 'done' : place === step ? 'now' : '' }))),
+      h('span', { class: 'step-place' }, `Step ${step} of 3`),
+      h('span', { class: 'step-name' }, ` · ${STEP_NAMES[step]}`))),
 
   /** Everything still unsettled. Pass true to count what was skipped as well. */
   open: withSkipped => (withSkipped ? findOpen({ list: { ...session.list, skipped: new Set() }, result: session.result, pairs: session.pairs }) : open ??= findOpen(session)),

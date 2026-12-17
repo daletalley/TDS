@@ -89,6 +89,7 @@ function dress(picture) {
   const air = layer(`air${fresh}`, ...(hot ? [steam(recipe, kind, where, !featured)] : []), ...(featured ? [part('window'), ...MOTES.map(([left, up, wait]) => part('mote', { left, up, wait: `${wait}s` }))] : []));
   art.after(air);
   layers.set(picture, { art, added });
+  unsynced = true;
   nearby.observe(picture);
   if (!featured) return;
 
@@ -102,6 +103,7 @@ function dress(picture) {
     plate.append(dish.cloneNode(true));
     const top = surface(kind, where);
     if (fresh) { top.classList.add('fresh'); pointer.x = pointer.y = 0; }
+    unsynced = true;
     art.after(table, layer('dish', plate, top));
     picture.classList.add('lifted');
     lean(picture);
@@ -123,12 +125,16 @@ const nearby = new IntersectionObserver(entries => {
 }, { rootMargin: `${MARGIN}px` });
 const isNear = picture => { const { top, bottom, width } = picture.getBoundingClientRect(); return width > 0 && bottom > -MARGIN && top < innerHeight + MARGIN; };
 
+let unsynced = true; // Something new may have started its own clock since the last time they were all set together.
 function wake() {
   const awake = !document.hidden && !calm.matches;
+  if (document.documentElement.hasAttribute('data-kitchen') !== awake) unsynced = true;
   document.documentElement.toggleAttribute('data-kitchen', awake);
-  for (const [picture, { near }] of layers) picture.classList.toggle('live', awake && near);
-  // One clock for everything, so a picture drawn again carries on from where it was.
-  for (const animation of document.getAnimations()) if (animation.animationName?.startsWith('kitchen-') && animation.startTime !== 0) animation.startTime = 0;
+  for (const [picture, { near }] of layers) if (picture.classList.contains('live') !== (awake && near)) { picture.classList.toggle('live', awake && near); unsynced = true; }
+  // One clock for everything, so a picture drawn again carries on from where it was. Asking the page for every
+  // animation is slow, so it is only done when something could have started one: not on every key typed in search.
+  if (unsynced || document.querySelector('.timer.running')) for (const animation of document.getAnimations()) if (animation.animationName?.startsWith('kitchen-') && animation.startTime !== 0) animation.startTime = 0;
+  unsynced = false;
   if (!awake) rest();
 }
 function look() {

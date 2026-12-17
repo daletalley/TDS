@@ -5,7 +5,7 @@ import { fromMeal, linkIn, mealPhoto, readLink, searchMeals } from '../online.js
 import { readPhotos } from '../photo.js';
 import { play } from '../motion.js';
 import { openEditor } from './editor.js';
-import { linkButton, picture } from './parts.js';
+import { actionButton, linkButton, picture } from './parts.js';
 import { findInLibrary, loadLibrary } from '../library.js';
 import { totalTime } from '../domain.js';
 
@@ -23,7 +23,7 @@ export function openAdd({ query = '' } = {}) {
     const out = h('div', { class: 'add-out' });
     const status = h('p', { class: 'add-status', role: 'status' });
     const go = button('Search', () => start(), { kind: 'primary', key: 'paste-read' });
-    const box = h('textarea', { id: 'paste', key: 'paste', rows: 2, autofocus: true, value: query, placeholder: 'Banana bread', 'aria-describedby': 'add-hint' });
+    const box = h('textarea', { id: 'paste', key: 'paste', rows: 1, enterkeyhint: 'search', autofocus: true, value: query, placeholder: 'Banana bread', 'aria-describedby': 'add-hint' });
     const camera = h('input', { type: 'file', accept: 'image/*,.txt', multiple: true, hidden: true, id: 'photo', onchange: event => { photos([...event.target.files]); event.target.value = ''; } });
 
     const say = (text, busy = false) => {
@@ -126,8 +126,11 @@ export function openAdd({ query = '' } = {}) {
       h('div', { class: 'dialog-body', ondragover: event => event.preventDefault(), ondrop: event => { const files = [...event.dataTransfer.files]; if (files.length) { event.preventDefault(); photos(files); } } },
         draft && h('p', { class: 'draft-note', role: 'status' }, h('span', {}, draft.title ? `You started “${draft.title}” and haven’t saved it.` : 'You started a recipe and haven’t saved it.'), linkButton('Finish it', () => swap(() => openEditor()), 'finish-draft')),
         h('div', { class: 'add-box' }, h('label', { for: 'paste' }, 'What do you want to make?'), h('div', { class: 'add-row' }, box, go),
-          h('p', { class: 'muted', id: 'add-hint' }, 'Type a dish, or paste a link or a whole recipe.')),
-        h('div', { class: 'add-ways' }, camera, button('Use a photo or screenshot', () => camera.click(), { key: 'photo' }), linkButton('Type it in myself', () => swap(() => openEditor()), 'by-hand')),
+          h('p', { class: 'muted', id: 'add-hint' }, 'Type a dish to look it up, or paste a link or a whole recipe.')),
+        h('div', { class: 'add-ways', role: 'group', 'aria-label': 'Other ways to add a recipe' }, camera,
+          h('p', { class: 'add-or', 'aria-hidden': 'true' }, 'or'),
+          actionButton('camera', 'Photo or screenshot', () => camera.click(), { key: 'photo' }),
+          actionButton('pencil', 'Type it in myself', () => swap(() => openEditor()), { key: 'by-hand' })),
         status, out)
     ];
   } });

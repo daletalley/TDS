@@ -103,11 +103,16 @@ export function addMenu(anchor, { dialogs, folder, addTile, tiles = [] }) {
   const wear = index => tiles[index] && { style: { '--chip': tiles[index].face, '--chip-ink': tiles[index].ink } };
   openMenu(anchor, 'Add', ({ close }) => {
     const then = run => () => { close(); run(); };
-    return [h('div', { class: 'menu-rows' },
-      row('Link', then(() => dialogs.link(folder)), { icon: 'link', key: 'add-link', ...wear(2) }),
-      row('Note', then(() => addTile({ kind: 'note', text: '' })), { icon: 'edit', key: 'add-note', ...wear(4) }),
-      row('Checklist', then(() => addTile({ kind: 'list', title: 'Checklist', items: [] })), { icon: 'check', key: 'add-list', ...wear(3) }),
-      h('button', { type: 'button', class: 'button row', key: 'add-clock', onclick: then(() => dialogs.clock(folder)), ...wear(1) }, glyph('clock'), h('span', {}, 'Clock')))];
+    /** Each kind says in a few words what it is for. The name alone is the button's name; the words describe it. */
+    const kind = (key, face, label, about, run, look) => h('button', { type: 'button', class: 'button row kind', key, onclick: then(run), 'aria-describedby': `${key}-about`, ...look },
+      face, h('span', { class: 'kind-text' }, h('span', { class: 'kind-name' }, label), h('span', { class: 'kind-about', id: `${key}-about`, 'aria-hidden': 'true' }, about)));
+    return [
+      folder && h('p', { class: 'menu-title' }, `Add to ${folder.name}`),
+      h('div', { class: 'menu-rows' },
+        kind('add-link', icon('link'), 'Link', 'A website you visit often', () => dialogs.link(folder), wear(2)),
+        kind('add-note', icon('edit'), 'Note', 'A few lines to keep in sight', () => addTile({ kind: 'note', text: '' }), wear(4)),
+        kind('add-list', icon('check'), 'Checklist', 'Things to tick off', () => addTile({ kind: 'list', title: 'Checklist', items: [] }), wear(3)),
+        kind('add-clock', glyph('clock'), 'Clock', 'The time somewhere else', () => dialogs.clock(folder), wear(1)))];
   });
 }
 

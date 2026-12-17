@@ -4,7 +4,7 @@ import * as stock from '../domain.js';
 import { change } from './changes.js';
 import { notify, store } from './session.js';
 import { shortDate, signed, unitFor } from './format.js';
-import { backLink, emptyBin, readWhole } from './pieces.js';
+import { backLink, emptyBin, nameTile, readWhole } from './pieces.js';
 import { itemForm } from './forms.js';
 import { draw, moves } from './motion.js';
 
@@ -66,7 +66,10 @@ function counting(route) {
     return go(position + 1);
   };
   return [backLink('#/parts', 'All parts'), h('form', { class: 'count-card', keep: 'count-card', novalidate: true, onsubmit: submit },
-    h('p', { class: 'quiet', ...moves(`count-at-${position}`, 'fade') }, `${stock.bayOf(store.data, item)?.name ?? 'No shelf yet'}, ${position + 1} of ${route.length}`), h('h1', moves(`count-${item.id}`, 'fade'), item.name),
+    h('p', { class: 'count-where', ...moves(`count-at-${position}`, 'fade') }, `${stock.bayOf(store.data, item)?.name ?? 'No shelf yet'}, ${position + 1} of ${route.length}`),
+    h('span', { class: 'count-progress', 'aria-hidden': 'true', style: { '--done': (position) / route.length } }),
+    h('span', { class: 'count-art', ...moves(`count-art-${item.id}`, 'pop') }, nameTile(item.name, 'large')),
+    h('h1', moves(`count-${item.id}`, 'fade'), item.name),
     h('label', { for: 'counted', ...moves(`count-unit-${item.unit}`, 'fade') }, `How many ${item.unit === 'each' ? '' : `${unitFor(2, item.unit)} `}are there?`),
     h('input', { id: 'counted', name: 'counted', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', key: `counted-${item.id}`, value: count.entries[item.id]?.counted ?? '', 'aria-describedby': 'counted-problem' }),
     h('small', { id: 'counted-problem', role: 'alert' }),

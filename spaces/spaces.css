@@ -14,7 +14,7 @@
 :root { background: var(--world, #5440dc); }
 body { overflow: hidden; font-size: var(--text); }
 button { -webkit-tap-highlight-color: transparent; }
-.shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; min-height: 420px; background: #5440dc; color: #fff; }
+.shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; min-height: 420px; background: var(--world, #5440dc); color: #fff; }
 .shell { isolation: isolate; }
 .sky { z-index: -1; }
 .sky, .sheet, .drift { position: absolute; inset: 0; pointer-events: none; } .sky, .sheet { overflow: hidden; }
@@ -22,12 +22,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .skip { color: var(--ink); }
 
 .top { display: grid; grid-template-columns: 1fr minmax(260px, 440px) 1fr; align-items: center; gap: 20px; width: 100%; max-width: var(--board); margin-inline: auto; padding: 20px var(--side) 0; }
-.logo { justify-self: start; padding: 0; min-height: 44px; font-size: var(--text); }
+.logo { justify-self: start; padding: 0; min-height: 44px; min-width: 44px; font-size: var(--text); }
 .logo img { padding: 4px; width: 34px; height: 34px; border-radius: 11px; background: #fffaf1; }
 .top-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .byline { font-size: var(--text); font-weight: 600; white-space: nowrap; text-underline-offset: 3px; text-decoration: none; }
 .byline:hover { text-decoration: underline; }
-.top .byline { margin-right: 12px; }
+.top .byline { display: none; }
 .find { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 46px; padding: 0 12px 0 16px; border: 0; border-radius: 23px; background: color-mix(in srgb, currentColor 13%, transparent); font-weight: 550; text-align: left; }
 .find:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
 .find-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -43,7 +43,7 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 .heading { display: flex; align-items: center; gap: 16px; width: 100%; max-width: var(--board); margin-inline: auto; padding: 26px var(--side) 18px; }
 .strip { position: relative; display: flex; flex: 0 1 auto; padding-right: 28px; align-items: center; gap: 10px; min-width: 0; margin-left: -12px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to left, transparent, #000 16px); }
 .strip::-webkit-scrollbar { display: none; }
-.tab { display: flex; flex: none; align-items: flex-start; padding: 2px 12px 12px; border: 0; border-radius: 18px; background: none; opacity: calc(.74 + .26 * var(--on, 0)); }
+.tab { display: flex; flex: none; align-items: flex-start; min-height: 44px; padding: 2px 12px 12px; border: 0; border-radius: 18px; background: none; opacity: calc(.74 + .26 * var(--on, 0)); }
 /* A deleted space's name, while it fades. */
 .tab-gone { position: absolute; padding: 2px 12px 12px; border: 0; background: none; pointer-events: none; }
 .tab-name { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .06em 4px 0; font-size: var(--text-huge); line-height: 1.12; font-weight: 720; letter-spacing: -.035em; }
@@ -66,14 +66,15 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 
 .stage { position: relative; overflow: clip; touch-action: pan-y; }
 .stage:focus, .panel:focus { outline: 0; }
-.panel { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent; }
+.panel { position: absolute; inset: 0; overflow: hidden auto; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent; }
 .panel.offstage { visibility: hidden; }
-.panel-inner { position: relative; max-width: var(--board); min-height: 100%; margin: 0 auto; padding: 6px var(--side) 22px; display: flex; flex-direction: column; }
+.panel-inner { position: relative; max-width: var(--board); min-height: 100%; margin: 0 auto; padding: 6px var(--side) 84px; display: flex; flex-direction: column; }
 .board { position: relative; flex: none; }
 .stage::after { content: ""; position: absolute; inset: 0; z-index: 5; border: 4px solid; border-radius: 24px; opacity: 0; scale: 1.015; pointer-events: none; }
 .stage.receiving::after { opacity: 1; scale: 1; }
 .panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: auto; padding-top: 20px; font-size: var(--text); }
-.panel-foot .byline { display: none; }
+.panel-foot .byline { margin-left: auto; opacity: .86; }
+.panel-foot .byline:hover { opacity: 1; }
 .text-button { padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .scene { position: absolute; right: -6vmin; bottom: -14vmin; width: 92vmin; height: 92vmin; fill: rgb(0 0 0 / .07); }
 .dark .scene { fill: rgb(255 255 255 / .035); }
@@ -86,7 +87,7 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 /* With no space open there is no board to measure, so the first screen works out the same grid itself. */
 .first { --gap: 16px; --cell: calc((min(100vw, var(--board)) - 2 * var(--side) - 5 * var(--gap)) / 6); }
 @media (max-width: 800px) { .first { --gap: 12px; --cell: calc((100vw - 2 * var(--side) - 2 * var(--gap)) / 3); } .first .blocks { grid-template-columns: repeat(3, var(--cell)); } .first .blocks i:nth-child(2) { display: none; } }
-.no-spaces .strip { visibility: hidden; }
+.no-spaces :is(.strip, #find, #add) { visibility: hidden; }
 /* A few soft blocks above an empty screen, and a dent where the next one will go. */
 /* They are real tile sizes on the real grid: a large, a wide and a small tile. */
 .blocks { display: grid; grid-template: repeat(2, var(--cell, 110px)) / repeat(4, var(--cell, 110px)); gap: var(--gap, 12px); margin-bottom: 18px; pointer-events: none; }
@@ -101,19 +102,19 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 /* Laid over the board, so the last tile sinks where it was instead of being pushed down. */
 .blank { position: absolute; top: 6px; left: var(--side); right: var(--side); }
 
-@media (max-width: 1100px) { .top .byline { display: none; } .panel-foot .byline { display: inline; margin-left: auto; } .top { grid-template-columns: auto minmax(0, 1fr) auto; } }
+@media (max-width: 1100px) { .top { grid-template-columns: auto minmax(0, 1fr) auto; } }
 @media (max-width: 800px) {
   .blank h2, .first h2 { font-size: var(--text-big); }
   :root { --side: 16px; --radius: 22px; }
-  .shell { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 480px; }
+  .shell { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 0; }
   .top, .top-end, .heading { display: contents; }
   .logo { grid-area: 1 / 1; margin: 8px 0 0 var(--side); font-size: var(--text); white-space: nowrap; }
   .logo img { width: 30px; height: 30px; border-radius: 10px; }
   #new-space { grid-area: 1 / 2; } #settings { grid-area: 1 / 3; margin-right: 6px; background: none; }
   #new-space, #settings { min-height: 44px; margin-top: 8px; padding: 0 10px; font-size: var(--text); }
   .strip { grid-area: 2 / 1 / 3 / 3; margin: 4px 0 10px; padding-left: 8px; gap: 8px; }
-  #space-menu { grid-area: 2 / 3; align-self: center; min-height: 44px; margin: 0 var(--side) 6px 4px; padding: 0 12px; font-size: var(--text); }
-  .wide-only { display: none; }
+  #space-menu { grid-area: 2 / 3; align-self: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0 var(--side) 6px 2px; padding: 0; font-size: var(--text); }
+  #space-menu > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stage { grid-area: 3 / 1 / 4 / -1; }
   .hint { position: static; grid-area: 4 / 1 / 5 / -1; justify-content: space-between; margin: 10px var(--side) 0; }
   /* Search and Add sit under the thumb. While a tile is carried, the spaces take their place. */
@@ -134,9 +135,20 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 }
 @media (hover: none), (pointer: coarse) { .find kbd { display: none; } }
 /* A phone on its side: the names step down a size, and nothing falls below the screen. */
-@media (max-height: 500px) and (min-width: 801px) { .shell { min-height: 0; } .top { padding-top: 10px; } .heading { padding-block: 8px 6px; } .tab-name { font-size: var(--text-big); } .hint { bottom: 10px; } }
+@media (max-height: 500px) and (min-width: 801px) {
+  :root { --side: max(24px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .shell { min-height: 0; }
+  .top { padding-top: 6px; gap: 12px; }
+  .find, .round { min-height: 44px; }
+  .heading { padding-block: 4px 6px; gap: 10px; }
+  .tab { padding: 0 10px 8px; }
+  .tab-name { font-size: var(--text-title); line-height: 1.2; }
+  .marker { bottom: 2px; height: 4px; }
+  .panel-inner { padding-top: 4px; }
+  .hint { bottom: 10px; font-size: var(--text-small); padding-left: 16px; }
+}
 /* Very narrow, as on a phone with text at twice its size: New space keeps only its plus, and its name for screen readers. */
-@media (max-width: 300px) { #new-space span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } #new-space, #settings { padding-inline: 8px; } }
+@media (max-width: 300px) { .brand-row .home-arrow { display: none; } #new-space span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } #new-space, #settings { padding-inline: 8px; } }
 @media (max-width: 370px) { .logo { font-size: 0; } .tab-name { font-size: var(--text-title); max-width: 40vw; } .tray-space { padding: 0 2px; font-size: var(--text-small); } }
 @media (prefers-reduced-motion: no-preference) {
   .tray { translate: 0 24px; transition: opacity .16s var(--ease), translate .3s var(--ease), visibility .16s var(--ease); }
@@ -182,3 +194,5 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
   .tile-body { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); outline: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .list-foot { display: none; }
 }
+/* The first-visit hint sits where the studio's name is; the name steps aside until it is dismissed. */
+@media (min-width: 801px) { .shell:has(.hint:not([hidden])) .panel-foot .byline { visibility: hidden; } }

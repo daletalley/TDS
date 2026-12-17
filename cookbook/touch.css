@@ -37,15 +37,14 @@
   }
 
   /* Tabs and switches: a stroke of the pen under the chosen one. */
-  #nav a, .sections button, .scale button {
+  #nav a, .scale button {
     text-decoration: none; background-image: linear-gradient(var(--brand), var(--brand)); background-repeat: no-repeat; background-origin: content-box; background-size: 0 2px;
   }
   #nav a { background-position: 0 calc(50% + 17px); background-size: 0 3px; }
-  .sections button { background-position: 0 calc(50% + 14px); }
   .scale button { background-position: 0 calc(50% + 13px); }
-  #nav a:hover, #nav a[aria-current], .sections button[aria-pressed=true], .scale button[aria-pressed=true] { text-decoration: none; }
+  #nav a:hover, #nav a[aria-current], .scale button[aria-pressed=true] { text-decoration: none; }
   #nav a[aria-current] { background-size: 100% 3px; }
-  .sections button[aria-pressed=true], .scale button[aria-pressed=true] { background-size: 100% 2px; }
+  .scale button[aria-pressed=true] { background-size: 100% 2px; }
 
   /* A recipe card: the top corner of the page curls over. */
   .entry { background: linear-gradient(to bottom left, transparent 50%, rgb(35 26 20 / .16) 50%, #efe2cc calc(50% + 1.5px), #fbf5ea) no-repeat right top / 0 0; }
@@ -84,7 +83,7 @@
   }
   .meal a:hover strong { text-underline-offset: 3px; }
   #nav a:hover { background-size: 100% 3px; }
-  .sections button:not([aria-pressed=true]):hover, .scale button:not([aria-pressed=true]):hover { background-image: linear-gradient(var(--line-strong), var(--line-strong)); background-size: 100% 1px; }
+  .scale button:not([aria-pressed=true]):hover { background-image: linear-gradient(var(--line-strong), var(--line-strong)); background-size: 100% 1px; }
 
   .entry:hover { background-size: 26px 26px; }
   .entry:hover .picture { clip-path: polygon(0 0, calc(100% - 26px) 0, calc(100% - 26px) 26px, 100% 26px, 100% 100%, 0 100%); }

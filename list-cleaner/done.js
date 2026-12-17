@@ -4,6 +4,7 @@ import { BYTE_ORDER_MARK, FORMATS, changeLog, guardedValues, uniqueNames, writeT
 import { WORKBOOK_TYPE, typedRows, writeWorkbook } from './workbook.js';
 import { appear, followNumber, glide, handOver, play, roll, stroke, tally } from './motion.js';
 import { describeDecisions, describeFixes, describeGuarded } from './summary.js';
+import { glyph, withGlyph } from './art.js';
 
 export function doneScreen(app) {
   const { session, view } = app;
@@ -39,10 +40,12 @@ export function doneScreen(app) {
     finish(every, `${base()}-changes.xlsx`, await writeWorkbook(log.columns, log.rows.map(row => row.map(text => ({ text }))), 'Changes'), WORKBOOK_TYPE);
   }
   const get = button('Download', saveWorkbook, { kind: 'primary large', icon: 'download', key: 'download' });
-  const csv = button('Download as CSV', saveCsv, { kind: 'text', key: 'download-csv' });
-  const every = button('Save a list of every change', saveLog, { kind: 'text', key: 'save-log' });
-  const links = h('div', { class: 'links' }, button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' }), every, button('Start over', () => app.leave(() => app.go('add')), { kind: 'text', key: 'start-over' }));
-  const root = h('div', { class: 'page' }, app.stepHead(3), title, h('div', { class: 'get' }, get, status, csv), heading, changes, links);
+  const csv = button('Download as CSV', saveCsv, { kind: 'secondary', key: 'download-csv' });
+  const every = withGlyph(button('Save a list of every change', saveLog, { kind: 'text', key: 'save-log' }), 'log');
+  const links = h('div', { class: 'links' }, withGlyph(button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' }), 'table'), every, withGlyph(button('Start over', () => app.leave(() => app.go('add')), { kind: 'text', key: 'start-over' }), 'restart'));
+  const badge = h('div', { class: 'done-badge', 'aria-hidden': 'true' }, glyph('check'));
+  const summary = h('section', { class: 'summary', 'aria-label': 'What we fixed' }, heading, changes);
+  const root = h('div', { class: 'page done-page' }, app.stepHead(3), badge, title, h('div', { class: 'get' }, h('div', { class: 'get-buttons' }, get, csv), status), summary, links);
 
   function drawTitle(clean) {
     const number = tally(clean);
@@ -56,21 +59,22 @@ export function doneScreen(app) {
   function drawChanges() {
     const made = [...describeFixes(session).filter(fix => fix.on).map(fix => fix.text), ...describeDecisions(session, app.open(true).length)];
     // A list that needed nothing has no heading over an empty list.
-    heading.hidden = changes.hidden = !made.length;
+    heading.hidden = changes.hidden = summary.hidden = !made.length;
     if (made.join('\n') === [...changes.children].map(line => line.textContent).join('\n')) return;
-    changes.replaceChildren(...made.map(text => h('li', {}, text)));
-    // Each green square lands just before its check.
-    if (view.shown.clean === undefined) [...changes.children].forEach((line, turn) => play(line, { transform: ['scale(0)', 'scale(1.15)', 'none'] }, { pseudoElement: '::before', duration: 320, delay: 120 + Math.min(turn, 6) * 50 }));
+    changes.replaceChildren(...made.map(text => h('li', {}, glyph('check'), h('span', {}, text))));
+    // Each check lands one after another, after the badge.
+    if (view.shown.clean === undefined) [...changes.children].forEach((line, turn) => play(line.firstChild, { transform: ['scale(0)', 'scale(1.15)', 'none'] }, { duration: 360, delay: 380 + Math.min(turn, 6) * 60 }));
   }
   function change() {
     const clean = session.result.rows.length;
-    if (view.problem) { trouble.textContent = view.problem; if (!trouble.isConnected) { get.after(trouble); appear(trouble); } } else trouble.remove();
-    const words = view.saved || 'It’s an Excel file.';
+    if (view.problem) { trouble.textContent = view.problem; if (!trouble.isConnected) { status.after(trouble); appear(trouble); } } else trouble.remove();
+    root.classList.toggle('saved', Boolean(view.saved));
+    const words = view.saved || 'An Excel file that opens in Excel, Numbers and Google Sheets.';
     if (said.textContent !== words) said.textContent = words;
     if (view.saved && !offer.isConnected) { links.after(offer); appear(offer, { duration: 500, delay: 500 }); }
     drawChanges();
     if (clean !== view.shown.clean || !title.hasChildNodes()) drawTitle(clean);
     view.shown.clean = clean;
   }
-  return { root, update: ({ arriving = false } = {}) => (arriving ? change() : glide([status, csv, heading, changes, links], change)) };
+  return { root, update: ({ arriving = false } = {}) => (arriving ? change() : glide([status, summary, links], change)) };
 }

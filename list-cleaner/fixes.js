@@ -2,6 +2,7 @@
 import { h, button } from '../app-kit/ui.js';
 import { followNumber, glide, roll, tally } from './motion.js';
 import { countFixes, describeFixes } from './summary.js';
+import { glyph, withGlyph } from './art.js';
 
 /** Anything unusual about how the list was read, with one button to change it. */
 function readingNotes({ session }) {
@@ -10,7 +11,7 @@ function readingNotes({ session }) {
     source.sheet?.others > 0 && [`This is the first sheet, “${source.sheet.name}”. The other ${source.sheet.others === 1 ? 'one isn’t' : `${source.sheet.others} aren’t`} included.`],
     source.titles > 0 && [`We skipped “${source.title}” above your headings.`, 'Don’t skip it', { titles: 0 }],
     !source.header && ['Your list didn’t seem to have headings.', 'My first row is headings', { header: true }]
-  ].filter(Boolean).map(([text, label, choices]) => h('p', { class: 'reading-note' }, text, ' ', label && button(label, () => session.readAgain(choices), { kind: 'text', key: 'read-again' })));
+  ].filter(Boolean).map(([text, label, choices]) => h('p', { class: 'reading-note' }, glyph('info'), text, ' ', label && button(label, () => session.readAgain(choices), { kind: 'text', key: 'read-again' })));
 }
 
 /** One line for each kind of fix. It stays on the page while its switch changes it, so it can un-fix its own example and fix it again. */
@@ -19,9 +20,10 @@ function fixLine(app, { name, before, after }, turn) {
   const words = h('span');
   const toggle = h('input', { type: 'checkbox', role: 'switch', class: 'switch', key: `fix-${name}`, onchange: () => session.change({ fixes: { ...session.list.fixes, [name]: toggle.checked } }) });
   const fix = h('div', { class: 'fix' },
+    h('span', { class: `fix-art ${name}` }, glyph(name)),
     h('button', { type: 'button', class: 'fix-open', 'data-key': `open-${name}`, title: 'See these in the list', onclick: () => app.go('whole', { filter: name }) },
       h('span', { class: 'fix-text' }, words, h('span', { class: 'unfixed' }, ' (not fixed)')),
-      h('span', { class: 'example' }, h('del', {}, h('span', { class: 'strike' }, before)), h('span', { class: 'arrow', 'aria-label': 'became' }, '→'), h('ins', {}, after))),
+      h('span', { class: 'example' }, h('del', {}, h('span', { class: 'strike' }, before)), h('span', { class: 'arrow', 'aria-label': 'became' }, glyph('next')), h('ins', {}, after))),
     h('label', { class: 'switch-box' }, toggle));
   return {
     fix, root: h('li', { style: { '--turn': turn } }, fix),
@@ -37,14 +39,14 @@ function fixLine(app, { name, before, after }, turn) {
 export function fixesScreen(app) {
   const { session, view } = app;
   const title = h('h1', { class: 'result', tabindex: -1 });
-  const whole = h('p', {}, button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' }));
+  const whole = h('p', { class: 'title-links' }, withGlyph(button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' }), 'table'));
   const list = h('ul', { class: 'fixes' });
   const unsure = h('p');
   const skip = button('Skip to download', () => app.go('done'), { kind: 'text', key: 'skip-questions' });
   const onward = h('span');
-  const next = h('div', { class: 'next' }, unsure, skip,
-    h('button', { type: 'button', class: 'button primary large', 'data-key': 'next', onclick: () => app.go(app.countQuestions() ? 'ask' : 'done') }, onward));
-  const root = h('div', { class: 'page' }, app.stepHead(2), title, whole, list, next);
+  const next = h('div', { class: 'next' }, h('div', { class: 'next-in' }, unsure, skip,
+    h('button', { type: 'button', class: 'button primary large', 'data-key': 'next', onclick: () => app.go(app.countQuestions() ? 'ask' : 'done') }, onward, glyph('next'))));
+  const root = h('div', { class: 'page fixes-page' }, app.stepHead(2), title, whole, list, next);
   let source = null;
   let notes = [];
   let lines = [];
@@ -91,7 +93,7 @@ export function fixesScreen(app) {
     if (fixed !== view.shown.fixed || !title.hasChildNodes()) drawTitle(fixed);
     fixes.forEach((fix, index) => lines[index].update(fix));
     // Phones keep the bar pinned to the bottom short, so the reason after the comma is only shown where there is room.
-    if (questions) unsure.replaceChildren(`We weren’t sure about ${questions === 1 ? 'one thing' : 'a few things'}`, h('span', { class: 'because' }, `, so we left ${questions === 1 ? 'it' : 'them'} alone`), '.');
+    if (questions) unsure.replaceChildren(glyph('question'), `We weren’t sure about ${questions === 1 ? 'one thing' : 'a few things'}`, h('span', { class: 'because' }, `, so we left ${questions === 1 ? 'it' : 'them'} alone`), '.');
     else unsure.replaceChildren();
     unsure.hidden = skip.hidden = !questions;
     onward.textContent = questions ? `Answer ${questions} ${questions === 1 ? 'question' : 'questions'}` : 'Looks good';

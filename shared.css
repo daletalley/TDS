@@ -56,7 +56,8 @@ body { color-scheme: light; }
   --tds-space-8: 32px;
   --tds-space-10: 40px;
   --tds-content: 1200px;
-  --tds-gutter: clamp(20px,3vw,40px);
+  /* On a phone on its side the notch side gets its own room, never less than the usual margin. */
+  --tds-gutter: max(clamp(20px,3vw,40px),env(safe-area-inset-left,0px) + 8px,env(safe-area-inset-right,0px) + 8px);
   --tds-ease: cubic-bezier(.22,1,.36,1);
   --tds-move: cubic-bezier(.6,0,.1,1);
   --tds-motion-fast: 160ms;
@@ -64,7 +65,7 @@ body { color-scheme: light; }
   --tds-motion-enter: 420ms;
 }
 * { box-sizing: border-box; }
-html { background: var(--tds-paper); scroll-padding-top: 112px; }
+html { background: var(--tds-paper); scroll-padding-top: 112px; scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom,0px)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body { display: flow-root; min-height: 100svh; margin: 0; color: var(--tds-ink); font-family: var(--tds-font); font-size: 16px; line-height: 1.6; background: var(--tds-grid-bg); background-attachment: scroll; -webkit-font-smoothing: antialiased; }
 ::selection { background: #d0e1fd; color: var(--tds-ink); }
 a { color: inherit; text-decoration: none; }
@@ -96,11 +97,11 @@ h1,h2 { letter-spacing: -.025em; }
 @media (hover: hover) { .button-primary:hover { background: var(--tds-accent-strong); } }
 .button-primary:active { background: #0b4caa; }
 .button-secondary { color: #37475f; background: var(--tds-paper-soft); border-color: #a8b5c8; box-shadow: inset 0 1px 0 white; }
-.button-secondary:hover { background: white; border-color: var(--tds-accent-line); }
+@media (hover: hover) { .button-secondary:hover { background: white; border-color: var(--tds-accent-line); } }
 .button-secondary:active { background: var(--tds-pressed); }
 .button:disabled { background: var(--tds-disabled); color: var(--tds-disabled-text); border-color: var(--tds-line); box-shadow: none; }
 .text-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--tds-accent-strong); font-weight: 600; font-size: 14px; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 5px; }
-.text-link:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .text-link:hover { text-decoration-color: currentColor; } }
 .icon { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .surface { background: var(--tds-paper-strong); border: 1px solid rgba(255,255,255,.9); border-radius: var(--tds-radius-card); box-shadow: var(--tds-shadow); }
 .badge { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 10px; border-radius: 7px; font-size: 12px; font-weight: 500; color: var(--tds-accent-strong); background: var(--tds-accent-soft); }
@@ -114,7 +115,7 @@ h1,h2 { letter-spacing: -.025em; }
 .faq-list summary::-webkit-details-marker { display: none; }
 .faq-list summary::after { content: '+'; position: absolute; right: 4px; color: var(--tds-accent-strong); font-size: 22px; font-weight: 400; }
 .faq-list details[open] summary::after { content: '−'; }
-.faq-list summary:hover { color: var(--tds-accent-strong); }
+@media (hover: hover) { .faq-list summary:hover { color: var(--tds-accent-strong); } }
 .faq-list details p { margin: 0; padding: 0 32px 24px 0; color: var(--tds-muted); font-size: 15px; max-width: 65ch; }
 
 /* One motion language across the site. */

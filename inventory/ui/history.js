@@ -3,7 +3,7 @@ import { button, h } from '../../app-kit/ui.js';
 import * as stock from '../domain.js';
 import { refresh, store } from './session.js';
 import { clock, dayName } from './format.js';
-import { backLink, changeCells, emptyBin } from './pieces.js';
+import { backLink, changeCells, emptyBin, nameTile } from './pieces.js';
 import { moves } from './motion.js';
 
 const PAGE = 60;
@@ -14,7 +14,7 @@ export function historyPage(itemId) {
   const entries = store.data.movements.filter(entry => !item || entry.itemId === itemId);
   const days = new Map();
   entries.slice(0, limit).forEach(entry => { const name = dayName(entry.at); days.set(name, [...(days.get(name) ?? []), entry]); });
-  const row = entry => h('li', moves(`log-${entry.id}`), changeCells(entry, !item && entry.itemName),
+  const row = entry => h('li', { class: `reason-${entry.reason} ${item ? '' : 'with-art'}`, ...moves(`log-${entry.id}`) }, !item && nameTile(entry.itemName, 'tiny'), changeCells(entry, !item && entry.itemName),
     h('span', { class: 'quiet' }, h('time', { datetime: entry.at }, clock(entry.at)), h('span', {}, `${entry.balance} left`)));
   return [
     backLink(item ? `#/part/${item.id}` : '#/parts', item ? item.name : 'All parts'), h('h1', {}, 'History'),

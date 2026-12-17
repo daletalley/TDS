@@ -38,3 +38,5 @@ export function columnsFor(width) {
   if (width < 600) return width < 320 ? 2 : 3;
   return Math.min(6, Math.floor((width + 16) / 176));
 }
+/** A short screen, like a phone on its side, takes smaller cells so a whole row of tiles fits under the names. */
+export const columnsForScreen = (width, height) => (height < 500 && width >= 600 ? Math.min(6, Math.floor((width + 12) / 140)) : columnsFor(width));

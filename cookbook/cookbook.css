@@ -1,7 +1,7 @@
 /* A food magazine: flat colour, one serif set large, thin rules, and no boxes. */
 :root {
   --brand: #b3261e; --brand-dark: #8f1a14; --brand-soft: #f6e3d8; --ink: #231a14; --muted: #655648; --line: #dccdb8; --line-strong: #8d7b66; --control-line: #b9a78f; --page: #fbf5ea; --surface: #fbf5ea; --subtle: #f3e9d9;
-  --radius: 0px; --corner: 0px; --dialog-corner: 0px; --control: 44px; --edge: clamp(16px, 4vw, 56px);
+  --radius: 0px; --corner: 0px; --dialog-corner: 0px; --control: 48px; --edge: max(clamp(16px, 4vw, 56px), env(safe-area-inset-left), env(safe-area-inset-right));
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --move: cubic-bezier(.6, 0, .2, 1); --touch: cubic-bezier(.2, .7, .2, 1); /* The only two curves: large moves, and small touches. */
   --t1: 16px; --t2: 20px; --t3: 25px; --t4: 40px; --t5: 64px; --t6: clamp(80px, 8.6vw, 138px); /* The only text sizes in the book. */
@@ -58,16 +58,17 @@ h1, .page, .listing strong { overflow-wrap: anywhere; }
 .contents { padding: clamp(24px, 2.6vw, 40px) var(--edge) 24px; }
 .contents-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; padding-bottom: 18px; border-bottom: 2px solid var(--ink); }
 .contents-head h2 { margin-right: auto; font-size: var(--t5); line-height: 1; font-style: italic; font-weight: 400; letter-spacing: -.035em; }
-.contents-head .search { flex: 0 1 300px; }
-.search .icon { top: 13px; }
-.search input { border-width: 0 0 1px; background: transparent; }
+.contents-head .search { flex: 0 1 380px; }
+.search .icon { top: 15px; left: 14px; }
+.search input { min-height: 48px; padding-left: 42px !important; border: 1px solid var(--line); background: color-mix(in srgb, var(--subtle) 70%, var(--page)); font-size: var(--t1); }
 /* The browser's own clear button is blue; this one is drawn in the book's ink. */
 .search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-left: 8px; cursor: pointer; background: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 .search input::-webkit-search-cancel-button:hover { background: var(--brand); }
-.sections { display: flex; flex-wrap: wrap; width: calc(100% + 24px); margin-left: -12px; }
-.sections button { min-height: 44px; padding: 0 12px; border: 0; background: none; font-style: italic; font-size: var(--t2); color: var(--muted); }
-.sections button:hover { color: var(--ink); }
-.sections button[aria-pressed=true] { color: var(--brand); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.sections { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+/* Sections are filters: a row of small cards set in italics, the chosen one inked in. */
+.sections button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: transparent; font-style: italic; font-size: var(--t1); color: var(--ink); }
+.sections button:hover { border-color: var(--ink); }
+.sections button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--page); }
 .recipe-list ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 44px clamp(18px, 2.2vw, 32px); padding-top: 28px; }
 .listing { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: start; text-decoration: none; }
 .listing .picture { grid-column: 1 / -1; aspect-ratio: 1; }
@@ -85,7 +86,7 @@ h1, .page, .listing strong { overflow-wrap: anywhere; }
 .lead .picture { aspect-ratio: auto; position: relative; min-height: 100%; } .lead .picture svg { position: absolute; inset: 0; }
 .lead .listing .folio { font-size: var(--t5); } .lead .listing strong { font-size: var(--t4); line-height: 1.05; letter-spacing: -.03em; }
 .none, .samples { padding: 36px 0 12px; font-size: var(--t2); color: var(--muted); }
-.none .link + .link { margin-left: 10px; }
+.none p .link { margin-right: 16px; }
 .contents .none { display: flex; align-items: center; gap: 8px 24px; } .none .picture { flex: none; width: 112px; aspect-ratio: 1; }
 .notice { background: var(--brand-soft); color: var(--brand-dark); }
 /* An empty cookbook still opens on a cover: a clean board, waiting. */
@@ -240,7 +241,7 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .cover .picture { position: static; order: 2; aspect-ratio: 1.65; }
   .cover .actions { margin-top: 20px; }
   .spread { grid-template-columns: minmax(0, 1fr); }
-  .plate { position: static; height: auto; max-height: none; aspect-ratio: 1.5; }
+  .plate { position: static; height: auto; max-height: none; aspect-ratio: 1.4; }
   .page { gap: 40px; padding: 24px var(--edge) 40px; }
   .page h1 { font-size: calc(var(--t6) * var(--fit)); }
   .basket { aspect-ratio: 1.5; max-width: none; }
@@ -262,10 +263,6 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .contents-head .search { flex-basis: 100%; }
   .method li { grid-template-columns: 52px minmax(0, 1fr); } .method li::before { font-size: var(--t5); }
   .facts { justify-content: space-between; column-gap: 18px; } .facts > div { padding-right: 0; } .facts > div + div { padding-left: 0; border: 0; } .facts dd { font-size: var(--t2); }
-  /* Start cooking shares its row with More; the other two actions split the row under it evenly. */
-  .recipe-head .actions { gap: 8px; } .recipe-head .actions > * { flex: 1 1 40%; } .recipe-head .button.primary { flex: 1 1 60%; }
-  .recipe-head .more { flex: none; order: 1; } .recipe-head .actions > .button:not(.primary) { order: 2; padding: 0 12px; font-size: var(--t1); }
-  .recipe-head .more summary { min-height: 52px; padding: 0 16px; font-size: var(--t1); }
   .days > li { grid-template-columns: 76px minmax(0, 1fr); } .days .add-meal { grid-column: 2; justify-self: end; min-width: 132px; }
   .days ul:empty { display: none; } .days ul:empty ~ .add-meal { align-self: center; } /* An empty day is one row: its date, and the button beside it. */
   .days h2 { font-size: var(--t1); } .meal a { grid-template-columns: 64px minmax(0, 1fr); } .meal-actions { margin-left: 72px; }
@@ -312,7 +309,8 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
 .more-found { padding-top: 28px; font-size: var(--t2); }
 .browse .sections { padding-top: 16px; }
 .have { display: grid; gap: 6px; max-width: 420px; padding-top: 20px; font-size: var(--t2); }
-.have input { border-width: 0 0 1px; background: transparent; }
+.have > span { font-size: var(--t1); font-weight: 600; }
+.have input { min-height: 48px; border: 1px solid var(--line); background: color-mix(in srgb, var(--subtle) 70%, var(--page)); font-size: var(--t1); }
 .found-list .picture { width: 64px; height: 64px; }
 .source-credit { padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); }
 .source-credit a { color: inherit; }
@@ -323,3 +321,99 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
 @media (max-width: 480px) { .library-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 14px; } .library-list .listing strong { font-size: var(--t2); } }
 /* A short hyphenated word in a big title moves to the next line whole, and only breaks inside if it is wider than the page. */
 .whole { display: inline-block; max-width: 100%; text-decoration: inherit; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Finish: the parts a first-time cook touches first, set with the same type and rules as the rest of the book.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* The one thing to do from anywhere is add a recipe, so it is inked in. */
+#new .button { border-color: var(--brand); background: var(--brand); color: #fff; padding: 0 18px 0 14px; }
+#new .button:hover { border-color: var(--brand-dark); background: var(--brand-dark); }
+.button .icon { width: 20px; height: 20px; }
+
+/* Three ways to begin, while the book holds only its samples. */
+.start { padding: clamp(28px, 3.4vw, 48px) var(--edge) 0; }
+.start h2 { padding-bottom: 10px; border-bottom: 2px solid var(--ink); font-size: var(--t3); font-style: italic; font-weight: 400; letter-spacing: -.02em; }
+.start ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(20px, 3vw, 48px); }
+.start li { display: flex; }
+.way { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0 14px; width: 100%; min-height: 44px; padding: 20px 0 22px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.way .numeral { font-size: var(--t4); line-height: .9; letter-spacing: -.04em; }
+.way strong { display: block; font-size: var(--t3); line-height: 1.15; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+.way strong::after { content: "\00a0\2192"; content: "\00a0\2192" / ""; color: var(--brand); font-weight: 400; transition: margin var(--feel-settle, .3s) var(--touch); }
+.way-text > span { display: block; margin-top: 6px; font-size: var(--t1); line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+@media (hover: hover) and (pointer: fine) { .way:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } .way:hover strong::after { margin-left: 4px; } }
+.way:active { background: color-mix(in srgb, var(--brand) 6%, transparent); }
+
+/* Recipe actions: one big thing to do, then the smaller ones at an even height beside it. */
+.recipe-head .actions { gap: 10px; }
+.recipe-head .actions .button, .recipe-head .more summary { min-height: 52px; }
+.recipe-head .actions > .button:not(.primary), .recipe-head .more summary { padding: 0 16px; font-size: var(--t1); }
+.recipe-head .button.save { border-color: var(--ink); font-size: var(--t2); }
+.more summary .icon { width: 20px; height: 20px; }
+
+/* An empty week says what to do with it, quietly. */
+.week-hint { max-width: 38em; padding-top: 18px; font-size: var(--t2); font-style: italic; color: var(--muted); text-wrap: pretty; }
+.add-meal { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; color: var(--ink); font-size: var(--t1); }
+.add-meal .icon { width: 18px; height: 18px; color: var(--brand); }
+
+/* A shopping list with nothing on it: what it is for, and the two ways to fill it. */
+.shopping-body.nothing { grid-template: auto / minmax(0, 1fr); gap: 40px; max-width: 1040px; }
+.shopping-body.nothing > * { grid-column: 1; grid-row: auto; }
+.empty-list { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: center; gap: 24px clamp(28px, 5vw, 64px); }
+.empty-list .basket { width: 100%; max-width: none; aspect-ratio: 1; }
+.empty-text h2 { font-size: var(--t4); line-height: 1.05; font-style: italic; font-weight: 400; letter-spacing: -.03em; }
+.empty-text p { max-width: 30em; margin-top: 12px; font-size: var(--t2); color: var(--muted); text-wrap: pretty; }
+.empty-text .actions { margin-top: 24px; gap: 10px; }
+.shopping-body.nothing .extra { max-width: 560px; }
+
+/* Adding a recipe: one box, then the other two ways as equal choices. */
+.add-row textarea { min-height: 56px; padding-block: 13px; font-size: var(--t2); line-height: 1.4; }
+.add-row .button { min-height: 56px; font-size: var(--t2); }
+.add-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.add-or { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin: 0; font-style: italic; color: var(--muted); }
+.add-or::before, .add-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.add-ways .button { min-height: 56px; padding: 0 14px; font-size: var(--t1); white-space: normal; text-align: center; line-height: 1.2; }
+.add-ways .button .icon { color: var(--brand); }
+
+@media (min-width: 801px) and (max-width: 1100px) { .spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .start ol { grid-template-columns: minmax(0, 1fr); }
+  .way { padding: 16px 0; }
+  .contents-head .search { flex-basis: 100%; order: 3; }
+  .contents-head .sections { order: 4; }
+}
+@media (max-width: 800px) {
+  /* Three tabs, each a third of the row, so the one you're on is easy to hit and easy to see. */
+  #nav { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 0 12px; }
+  #nav a { justify-self: center; text-align: center; line-height: 1.2; min-height: 44px; display: inline-flex; align-items: center; }
+  .start h2 { font-size: var(--t2); }
+  .way .numeral { font-size: var(--t3); line-height: 1.1; min-width: 1ch; }
+  .way strong { font-size: var(--t2); }
+  .empty-list { grid-template-columns: minmax(0, 1fr); }
+  .empty-list .basket { width: min(100%, 240px); }
+  .recipe-head .actions > * { flex: 1 1 0; }
+  .recipe-head .more summary { width: 100%; }
+  .recipe-head .button.primary, .recipe-head .button.save { flex: 1 1 100%; }
+}
+@media (max-width: 420px) {
+  .add-ways { grid-template-columns: minmax(0, 1fr); }
+  .recipe-head .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .recipe-head .actions > .button:not(.primary, .save), .recipe-head .more summary { padding: 0 12px; }
+  .empty-text .actions > * { flex: 1 1 auto; }
+}
+@media (max-width: 360px) { #nav a { font-size: var(--t1); } .sections button { padding: 0 12px; } }
+
+/* Turning the week: two plain square keys, side by side, so they read as one control. */
+.sheet-head .actions { gap: 8px; }
+.sheet-head .actions .icon-button { width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 0; }
+.sheet-head .actions .icon-button + .icon-button, .sheet-head .actions .icon-button + .button + .icon-button { margin-left: -9px; }
+.sheet-head .actions .button { min-height: 48px; }
+
+/* The way back to cooking lifts off the page, so it never reads as part of a red button beneath it, and clears the home bar. */
+.dock { padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -12px 32px rgb(35 26 20 / .2); }
+@media (max-width: 800px) { .cover h1 { margin: 6px 0 16px; } }
+/* Very large text: a long page title breaks rather than pushing the page sideways. */
+.sheet-head > div { min-width: 0; max-width: 100%; }
+.sheet-head h1 { overflow-wrap: break-word; hyphens: auto; }
+/* An empty cookbook: the library sits on the page margins like everything else. */
+.main > .library.browse { padding: 48px var(--edge) 24px; }

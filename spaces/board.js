@@ -2,7 +2,7 @@
 import { h, render, button } from '../app-kit/ui.js';
 import * as spaces from './domain.js';
 import { world } from './palette.js';
-import { pack, columnsFor } from './layout.js';
+import { pack, columnsForScreen } from './layout.js';
 import { tileBody, patchBody, setClock, nameField, blocks } from './tile-views.js';
 import { createSpring, play, fadeAway, BOUNCE, LEAVE } from './springs.js';
 
@@ -28,7 +28,7 @@ export function createBoard({ stage, actions, isDark }) {
   function measure() {
     const list = panels.values().next().value?.list;
     const width = list?.clientWidth || stage.clientWidth;
-    const columns = columnsFor(width);
+    const columns = columnsForScreen(width, innerHeight);
     const gap = width < 600 ? 12 : 16;
     const changed = columns !== metrics.columns;
     metrics = { columns, gap, cell: (width - gap * (columns - 1)) / columns };
@@ -240,7 +240,7 @@ export function createBoard({ stage, actions, isDark }) {
       const blank = !folder.links.length;
       if (blank && panel.empty.hidden) play(panel.empty, { opacity: [0, 1], transform: ['translateY(14px)', 'none'] }, { duration: 420, delay: leaving ? 160 : 0 });
       panel.empty.hidden = !blank;
-      if (blank) render(panel.empty, blocks(colors.tiles), h('h2', {}, 'Nothing here yet'), h('p', {}, 'Add a link, a note, a checklist or a clock.'), button('Add', event => actions.add(event.currentTarget), { icon: 'plus', key: `blank-${folder.id}` }));
+      if (blank) render(panel.empty, blocks(colors.tiles), h('h2', {}, 'Nothing here yet'), h('p', {}, 'Add the sites you visit most, or a note, a checklist or a clock.'), button('Add', event => actions.add(event.currentTarget), { icon: 'plus', key: `blank-${folder.id}` }));
     });
     measure();
     for (const panel of panels.values()) {

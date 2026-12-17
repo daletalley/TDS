@@ -1,33 +1,35 @@
-/* The table. Rows are placed by the script, and every row shares the same column widths. */
-.sheet-frame { position: relative; flex: 1; min-height: 320px; border-top: 1.5px solid #111; overflow: hidden; font-family: var(--data); }
-.sheet { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.sheet-probe { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; white-space: nowrap; height: 2.45em; font-size: var(--t1); }
+/* The table: a white card with a frosted header. Rows are placed by the script, and every row shares the same column widths. */
+.sheet-frame { position: relative; flex: 1; width: calc(100% - 48px); max-width: 1552px; min-height: 320px; margin: 0 auto 24px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line); overflow: hidden; font-family: var(--data); }
+.sheet { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; }
+.sheet-probe { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; white-space: nowrap; height: 2.6em; font-size: 15px; }
 .sheet-row { display: grid; grid-template-columns: var(--columns); }
 .sheet-top { position: sticky; top: 0; z-index: 3; }
 .sheet-body { position: relative; }
-.sheet-body .sheet-row { position: absolute; top: 0; left: 0; width: 100%; height: var(--row); background: #fff; }
-.sheet-head { background: #fff; border-bottom: 1px solid #111; }
-.sheet-corner, .sheet-number { position: sticky; left: 0; z-index: 1; background: var(--subtle); border-right: 1px solid var(--line); }
-.sheet-name { min-width: 0; padding: 10px 12px; background: #fff; font-size: var(--t1); font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sheet-number { display: flex; align-items: center; justify-content: flex-end; padding: 0 9px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--t1); }
+.sheet-body .sheet-row { position: absolute; top: 0; left: 0; width: 100%; height: var(--row); background: var(--surface); }
+.sheet-head { background: var(--sunk); box-shadow: inset 0 -1px var(--line); }
+.sheet-corner, .sheet-number { position: sticky; left: 0; z-index: 1; background: var(--sunk); box-shadow: inset -1px 0 var(--line); }
+.sheet-name { min-width: 0; padding: 10px 12px; background: var(--sunk); color: var(--ink-2); font: 650 14px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-number { display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; border-bottom: 1px solid var(--line); color: #7c8696; font-size: 13px; }
 .sheet-cell { position: relative; display: flex; align-items: center; min-width: 0; padding: 0 7px; border-bottom: 1px solid var(--line); cursor: text; -webkit-user-select: none; user-select: none; }
-.sheet-cell > span { max-width: 100%; padding: 1px 5px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: pre; font-size: var(--t1); line-height: 1.5; }
+.sheet-cell > span { max-width: 100%; padding: 2px 5px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: pre; font-size: 15px; line-height: 1.5; }
 .sheet-cell.changed > span { background: linear-gradient(var(--marker), var(--marker)) no-repeat; }
 .sheet-cell.problem > span { background: var(--pink); color: var(--pink-ink); font-weight: 600; }
-.sheet-cell.active { box-shadow: inset 0 0 0 1.5px #767676; }
-.sheet-cell:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #111; }
+.sheet-cell.active { box-shadow: inset 0 0 0 2px #8b95a4; }
+.sheet-cell:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px var(--ink); }
 .sheet-row.gone { color: var(--muted); }
 .sheet-row.gone .changed > span { background: none; }
-.sheet-cell > .sheet-editor { position: absolute; z-index: 2; inset: 0 auto auto 0; width: 100%; min-width: 220px; min-height: 100%; height: 100%; padding: 7px 10px; border: 0; border-radius: 0; resize: none; overflow: hidden; background: #fff; font: var(--t1)/1.5 var(--data); white-space: pre; }
+.sheet-cell > .sheet-editor { position: absolute; z-index: 2; inset: 0 auto auto 0; width: 100%; min-width: 220px; min-height: 100%; height: 100%; padding: 8px 12px; border: 0; border-radius: 0; resize: none; overflow: hidden; background: #fff; box-shadow: 0 8px 24px rgb(12 19 34 / .18); font: 15px/1.5 var(--data); white-space: pre; }
 .sheet-cell > .tall { height: auto; overflow: auto; field-sizing: content; }
 .sheet-row:has(.sheet-editor) { z-index: 2; }
-.sheet-editor:focus-visible { outline: 3px solid #111; outline-offset: -3px; }
+.sheet-editor:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 /* On a narrow screen the first column stays beside the row numbers. */
-.pinned .sheet-row > :nth-child(2) { position: sticky; z-index: 1; left: var(--gutter); background: #fff; border-right: 1px solid #111; }
-/* Taller rows where fingers tap. */
-@media (max-width: 800px) { .sheet-probe { height: 2.8em; } }
+.pinned .sheet-row > :nth-child(2) { position: sticky; z-index: 1; left: var(--gutter); background: var(--surface); box-shadow: inset -1px 0 var(--line-strong); }
+.pinned .sheet-head > :nth-child(2) { background: var(--sunk); }
+/* Taller rows where fingers tap, and the table runs edge to edge. */
+@media (max-width: 800px) { .sheet-probe { height: 2.9em; } }
+@media (max-width: 600px) { .sheet-frame { width: 100%; margin-bottom: 0; border-radius: 0; box-shadow: inset 0 1px var(--line); } }
 /* The table as it was, sliding off behind a green line. Its frame and its contents move opposite ways, so the rows hold still. */
-.wipe { position: absolute; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; background: #fff; }
+.wipe { position: absolute; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; background: var(--surface); }
 .wipe-inner { position: absolute; inset: 0; }
 .wipe::after { content: ""; position: absolute; inset: 0; border: solid var(--marker-strong); border-width: 0 0 0 4px; }
 .wipe.left::after { border-width: 0 4px 0 0; }

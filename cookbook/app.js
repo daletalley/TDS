@@ -9,7 +9,7 @@ import { couldNotOpen, isLibrary, keepOffline, openLibrary } from './library.js'
 import { arrive, clearGoing, remember, settle, still } from './motion.js';
 import { closeMenus, iconButton, openTimer, rolling, timerStrip, updateClocks } from './views/parts.js';
 import { contentsView } from './views/contents.js';
-import { recipeView } from './views/recipe.js';
+import { narrow, recipeView } from './views/recipe.js';
 import { shoppingView } from './views/shopping.js';
 import { weekView } from './views/week.js';
 import { openCook } from './views/cook.js';
@@ -162,5 +162,7 @@ document.addEventListener('click', async ({ target, clientX, clientY }) => {
 });
 // Messages sit above the dock, whatever its height, so they never cover a timer.
 new ResizeObserver(() => document.documentElement.style.setProperty('--dock', `${dock.offsetHeight}px`)).observe(dock);
+// Crossing into phone width swaps the recipe's tall picture for a wide one.
+narrow.addEventListener('change', () => { if (readAddress().page === 'recipe') update(); });
 let resizing = 0;
 window.addEventListener('resize', () => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(() => { if (kitchen.timers.length || cookingId) draw(); }); });

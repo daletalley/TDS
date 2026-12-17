@@ -1,55 +1,19 @@
-/* Quiet background motion: a shop with the lights left on. Decoration only; nothing here takes the pointer or moves text.
-   Loops are staggered with negative delays, so one drawn again carries on in step. ambient.js sets data-amb-off while out of sight. */
+/* Quiet background life: daylight on a counter. Decoration only; nothing here takes the pointer or moves text.
+   ambient.js sets data-amb-off on what is out of sight, and data-ambient=asleep when the tab is hidden. */
 .amb-light { display: none; }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* The lamp overhead, breathing very slowly. */
-  body::before { content: ""; position: fixed; z-index: -1; inset: -30vh -20vw auto; height: 100vh; pointer-events: none; background: radial-gradient(50% 50% at 50% 30%, rgb(255 200 90 / .045), transparent 72%); animation: amb-lamp 14s var(--ease-move) infinite alternate; }
+  /* Parts running low or out breathe a soft halo behind their number, so the eye finds them first. */
+  .figure:is(.low, .out) { position: relative; isolation: isolate; }
+  .figure:is(.low, .out)::before { content: ""; position: absolute; z-index: -1; inset: -10px -4px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgb(242 179 61 / .38), transparent); animation: amb-breathe 5.6s var(--ease-move) var(--amb-e, 0s) infinite; }
+  .figure.out::before { background: radial-gradient(closest-side, rgb(224 88 63 / .22), transparent); animation-duration: 8s; }
+  .part-row:nth-child(3n+2) { --amb-e: -1.9s; } .part-row:nth-child(3n) { --amb-e: -3.7s; }
 
-  /* A pool of light that follows the mouse across the floor. */
-  .amb-light { display: block; position: fixed; z-index: -1; top: -320px; left: -320px; width: 640px; height: 640px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgb(255 205 110 / .09), rgb(255 205 110 / .03) 45%, transparent); opacity: 0; transition: opacity .9s var(--ease-move); will-change: translate; }
-  .amb-light.on { opacity: 1; }
+  /* An empty bin gets the odd twinkle. */
+  .empty-bin svg g g { animation: amb-twinkle 4.8s var(--ease-move) infinite; transform-origin: 80px 22px; }
 
-  /* Now and then a glint runs along the steel edge under the top bar. */
-  .bar::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 194 26 / .7), transparent) no-repeat; background-size: 22% 100%; background-position: -40% 0; animation: amb-glint 19s var(--ease-move) 4s infinite; }
+  [data-amb-off]::before, :root[data-ambient=asleep] .figure::before, :root[data-ambient=asleep] .empty-bin g g { animation: none !important; }
 
-  /* Shelves: light sweeps the glass of each bin in turn, and the level inside has a living surface. */
-  .well { isolation: isolate; }
-  .frame > :nth-child(2) { --amb-i: 1; } .frame > :nth-child(3) { --amb-i: 2; } .frame > :nth-child(4) { --amb-i: 3; } .frame > :nth-child(5) { --amb-i: 4; } .frame > :nth-child(6) { --amb-i: 5; } .frame > :nth-child(n+7) { --amb-i: 6; }
-  .loose > :nth-child(3n+2) { --amb-i: 2; } .loose > :nth-child(3n) { --amb-i: 4; }
-  .rack:nth-child(2) { --amb-r: 1; } .rack:nth-child(3) { --amb-r: 2; } .rack:nth-child(n+4) { --amb-r: 3; }
-  .well::after { content: ""; position: absolute; z-index: 2; inset: -10% 0; pointer-events: none; background: linear-gradient(104deg, transparent 30%, rgb(255 255 255 / .05) 44%, rgb(255 255 255 / .11) 50%, rgb(255 255 255 / .05) 56%, transparent 70%); translate: -101% 0; animation: amb-sweep 17s var(--ease-move) calc(var(--amb-i, 0) * .24s + var(--amb-r, 0) * 1.1s - 17s) infinite; }
-  .well::before { content: ""; position: absolute; z-index: 1; top: 0; left: -64px; width: calc(100% + 128px); height: 100%; pointer-events: none; translate: 0 calc((1 - var(--fill, 0)) * 100%); transition: opacity .6s var(--ease-move);
-    background: linear-gradient(rgb(255 255 255 / .55) 0 1.5px, rgb(255 255 255 / .14) 1.5px, transparent 7px);
-    mask: repeating-linear-gradient(90deg, rgb(0 0 0 / .35), #000 20px, rgb(0 0 0 / .5) 38px, rgb(0 0 0 / .9) 50px, rgb(0 0 0 / .35) 64px);
-    animation: amb-surface 7s linear calc(var(--amb-i, 0) * -1.3s) infinite; }
-  :is(.out, .absent, .unmeasured) > .well::before { opacity: 0; }
-
-  /* Parts running low keep a slow ember behind their number; parts that are out, a colder one. */
-  .figure:is(.low, .out), .big-count:is(.low, .out) > strong:first-child { position: relative; isolation: isolate; }
-  .figure:is(.low, .out)::before, .big-count:is(.low, .out) > strong:first-child::before { content: ""; position: absolute; z-index: -1; inset: -14px -6px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgb(255 168 26 / .3), rgb(255 140 20 / .1) 55%, transparent); animation: amb-ember 6.2s var(--ease-move) var(--amb-e, 0s) infinite; }
-  .big-count:is(.low, .out) > strong:first-child::before { inset: -6% -14% -2%; }
-  :is(.figure.out, .big-count.out > strong)::before { background: radial-gradient(closest-side, rgb(255 107 92 / .2), rgb(255 90 70 / .06) 55%, transparent); animation-duration: 9s; }
-  .part-row:nth-child(3n+2) { --amb-e: -2.1s; } .part-row:nth-child(3n) { --amb-e: -4.3s; }
-
-  /* Empty screens: dust turning in the light. Two layers, half a turn apart, so there is always some in the air. */
-  .empty { position: relative; isolation: isolate; background: radial-gradient(closest-side, rgb(255 205 120 / .045), transparent); }
-  .empty::before, .empty::after { content: ""; position: absolute; z-index: -1; inset: 0 18% 8%; pointer-events: none; opacity: 0; animation: amb-dust 26s linear infinite;
-    background: radial-gradient(circle at 8% 22%, rgb(255 226 170 / .55) 0 1px, transparent 1.6px), radial-gradient(circle at 23% 64%, rgb(255 226 170 / .4) 0 1.2px, transparent 2px), radial-gradient(circle at 41% 12%, rgb(255 226 170 / .45) 0 .8px, transparent 1.4px), radial-gradient(circle at 62% 38%, rgb(255 226 170 / .35) 0 1.3px, transparent 2px), radial-gradient(circle at 78% 18%, rgb(255 226 170 / .5) 0 1px, transparent 1.6px), radial-gradient(circle at 91% 58%, rgb(255 226 170 / .4) 0 1.1px, transparent 1.8px), radial-gradient(circle at 54% 82%, rgb(255 226 170 / .3) 0 .9px, transparent 1.5px); }
-  .empty::after { animation-delay: -13s; scale: -1 1; }
-
-  /* Out of sight, or the tab is hidden: nothing runs. */
-  [data-amb-off]::before, [data-amb-off]::after, :root[data-ambient=asleep] :is(body, .bar, .well, .figure, .big-count > strong, .empty)::before, :root[data-ambient=asleep] :is(.bar, .well, .empty)::after { animation: none !important; }
-
-  @keyframes amb-lamp { from { opacity: .65; } to { opacity: 1; } }
-  @keyframes amb-glint { 0% { background-position: -40% 0; } 22%, 100% { background-position: 140% 0; } }
-  @keyframes amb-sweep { 0%, 74% { translate: -101% 0; } 92%, 100% { translate: 101% 0; } }
-  @keyframes amb-surface { to { transform: translateX(64px); } }
-  @keyframes amb-ember { 0%, 100% { opacity: .45; transform: scale(.94); } 30% { opacity: .85; transform: scale(1.02); } 55% { opacity: .6; transform: scale(.98); } 78% { opacity: 1; transform: scale(1.05); } }
-  @keyframes amb-dust {
-    0% { opacity: 0; transform: translate(0, 18px); }
-    20% { opacity: 1; }
-    80% { opacity: 1; }
-    100% { opacity: 0; transform: translate(10px, -34px); }
-  }
+  @keyframes amb-breathe { 0%, 100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.05); } }
+  @keyframes amb-twinkle { 0%, 100% { opacity: 1; } 45% { opacity: .45; } 55% { opacity: 1; } }
 }

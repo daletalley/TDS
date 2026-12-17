@@ -5,7 +5,7 @@ import { addRecipes } from '../shopping.js';
 import { kitchen } from '../kitchen.js';
 import { plan, recipes, shopping, view, change, changeKeeping } from '../state.js';
 import { launchFrom, turnTo } from '../motion.js';
-import { iconButton, linkButton, picture } from './parts.js';
+import { glyph, iconButton, linkButton, picture } from './parts.js';
 import { openAdd } from './add.js';
 
 const dayName = (date, weekday = 'long') => date.toLocaleDateString(undefined, { weekday });
@@ -57,12 +57,13 @@ export function weekView({ update }) {
         // Only offered once there is something planned to shop for.
         meals.length > 0 && button('Shop for this week', shop, { kind: 'primary', key: 'week-shop', keep: 'week-shop', 'data-move': 'week-shop', 'data-enter': 'fade' }))),
     !recipes.data.length && h('p', { class: 'none', 'data-move': 'week-none' }, 'There are no recipes to plan yet. ', linkButton('Add recipe', () => openAdd(), 'week-add')),
+    recipes.data.length > 0 && !meals.length && h('p', { class: 'week-hint', 'data-move': 'week-hint', 'data-enter': 'fade' }, view.weekOffset < 0 ? 'Nothing was planned that week.' : 'Nothing planned yet. Choose Add meal on a day, and once a few are in, put the whole week on your shopping list in one tap.'),
     h('ol', { class: 'days' }, days.map(date => {
       const day = isoDate(date);
       return h('li', { 'data-move': day, 'data-arrive': true, class: day === today ? 'today' : day < today ? 'past' : '', 'aria-current': day === today && 'date' },
         h('h2', {}, h('span', {}, dayName(date)), h('span', { class: 'numeral' }, date.getDate())),
         h('ul', {}, planned(plan.data, day, recipes.data).map(recipe => meal(recipe, date))),
         day >= today && !planned(plan.data, day, recipes.data).length && setting(),
-        h('button', { type: 'button', class: 'add-meal', key: `add-${day}`, 'aria-label': `Add a recipe to ${dayName(date)}`, disabled: !recipes.data.length, onclick: () => recipeDialog(date) }, 'Add meal'));
+        h('button', { type: 'button', class: 'add-meal', key: `add-${day}`, 'aria-label': `Add a recipe to ${dayName(date)}`, disabled: !recipes.data.length, onclick: () => recipeDialog(date) }, glyph('plus'), h('span', {}, 'Add meal')));
     })))];
 }

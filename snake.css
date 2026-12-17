@@ -197,7 +197,7 @@
 .site-footer .hero-ambient { width: 100%; height: 100%; z-index: -1; }
 .site-footer .snake-field { opacity: .16; }
 .play-link { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: .9rem; cursor: pointer; opacity: .8; transition: opacity .2s, transform .2s; }
-.play-link:hover { opacity: 1; transform: translateY(-1px); }
+@media (hover: hover) { .play-link:hover { opacity: 1; transform: translateY(-1px); } } .play-link:active { transform: scale(.97); }
 .play-link .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
 /* Restyled to match the homepage: white card, tight bold type, black pills, and the apps section's dark desk. */

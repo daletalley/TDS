@@ -46,7 +46,7 @@ export function world(key, dark = false) {
     accent, onAccent: bestInk(accent, ['#ffffff', night]),
     tiles: tiles.map(([face, main, second], index) => {
       // At night the paper tile turns to a raised panel, and deep tiles lift off the page.
-      const shade = dark ? (index === 0 ? mix(night, '#ffffff', .12) : luminance(face) < .06 ? mix(deep, base, .34) : mix(face, night, .12)) : face;
+      const shade = dark ? (index === 0 ? mix(mix(night, base, .2), '#ffffff', .1) : luminance(face) < .06 ? mix(deep, base, .34) : mix(face, night, .12)) : face;
       const light = dark && index === 0;
       const tileInk = bestInk(shade, ['#ffffff', night]);
       const lift = color => (light && contrast(color, shade) < 2.4 ? mix(color, '#ffffff', .45) : color);

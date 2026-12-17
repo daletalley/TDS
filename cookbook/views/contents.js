@@ -1,4 +1,5 @@
-import { h, button, dialogHeader, icon, openDialog, plural } from '../../app-kit/ui.js';
+import { h, button, dialogHeader, icon, openDialog, plural, render } from '../../app-kit/ui.js';
+import { remember, settle } from '../motion.js';
 import { paperFor } from '../art/scene.js';
 import { coverRecipe } from '../plan.js';
 import { findRecipes, inOrder, isSample, totalTime, yieldText } from '../domain.js';
@@ -23,6 +24,19 @@ function cover() {
       h('div', { class: 'actions', 'data-arrive': true },
         h('a', { class: 'button solid', href: `#cook/${recipe.id}`, key: 'cover-cook' }, 'Start cooking'),
         h('a', { class: 'cover-read', href: `#recipe/${recipe.id}`, key: 'cover-read' }, 'See the recipe'))));
+}
+
+/** While the book holds only its samples, three plain ways in: find, add, plan. Gone once the cook has a recipe of their own. */
+function start() {
+  const find = () => { const box = document.querySelector('[data-key=search]'); box?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); box?.focus({ preventScroll: true }); };
+  const way = (number, title, text, props) => h(props.href ? 'a' : 'button', { class: 'way', ...(props.href ? {} : { type: 'button' }), ...props },
+    h('span', { class: 'numeral', 'aria-hidden': 'true' }, number), h('span', { class: 'way-text' }, h('strong', {}, title), h('span', {}, text)));
+  return h('section', { class: 'start', 'aria-labelledby': 'start-title', 'data-move': 'start', 'data-arrive': true },
+    h('h2', { id: 'start-title' }, 'Three ways to begin'),
+    h('ol', {},
+      h('li', {}, way(1, 'Find something to cook', 'Search over 3,400 recipes, or say what’s in your kitchen.', { key: 'start-find', onclick: find })),
+      h('li', {}, way(2, 'Add a recipe of your own', 'Paste a link, use a photo of the page, or type it in.', { key: 'start-add', onclick: () => openAdd() })),
+      h('li', {}, way(3, 'Plan the week', 'Put dinners on days, then shop for all of them at once.', { key: 'start-week', href: '#week' }))));
 }
 
 /** A clean board with a few things on it, waiting for the first recipe. */
@@ -59,25 +73,42 @@ export function contentsView({ update }) {
   const all = inOrder(recipes.data);
   const categories = [...new Set(all.map(recipe => recipe.category).filter(Boolean))].sort();
   if (!categories.includes(view.category)) view.category = '';
+  const pick = category => { view.category = category; update(); };
+  // Typing redraws only the results under the box: the cover, the box itself and the filters stay as they are.
+  const typed = event => {
+    view.query = event.target.value;
+    const box = event.target.closest('.contents')?.querySelector('.results');
+    if (!box) { update(); return; }
+    const before = remember();
+    render(box, ...results(all, update, pick));
+    settle(before);
+  };
+  return [
+    cover(),
+    all.every(isSample) && start(),
+    h('section', { class: 'contents', 'aria-labelledby': 'contents-title' },
+      h('header', { class: 'contents-head', 'data-arrive': true, 'data-ink': 'contents' },
+        h('h2', { id: 'contents-title' }, 'Recipes'),
+        h('label', { class: 'search' }, icon('search'), h('span', { class: 'sr-only' }, 'Search recipes'), h('input', { type: 'search', key: 'search', keep: 'search', placeholder: 'Search recipes or ingredients', enterkeyhint: 'search', value: view.query, oninput: typed })),
+        categories.length > 1 && h('div', { class: 'sections', role: 'group', 'aria-label': 'Show a section' }, ['', ...categories].map(category => h('button', { type: 'button', key: `section-${category}`, keep: `section-${category}`, 'aria-pressed': String(view.category === category), onclick: () => pick(category) }, category || 'All')))),
+      h('div', { class: 'results' }, results(all, update, pick)))
+  ];
+}
+
+/** Everything under the search box: the cook's own recipes that match, then the library's, then the ways to find more. */
+function results(all, update, pick) {
   const shown = findRecipes(all, view);
   const query = view.query.trim();
   const found = query ? libraryFound(query, { category: view.category, own: new Set(all.map(recipe => recipe.id)), update }) : [];
   const more = found?.length ? libraryResults(query, found, update) : (!found || found.pending) && libraryWaiting();
-  const pick = category => { view.category = category; update(); };
   return [
-    cover(),
-    h('section', { class: 'contents', 'aria-labelledby': 'contents-title' },
-      h('header', { class: 'contents-head', 'data-arrive': true, 'data-ink': 'contents' },
-        h('h2', { id: 'contents-title' }, 'Recipes'),
-        h('label', { class: 'search' }, icon('search'), h('span', { class: 'sr-only' }, 'Search recipes'), h('input', { type: 'search', key: 'search', keep: 'search', placeholder: 'Search recipes', value: view.query, oninput: event => { view.query = event.target.value; update(); } })),
-        categories.length > 1 && h('div', { class: 'sections', role: 'group', 'aria-label': 'Show a section' }, ['', ...categories].map(category => h('button', { type: 'button', key: `section-${category}`, keep: `section-${category}`, 'aria-pressed': String(view.category === category), onclick: () => pick(category) }, category || 'All')))),
-      h('p', { class: 'sr-only', role: 'status' }, `${plural(shown.length, 'recipe')} shown`),
-      shown.length ? h('nav', { class: 'recipe-list', 'aria-label': 'Recipes' }, h('ul', {}, shown.map((recipe, index) => entry(recipe, all.indexOf(recipe) + 1, index === 0 && shown.length > 4))))
-        : more ? h('p', { class: 'library-note', 'data-move': 'none-yours' }, 'None of yours match.')
-        : h('div', { class: 'none', 'data-move': 'none' }, picture(EMPTY_PLATE, 'dish'), h('p', {}, `Nothing in your cookbook or the recipe library matches “${view.query}”. `, view.query.trim() && linkButton('Look for it online', () => openAdd({ query: view.query.trim() }), 'search-online'), ' ', linkButton('Show every recipe', () => { view.query = ''; pick(''); }, 'clear-search'))),
-      more,
-      !query && all.length < SMALL && browseLibrary(update),
-      all.some(isSample) && h('p', { class: 'samples', 'data-move': 'samples' }, 'These are sample recipes. ', linkButton('Remove them', () => deleteRecipes(recipes.data.filter(isSample), 'Sample recipes removed.'), 'remove-samples')),
-      deletedLink())
+    h('p', { class: 'sr-only', role: 'status' }, `${plural(shown.length, 'recipe')} shown`),
+    shown.length ? h('nav', { class: 'recipe-list', 'aria-label': 'Recipes' }, h('ul', {}, shown.map((recipe, index) => entry(recipe, all.indexOf(recipe) + 1, index === 0 && shown.length > 4))))
+      : more ? h('p', { class: 'library-note', 'data-move': 'none-yours' }, 'None of yours match.')
+      : h('div', { class: 'none', 'data-move': 'none' }, picture(EMPTY_PLATE, 'dish'), h('p', {}, `Nothing in your cookbook or the recipe library matches “${view.query}”. `, query && linkButton('Look for it online', () => openAdd({ query }), 'search-online'), ' ', linkButton('Show every recipe', () => { view.query = ''; pick(''); }, 'clear-search'))),
+    more,
+    !query && all.length < SMALL && browseLibrary(update),
+    all.some(isSample) && h('p', { class: 'samples', 'data-move': 'samples' }, 'These are sample recipes. ', linkButton('Remove them', () => deleteRecipes(recipes.data.filter(isSample), 'Sample recipes removed.'), 'remove-samples')),
+    deletedLink()
   ];
 }

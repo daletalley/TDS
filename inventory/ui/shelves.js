@@ -8,6 +8,7 @@ import { backLink, emptyBin, statusWord } from './pieces.js';
 import { bayForm } from './forms.js';
 import { fills, flies, moves } from './motion.js';
 import { isPlaying, playHistory, stopReplay } from './replay.js';
+import { partArt } from './art.js';
 
 let day = 0;
 const find = id => document.getElementById(id);
@@ -60,7 +61,7 @@ function racks({ editable }) {
   const held = stock.itemsByBin(workspace);
   const loose = stock.unshelved(workspace);
   const spot = item => (item
-    ? h('a', { class: 'spot', href: `#/part/${item.id}${editable ? '' : '/past'}`, 'data-part': item.id, key: `spot-${item.id}`, ...moves(`spot-${item.id}`), ...fills(`spot-${item.id}`) }, h('span', { class: 'well' }, h('span', { class: 'fill' })), h('span', { class: 'spot-name', ...flies(`name-${item.id}`) }, wholeWords(item.name)), h('span', { class: 'spot-count' }))
+    ? h('a', { class: 'spot', href: `#/part/${item.id}${editable ? '' : '/past'}`, 'data-part': item.id, key: `spot-${item.id}`, ...moves(`spot-${item.id}`), ...fills(`spot-${item.id}`) }, h('span', { class: 'well' }, h('span', { class: 'fill' }), partArt(item.name)), h('span', { class: 'spot-name', ...flies(`name-${item.id}`) }, wholeWords(item.name)), h('span', { class: 'spot-count' }))
     : h('span', { class: 'spot free' }));
   return [
     h('div', { class: 'racks' }, workspace.bays.map(bay => h('section', { class: 'rack', 'aria-label': bay.name, ...moves(`rack-${bay.code}`) },
