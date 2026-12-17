@@ -248,7 +248,7 @@
   }
 
   // ---- Scroll, pointer, frames
-  const FASTEST = .95;
+  const FASTEST = .55;
   // Each page's color is written once, in the stylesheet.
   const washes = steps.map(step => { section.dataset.step = step.dataset.page; const hex = parseInt(getComputedStyle(section).getPropertyValue('--bg').trim().slice(1), 16); return [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(part => part / 255).concat(1); });
   section.dataset.step = 'mess';
@@ -283,13 +283,13 @@
     const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = scrolled / (PAGES + .55);
     const goal = idle > 140 ? rest(scrolled) : scrolled;
     // However fast the page moves, the story plays at a pace that can be watched: it follows the scroll closely,
-    // but never faster than about one app a second, speeding up and slowing down smoothly. The stage stays pinned
+    // but never faster than about one app every two seconds, so a first-time visitor can follow it, speeding up and slowing down smoothly. The stage stays pinned
     // while it catches up. Arriving from above, it always starts at the beginning.
     if (now < 0) { now = fromAbove ? Math.min(goal, .1) : goal; pace = 0; }
     // Someone moving through with the keyboard gets there quickly, so the focused link is never hidden for long.
     const fastest = stamp < hurry ? FASTEST * 3.4 : FASTEST;
-    const want = Math.max(-fastest, Math.min(fastest, (goal - now) / (idle > 140 ? .24 : .12)));
-    pace += (want - pace) * (1 - Math.exp(-passed / 110));
+    const want = Math.max(-fastest, Math.min(fastest, (goal - now) / (idle > 140 ? .4 : .22)));
+    pace += (want - pace) * (1 - Math.exp(-passed / 160));
     const step = pace * passed / 1000;
     if (Math.abs(goal - now) < .0004 || Math.sign(goal - now) !== Math.sign(goal - now - step)) { now = goal; pace = 0; } else now += step;
     pointer.on += (pointer.want - pointer.on) * (1 - Math.exp(-passed / 200)); const mx = pointer.px, my = pointer.py;

@@ -278,11 +278,11 @@
   }
 
   const wait = time => new Promise(resolve => { setTimeout(resolve, time); });
-  /** Shows what the box does, once through, and stops for good as soon as someone takes over. */
+  /** Shows what the box does, round and round, and stops for good as soon as someone takes over. */
   async function show() {
     const mine = ++turn, over = () => mine !== turn;
     await wait(2200);
-    for (const [words, key] of SHOW) {
+    for (;;) for (const [words, key] of SHOW) {
       while (document.hidden || hero.classList.contains('is-away')) await wait(500);
       while (input.value) { if (over()) return; input.value = input.value.slice(0, -1); fitInput(); await wait(28); }
       if (over()) return;
@@ -327,7 +327,19 @@
       node.addEventListener('pointerdown', event => event.stopPropagation());
       node.addEventListener('click', event => { event.stopPropagation(); if (!coarse.matches) return; take(); tried(); stage.classList.toggle('is-live'); });
     });
-    stage.addEventListener('pointerdown', () => { take(); stage.classList.add('is-live'); tried(); });
+    // A mouse press takes over at once. A finger takes over only on a real tap, so swiping the page past keeps the show going.
+    let press = null;
+    stage.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse') { take(); stage.classList.add('is-live'); tried(); return; }
+      press = { x: event.clientX, y: event.clientY, at: event.timeStamp, top: scrollY };
+    });
+    stage.addEventListener('pointercancel', () => { press = null; });
+    stage.addEventListener('pointerup', event => {
+      const was = press; press = null;
+      if (!was || event.pointerType === 'mouse') return;
+      if (Math.hypot(event.clientX - was.x, event.clientY - was.y) > 10 || Math.abs(scrollY - was.top) > 4 || event.timeStamp - was.at > 600) return;
+      take(); stage.classList.add('is-live'); tried();
+    });
     stage.addEventListener('wheel', () => { take(); tried(); }, { passive: true });
     document.addEventListener('pointerdown', event => { if (!stage.contains(event.target)) stage.classList.remove('is-live'); });
     if (!still.matches && !early) show();
