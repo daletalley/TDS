@@ -263,8 +263,8 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
 /* The work below fades up into the hero over its bottom third of a screen; the note always ends above that dusk, on the light. */
 .try { padding-bottom: calc(34vh + 20px); }
 .try-note { max-width: 40em; text-wrap: pretty; }
-/* The slow daylight is the largest moving layer on the page. On phones it stays still, which keeps memory for the moving parts that matter. */
-@media (max-width: 760px), (pointer: coarse) { .try::before, .write::before, .does::before { animation: none; } .try::before, .write::before { inset: -120px -30% 0; transform: translateX(-4%); } }
+/* On phones the daylight keeps moving, on a smaller layer so it stays light on memory. */
+@media (max-width: 760px), (pointer: coarse) { .try::before, .write::before { inset: -120px -30% 0; } }
 /* A phone on its side: the headline, the kinds and the button share one short screen. */
 @media (max-height: 500px) and (orientation: landscape) {
   .try { padding-top: 20px; } .try-hint { margin-top: 8px; font-size: 16px; } .try-bar { margin-top: 10px; gap: 12px 28px; }

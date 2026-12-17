@@ -5,8 +5,8 @@
   const canvas = section?.querySelector('canvas');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   if (!canvas) return;
-  // Opaque: the wash covers every pixel anyway, and iOS Safari shows a see-through WebGL canvas that stops redrawing as black.
-  const gl = still.matches ? null : canvas.getContext('webgl2', { alpha: false, antialias: true });
+  // Opaque, and it keeps its last frame: iOS Safari can show an idle WebGL canvas as black once drawing stops.
+  const gl = still.matches ? null : canvas.getContext('webgl2', { alpha: false, antialias: true, preserveDrawingBuffer: true });
   if (!gl) return;
 
   const frame = section.querySelector('.flip-frame');
@@ -18,7 +18,7 @@
   const VERTEX = `#version 300 es
   precision highp float;
   layout(location=0) in vec2 corner; layout(location=1) in vec2 cell; layout(location=2) in vec4 s; layout(location=3) in vec4 r; layout(location=4) in float paper;
-  uniform vec2 view, grid, mouse, push; uniform vec4 frame; uniform vec3 ripple; uniform float time, gather, turn, wind, small, job[4]; uniform vec2 sizes[24];
+  uniform vec2 view, grid, mouse, push; uniform vec4 frame; uniform vec3 ripple; uniform float time, gather, turn, wind, small, shade, job[4]; uniform vec2 sizes[24];
   out vec2 uv; out vec2 whole; out vec3 normal; flat out float kind; flat out float face; out float depth; out float settled;
   const float D = 1500.;
   vec4 spin(vec3 axis, float angle) { return vec4(normalize(axis) * sin(angle * .5), cos(angle * .5)); }
@@ -39,7 +39,9 @@
     float z = mix(-1500., 620., s.z * s.z);
     float reach = (D - z) / D;
     vec2 area = view * vec2(1.25, 1.5) * max(reach, .5);
-    vec2 fall = vec2((s.x - .5) * area.x + sin(time * (.3 + r.x * .5) + r.y * 6.3) * 46., mod(s.y * area.y - time * (26. + 44. * r.z), area.y) - area.y * .5);
+    // Some sheets tumble; most glide like real paper, swinging side to side and dipping at the end of each swing.
+    float glide = step(.38, r.w), phase = time * (.5 + r.x * .45) + r.y * 6.3;
+    vec2 fall = vec2((s.x - .5) * area.x + sin(phase) * (38. + 64. * r.w), mod(s.y * area.y - time * (24. + 40. * r.z) - abs(cos(phase)) * 16. * glide, area.y) - area.y * .5);
     vec2 seen = fall / reach;
     vec2 keep = vec2(view.x * mix(.43, .6, small), max(view.y * mix(.34, .25, small), mix(290., 190., small)));
     float off = length(seen / keep);
@@ -52,7 +54,9 @@
     vec3 place = mix(loose, vec3(home, 0.), e);
     place.xy = frame.xy + turnBy * (place.xy - frame.xy);
     place.z += sin(e * 3.14159) * (120. + 420. * s.w);
-    vec4 tumble = join(spin(r.xyz - .5, time * (.35 + r.w * .7) + s.w * 6.28 + near * wind * 1.6), spin(vec3(0, 0, 1), s.x * 6.28));
+    float roll = mix(time * (.35 + r.w * .7) + s.w * 6.28, (s.w - .5) * 1.5 + time * .14, glide);
+    vec4 rock = spin(vec3(.2, 1., .15), cos(phase) * .9 * glide);
+    vec4 tumble = join(rock, join(spin(r.xyz - .5, roll + near * wind * 1.6), spin(vec3(0, 0, 1), s.x * 6.28)));
     if (tumble.w < 0.) tumble = -tumble;
     vec4 pose = normalize(mix(tumble, vec4(0, 0, 0, 1), e));
     // Turning over, from paper to app or back again.
@@ -71,10 +75,15 @@
     place.z += crest * mix(26., 12., small); pose = join(spin(vec3(-spread.y, spread.x, 0.) + .001, crest * ahead * mix(-.16, -.07, small)), pose);
     vec2 wide = mix(sizes[int(type)] * mix(1., .62, small), size * (1.006 + crest * .03), e);
     vec3 local = vec3((corner - .5) * wide, 0.);
-    float curl = (1. - e) * (.18 + .3 * r.y);
-    local.z = sin(corner.x * 3.14159 + r.x * 2.) * curl * wide.x * .32; 
-    vec3 bent = normalize(vec3(-cos(corner.x * 3.14159 + r.x * 2.) * curl, 0., 1.));
+    // The sheet itself flexes: a soft wave runs across it as the air catches it.
+    float k = 3.14159 * (.8 + .7 * r.z), wave = corner.x * k + r.x * 2. + time * (1.5 + r.w * 2.);
+    float curl = (1. - e) * (.14 + .24 * r.y);
+    local.z = sin(wave) * curl * wide.x * .3;
+    vec3 bent = normalize(vec3(-cos(wave) * curl * .3 * k, 0., 1.));
+    // The shadow pass: the same sheet, a little larger, cast down and away from the light.
+    if (shade > .5) local.xy *= 1.07;
     vec3 point = rotate(pose, local) + place;
+    if (shade > .5) point.xy += vec2(22., -34.) * (.35 + 1.5 * clamp((point.z + 1500.) / 2100., 0., 1.)) * (1. - .55 * e);
     normal = rotate(pose, bent);
     uv = vec2(corner.x, 1. - corner.y); whole = (cell + uv) / grid; kind = type; depth = clamp((z + 1500.) / 2100., 0., 1.) * (1. - e) + e; if (turn > 0.) depth = mix(depth, 1., .62); settled = e * (1. - lifted);
     float w = max((D - point.z) / D, .04);
@@ -83,8 +92,13 @@
   const FRAGMENT = `#version 300 es
   precision highp float;
   in vec2 uv; in vec2 whole; in vec3 normal; flat in float kind; flat in float face; in float depth; in float settled;
-  uniform sampler2D papers, from, to; uniform vec4 frame; uniform float sheen; out vec4 color;
+  uniform sampler2D papers, from, to; uniform vec4 frame; uniform vec3 fog; uniform float sheen, shade; out vec4 color;
   void main() {
+    if (shade > .5) {
+      vec2 inside = min(uv, 1. - uv); float soft = smoothstep(0., .14, min(inside.x, inside.y));
+      float landed = smoothstep(.55, .95, settled); if (landed > .99) discard;
+      color = vec4(0., 0., 0., soft * mix(.1, .3, depth) * (1. - landed)); return;
+    }
     vec3 n = normalize(normal); float back = n.z < 0. ? 1. : 0.; if (back > .5) n = -n;
     vec4 ink; float edge = 1.;
     if (face < .5) {
@@ -100,7 +114,10 @@
     vec3 sun = normalize(vec3(-.35, .55, .8));
     float light = 1. + .85 * (dot(n, sun) - sun.z);
     float shine = pow(max(dot(n, normalize(sun + vec3(0, 0, 1))), 0.), 70.) * .3 * smoothstep(.0, .15, 1. - n.z);
-    vec3 lit = ink.rgb * clamp(light, .35, 1.25) * mix(.32, 1., depth) + shine * (1. - settled);
+    // Paper has thickness: its edges catch a little less light.
+    vec2 rim = min(uv, 1. - uv); float edgeShade = face < .5 ? 1. - .1 * (1. - smoothstep(0., .05, min(rim.x, rim.y))) : 1.;
+    // Far sheets sink into the room's own colour, like air between them.
+    vec3 lit = mix(ink.rgb * clamp(light, .35, 1.25) * edgeShade * mix(.55, 1., depth), fog, (1. - depth) * .55) + shine * (1. - settled);
     float band = (whole.x + whole.y * .4 - sheen) * 7.; lit += exp(-band * band) * .075 * settled;
     color = vec4(lit, 1.) * edge;
   }`;
@@ -211,7 +228,7 @@
     gl.attachShader(program, build(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, build(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    at = Object.fromEntries(['view', 'grid', 'mouse', 'push', 'frame', 'time', 'gather', 'turn', 'wind', 'small', 'ripple', 'sheen', 'papers', 'from', 'to'].map(name => [name, gl.getUniformLocation(program, name)]));
+    at = Object.fromEntries(['view', 'grid', 'mouse', 'push', 'frame', 'time', 'gather', 'turn', 'wind', 'small', 'ripple', 'sheen', 'papers', 'from', 'to', 'shade', 'fog'].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.uniform2fv(gl.getUniformLocation(program, 'sizes'), SCRAPS.flatMap(([w, h]) => [w, h])); at.job = gl.getUniformLocation(program, 'job');
     wash = gl.createProgram(); gl.attachShader(wash, build(gl.VERTEX_SHADER, WASH[0])); gl.attachShader(wash, build(gl.FRAGMENT_SHADER, WASH[1])); gl.linkProgram(wash);
     on = Object.fromEntries(['under', 'over', 'disc'].map(name => [name, gl.getUniformLocation(wash, name)]));
@@ -303,7 +320,10 @@
     gl.uniform2f(at.mouse, pointer.px - view[0] / 2, view[1] / 2 - pointer.py); gl.uniform2f(at.push, pointer.vx, -pointer.vy);
     gl.uniform3f(at.ripple, source[0], source[1], beat < .35 ? 1 - calm * (1 - beat / .35) : 1); gl.uniform1f(at.sheen, beat > .5 && beat < .8 ? -.6 + (beat - .5) / .3 * 2.6 : -9);
     gl.uniform1f(at.time, clock + 40); gl.uniform1f(at.gather, gather); gl.uniform1f(at.turn, turn); gl.uniform1f(at.wind, pointer.on); gl.uniform1f(at.small, view[0] < 700 ? 1 : 0);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, FOLDS * 6, count);
+    gl.uniform3fv(at.fog, washes[from].slice(0, 3));
+    // Shadows first, soft and under everything, then the sheets themselves.
+    gl.disable(gl.DEPTH_TEST); gl.uniform1f(at.shade, 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, FOLDS * 6, count);
+    gl.enable(gl.DEPTH_TEST); gl.uniform1f(at.shade, 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, FOLDS * 6, count);
     gl.activeTexture(gl.TEXTURE0);
   }
   section.addEventListener('pointermove', event => { if (event.pointerType === 'touch') return; const rect = canvas.getBoundingClientRect(); pointer.x = event.clientX - rect.left; pointer.y = event.clientY - rect.top; if (pointer.px > 9000) { pointer.px = pointer.x; pointer.py = pointer.y; } pointer.want = 1; });
@@ -336,9 +356,12 @@
     const beside = progress > 0 && progress < 1; section.classList.remove('is-live'); frame.hidden = true;
     if (beside) steps[Math.max(shown, 0)].scrollIntoView({ block: 'start', behavior: 'instant' });
   };
-  // A phone short on memory can take the canvas away. If it isn't back almost at once, the plain list takes over instead of an empty room.
+  // iOS takes the canvas away when the page is in the background or memory runs short, and hands it back later.
+  // Wait for it while the page is hidden; only if it stays gone on screen does the plain list take over.
   let giveUp = 0;
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; stop(); clearTimeout(giveUp); giveUp = setTimeout(plain, 1200); });
+  const wait = () => { clearTimeout(giveUp); if (lost && !document.hidden) giveUp = setTimeout(() => { if (lost && !document.hidden) plain(); }, 6000); };
+  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; stop(); wait(); });
+  document.addEventListener('visibilitychange', wait);
   canvas.addEventListener('webglcontextrestored', () => {
     if (!section.classList.contains('is-live')) return;
     clearTimeout(giveUp); lost = false; drawn = '';
