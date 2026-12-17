@@ -756,7 +756,9 @@
     ctx.globalAlpha = 1;
   };
 
-  const shouldAnimate = () => !destroyed && !hidden && (mode === 'playing' || (mode === 'ambient' && !reduced));
+  // The footer's slow snake only moves while the footer is on screen, so it never takes frames from the rest of the page.
+  let offscreen = false;
+  const shouldAnimate = () => !destroyed && !hidden && (mode === 'playing' || (mode === 'ambient' && !reduced && !offscreen));
   const scheduleFrame = () => {
     if (!frameId && shouldAnimate()) frameId = window.requestAnimationFrame(frame);
   };
@@ -996,6 +998,10 @@
       frameId = 0;
     } else scheduleFrame();
   });
+  if (ambientHost && 'IntersectionObserver' in window) {
+    const watch = new IntersectionObserver(([entry]) => { offscreen = !entry.isIntersecting; lastFrame = 0; if (!offscreen) scheduleFrame(); }, { rootMargin: '200px 0px' });
+    watch.observe(ambientHost); events.signal.addEventListener('abort', () => watch.disconnect());
+  }
   listen(window, 'resize', () => resize(), { passive: true });
   listen(document, 'fullscreenchange', () => {
     if (document.fullscreenElement === document.documentElement && (fullscreenPending || ownsFullscreen) && expanded && dialog.open) {

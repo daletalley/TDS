@@ -1,6 +1,7 @@
 /* The sample website in the hero, drawn for whatever name is typed. */
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(pointer: coarse)');
   const EASE = 'cubic-bezier(.22,1,.36,1)';
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
 
@@ -173,8 +174,15 @@
     if (!box) return;
     const before = parseFloat(title.style.fontSize), shown = before * (parseFloat(getComputedStyle(title).scale) || 1);
     const high = sample.clientHeight * (sample.classList.contains('is-phone') ? .27 : .44);
-    let low = 8, top = sample.clientWidth * .24;
-    for (let i = 0; i < 9; i++) { const size = (low + top) / 2; title.style.fontSize = `${size}px`; if (node.scrollWidth <= box + 1 && node.offsetHeight <= high) low = size; else top = size; }
+    // Text grows in step with its size, so one measurement gives a close guess and a few checks finish it.
+    // That keeps each typed letter to a handful of layouts, which matters on a phone.
+    const most = sample.clientWidth * .24, fits = size => { title.style.fontSize = `${size}px`; return node.scrollWidth <= box + 1 && node.offsetHeight <= high; };
+    const now = before || most / 2; title.style.fontSize = `${now}px`;
+    const guess = Math.min(most, now * box / Math.max(1, node.scrollWidth), now * high / Math.max(1, node.offsetHeight));
+    let low = Math.max(8, guess * .9), top = Math.min(most, guess * 1.1);
+    if (!fits(low)) { top = low; low = 8; }
+    else if (fits(top)) low = top;
+    for (let i = 0; i < 5 && top - low > .25; i++) { const size = (low + top) / 2; if (fits(size)) low = size; else top = size; }
     title.style.fontSize = `${low}px`;
     if (before && !still.matches && Math.abs(shown / low - 1) > .01) { title.sizing?.cancel(); title.sizing = title.animate({ scale: [shown / low, 1] }, { duration: 420, easing: EASE }); }
   }
@@ -257,19 +265,26 @@
     };
     const boxes = screens.map(screen => screen.getBoundingClientRect());
     if (!first && !still.matches) {
-      const wash = el('i', 'try-wash'); wash.style.background = getComputedStyle(document.body).getPropertyValue('--room');
-      hero.append(wash);
-      spread(wash, wash.getBoundingClientRect(), 0).then(() => { if (wash === [...hero.querySelectorAll('.try-wash')].at(-1)) hero.querySelectorAll('.try-wash').forEach(node => node.remove()); });
+      // A round of the new colour that grows from where it was chosen. Scaling a circle stays on the graphics chip, so it is smooth on phones too.
+      const wash = el('i', 'try-wash'), disc = el('i'), box = hero.getBoundingClientRect();
+      disc.style.cssText = `left:${x - box.left - reach}px;top:${y - box.top - reach + 400}px;width:${reach * 2}px;height:${reach * 2}px;background:${getComputedStyle(document.body).getPropertyValue('--room')}`;
+      wash.append(disc); hero.append(wash);
+      disc.animate({ transform: ['scale(0)', 'scale(1)'] }, { duration: 1000, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'backwards' }).finished.then(() => { if (wash === [...hero.querySelectorAll('.try-wash')].at(-1)) hero.querySelectorAll('.try-wash').forEach(node => node.remove()); });
     }
     screens.forEach((screen, index) => {
       const old = [...screen.children], next = page(screen.dataset.screen, key);
       screen.append(next);
-      if (still.matches) { old.forEach(node => node.remove()); return; }
+      // A screen that is not shown (the browser, on a phone) just swaps, with nothing to animate.
+      if (still.matches || !boxes[index].width) { old.forEach(node => node.remove()); return; }
       next.classList.add('is-arriving');
       if (!first) {
         old.slice(1, -2).forEach(node => node.remove());
         old.at(-1)?.classList.add('is-leaving');
-        spread(next, boxes[index], 50 + index * 70).then(() => old.forEach(node => node.remove()));
+        // On touch screens the new page slides up over the old one, like a card, which the graphics chip does alone. A mouse gets the round reveal.
+        const arrive = coarse.matches
+          ? next.animate({ transform: ['translateY(100%)', 'none'] }, { duration: 950, delay: 60 + index * 70, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' }).finished
+          : spread(next, boxes[index], 50 + index * 70);
+        arrive.then(() => old.forEach(node => node.remove()));
       }
       // Once it has arrived it never arrives again.
       setTimeout(() => next.classList.remove('is-arriving'), 2600);
@@ -317,7 +332,6 @@
     document.querySelector('[data-real]')?.addEventListener('click', take);
     new ResizeObserver(() => { name(input.value); point(); }).observe(stage);
     // Mouse and trackpad scroll the samples right away. On a touch screen a tap turns them on, so the page itself still scrolls past.
-    const coarse = matchMedia('(pointer: coarse)');
     // One small cue, in the browser's bar on wide screens and under the phone on narrow ones. It never covers the sample.
     // With a mouse it just says what you can do. On touch it turns the sample on, then becomes Done to turn it off.
     const cue = () => { const node = el('span', 'try-cue'); node.append(el('span', 'is-off', coarse.matches ? 'Tap to try it' : 'Scroll it, click it'), el('span', 'is-on', 'Done')); node.setAttribute('aria-hidden', 'true'); return node; };

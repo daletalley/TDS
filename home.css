@@ -32,10 +32,10 @@
 .try-browser { overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 40px 90px -30px rgb(16 20 28 / .45), 0 0 0 1px rgb(16 20 28 / .1); }
 .try-chrome { position: relative; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; } .try-chrome i { width: 11px; height: 11px; border-radius: 50%; background: #d5d9e0; }
 .try-chrome b { position: absolute; inset: 0 25%; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 40px; font-weight: 500; color: #59677c; }
-.try-screen { position: relative; overflow: hidden; background: #f2b338; }
+.try-screen { position: relative; overflow: hidden; contain: layout paint; background: #f2b338; }
 .try-browser .try-screen { aspect-ratio: 16 / 9.4; }
 /* Light from a window, crossing the room over a minute or so */
-.try-wash { position: absolute; z-index: -2; inset: -400px 0 0; pointer-events: none; }
+.try-wash { position: absolute; z-index: -2; inset: -400px 0 0; overflow: hidden; pointer-events: none; } .try-wash > i { position: absolute; border-radius: 50%; will-change: transform; }
 .try::before, .write::before { content: ""; position: absolute; z-index: -1; inset: -400px -30% 0; opacity: .34; background: linear-gradient(108deg,transparent 33%,#fff 35% 43%,transparent 44.5% 46%,#fff 47.5% 56%,transparent 58%); pointer-events: none; animation: daylight 52s ease-in-out infinite alternate; }
 @keyframes daylight { from { transform: translateX(-13%); } to { transform: translateX(17%); } }
 .try-phone { position: absolute; right: 20px; bottom: -28px; width: 23%; overflow: hidden; border: 8px solid #10141c; border-radius: 12% / 6%; box-shadow: 0 34px 60px -18px rgb(16 20 28 / .6); background: #10141c; }
