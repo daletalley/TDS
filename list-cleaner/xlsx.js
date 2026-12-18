@@ -8,6 +8,8 @@ const attribute = (node, name) => [...node.attributes].find(found => found.local
 const unescape = text => text.replace(/_x([0-9a-f]{4})_/gi, (_, code) => String.fromCharCode(parseInt(code, 16)));
 /** The text of a cell, without the pronunciation notes some Japanese files carry. */
 const textOf = node => unescape(all(node, 't').filter(found => found.parentNode.localName !== 'rPh').map(found => found.textContent).join(''));
+/** Column XFD, the last one Excel has. */
+const LAST_COLUMN = 16383;
 const columnOf = reference => [...reference.replace(/\d+/g, '')].reduce((sum, char) => sum * 26 + char.charCodeAt(0) - 64, 0) - 1;
 
 /** The number format of each cell style. */
@@ -58,6 +60,8 @@ export async function readWorkbook(buffer) {
     for (const cell of row.children) {
       const reference = cell.getAttribute('r');
       const column = reference ? columnOf(reference) : cells.length;
+      // Excel stops at column XFD. A reference past it is a broken file, and padding out to it would freeze the page.
+      if (!(column >= 0 && column <= LAST_COLUMN)) throw new Error(UNREADABLE);
       while (cells.length < column) cells.push('');
       const found = read(cell);
       cells[column] = found.text;

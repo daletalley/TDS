@@ -30,6 +30,8 @@ body {
 }
 a { color: var(--accent-ink); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* Links inside sentences are underlined, so they never rely on colour alone. */
+main p a, main li a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
 
 .skip { position: absolute; left: 12px; top: -60px; z-index: 10; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; }
@@ -123,7 +125,7 @@ footer .studio { color: var(--text); }
 .demo h2 { margin-top: 0; font-size: 2rem; }
 .demo-h2 { margin-top: 56px !important; }
 .sub { color: var(--secondary); margin-bottom: 16px; }
-.energy { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(52px, 3.6rem)), 1fr)); gap: 8px; margin: 20px 0 16px; }
+.energy { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(44px, 2.9rem)), 1fr)); gap: 8px; margin: 20px 0 16px; }
 .energy button {
   font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--text);
   background: var(--surface); border: 0; border-radius: 16px; padding: 14px 4px 12px;
@@ -190,3 +192,9 @@ footer .studio { color: var(--text); }
 .nav-links a, footer a { display: inline-block; padding-block: 11px; margin-block: -11px; }
 /* The long support address wraps instead of pushing the page sideways at large text sizes. */
 a[href^="mailto:"] { overflow-wrap: anywhere; }
+/* Small phones: the five energy levels stay one Empty-to-Great row, and the badge stays one line. */
+@media (max-width: 380px) {
+  .energy { gap: 6px; }
+  .energy button { font-size: 0.8125rem; padding-inline: 2px; }
+  .soon { font-size: 0.875rem; padding: 10px 14px; gap: 8px; }
+}

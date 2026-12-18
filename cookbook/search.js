@@ -87,9 +87,11 @@ export function search({ entries, titles, vocabulary }, query) {
   return list;
 }
 
+/** Words said around a thing in the kitchen that are not part of it: "some eggs", "a bit of feta". */
+const FILLER = new Set(['a', 'an', 'the', 'some', 'few', 'bit', 'little', 'of', 'leftover', 'my', 'also', 'too']);
 /** Recipes that use what is already in the kitchen, most of it first. "chicken, rice and lemons" counts three things. */
 export function fits(entries, have) {
-  const things = String(have).split(/,|\band\b|\n/).map(wordsIn).filter(words => words.length);
+  const things = String(have).split(/,|;|&|\+|\b(?:and|or|plus)\b|\n/i).map(thing => wordsIn(thing).filter(word => !FILLER.has(word))).filter(words => words.length);
   if (!things.length) return [];
   return entries.map(entry => {
     const foods = entry.ingredients.map(wordsIn);
@@ -97,4 +99,17 @@ export function fits(entries, have) {
     const covered = foods.filter(food => things.some(thing => thing.every(typed => food.some(word => fit(typed, word) > 1)))).length;
     return { entry, used: used.length, missing: foods.length - covered };
   }).filter(({ used }) => used).sort((a, b) => b.used - a.used || a.missing - b.missing || a.entry.title.localeCompare(b.entry.title));
+}
+
+/** "I have", "what can I make with" and the like, in front of a list of what is in the kitchen. */
+const ASKING = /^\s*(?:(?:what|which)(?:\s+recipes?)?\s+(?:can|could|should|do|to)\s+(?:i\s+|we\s+)?(?:make|cook|do)\s+(?:with|using|from)|(?:i|we)\s*(?:'|’)?ve\s+got|(?:i|we)\s+(?:have|got)(?:\s+got)?|got|using|use\s+up|cook\s+with)\b\s*:?/i;
+/**
+ * What someone typed as what they have, ready for fits(): "eggs, spinach, feta", "I have chicken", "what can I make
+ * with eggs?". Null for a plain search, so "mac and cheese" stays a dish.
+ */
+export function kitchenList(query) {
+  const text = String(query ?? '');
+  const asked = text.match(ASKING);
+  if (asked) return wordsIn(text.slice(asked[0].length)).length ? text.slice(asked[0].length) : null;
+  return text.includes(',') && wordsIn(text).length ? text : null;
 }

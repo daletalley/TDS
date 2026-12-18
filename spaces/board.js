@@ -242,7 +242,7 @@ export function createBoard({ stage, actions, isDark }) {
       const blank = !folder.links.length;
       if (blank && panel.empty.hidden) play(panel.empty, { opacity: [0, 1], transform: ['translateY(14px)', 'none'] }, { duration: 420, delay: leaving ? 160 : 0 });
       panel.empty.hidden = !blank;
-      if (blank) render(panel.empty, blocks(colors.tiles), h('h2', {}, 'Nothing here yet'), h('p', {}, 'Add the sites you visit most, or a note, a checklist or a clock.'), button('Add', event => actions.add(event.currentTarget), { icon: 'plus', key: `blank-${folder.id}` }));
+      if (blank) render(panel.empty, blocks(colors.tiles), h('h2', {}, 'Nothing here yet'), h('p', {}, 'Add the sites you visit most, or a note, a checklist, or a clock.'), button('Add', event => actions.add(event.currentTarget), { icon: 'plus', key: `blank-${folder.id}` }));
     });
     measure();
     for (const panel of panels.values()) {

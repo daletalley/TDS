@@ -214,12 +214,19 @@
     c.fillStyle = '#fff'; const start = tall ? 90 + size * .8 : (H - lines.length * size) / 2 + size * .8; lines.forEach((line, i) => c.fillText(line, tall ? 50 : 90, start + i * size));
     upload(pages[PAGES - 1], c.canvas);
   }
+  /** Pictures are fetched and decoded off the main thread where the browser can, so only the upload itself is left for it. */
+  const picture = async src => {
+    if (window.createImageBitmap) try { return await createImageBitmap(await (await fetch(src)).blob()); } catch { /* Fall back to an image element. */ }
+    const image = new Image(); image.src = src; await image.decode(); return image;
+  };
   async function load() {
     const wanted = shape;
-    drawYours();
+    later(() => { drawYours(); dirty = true; }, true);
     await Promise.all(steps.slice(1, -1).map(async (step, index) => {
-      const image = new Image(); image.src = `assets/flip/${step.dataset.page}-${wanted}.jpg?v=20261218a`;
-      try { await image.decode(); if (wanted === shape) { upload(pages[index], image); dirty = true; } } catch { /* The dark tile stays, and the words and link still work. */ }
+      try {
+        const image = await picture(`assets/flip/${step.dataset.page}-${wanted}.webp?v=20261218s3`);
+        later(() => { if (wanted === shape && !lost) { upload(pages[index], image); dirty = true; } image.close?.(); }, true);
+      } catch { /* The dark tile stays, and the words and link still work. */ }
     }));
   }
 
@@ -227,7 +234,9 @@
   let count = 0, across = 0, down = 0, dirty = true;
   const FOLDS = 6;
   /** Everything the graphics chip holds. Phones can drop it in the background, and then it is made again. */
-  function setup() {
+  // In three parts, so getting ready ahead of time never holds up a frame for long: the programs, the papers drawn, the papers uploaded.
+  let built = 0, sheet = null;
+  const SETUP = [() => {
     anisotropy = gl.getExtension('EXT_texture_filter_anisotropic');
     program = gl.createProgram();
     gl.attachShader(program, build(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, build(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(program);
@@ -238,11 +247,13 @@
     wash = gl.createProgram(); gl.attachShader(wash, build(gl.VERTEX_SHADER, WASH[0])); gl.attachShader(wash, build(gl.FRAGMENT_SHADER, WASH[1])); gl.linkProgram(wash);
     on = Object.fromEntries(['under', 'over', 'disc'].map(name => [name, gl.getUniformLocation(wash, name)]));
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    papers = gl.createTexture(); upload(papers, drawPapers());
     pages = steps.slice(1).map(() => blank([30, 34, 42, 255]));
     corners = gl.createBuffer(); pieces = gl.createBuffer();
     const mesh = []; for (let i = 0; i < FOLDS; i++) { const a = i / FOLDS, b = (i + 1) / FOLDS; mesh.push(a, 0, b, 0, a, 1, a, 1, b, 0, b, 1); } gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  }
+  }, () => { sheet = drawPapers(); }, () => { papers = gl.createTexture(); upload(papers, sheet); sheet = null; }];
+  /** Everything at once, when it is needed right now or the graphics chip gave it back. */
+  function setup() { built = 0; finish(); }
+  function finish() { while (built < SETUP.length) SETUP[built++](); }
   function scatter() {
     [across, down] = shape === 'tall' ? [13, 18] : [26, 16]; count = across * down;
     let seed = 11; const any = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -343,14 +354,41 @@
   /** The graphics are built only as the section comes near, so the page above never waits for them. */
   function init() {
     if (ready) return true;
-    try { setup(); } catch (error) { console.warn('Paperwork:', error.message); plain(); return false; }
+    try { finish(); } catch (error) { console.warn('Paperwork:', error.message); plain(); return false; }
     ready = true; scatter(); dirty = true;
     return true;
   }
-  const soon = callback => (window.requestIdleCallback ? requestIdleCallback(callback, { timeout: 400 }) : setTimeout(callback, 60));
+  // The heavy work waits for a quiet moment: never in the middle of a flick, and one piece at a time.
+  // Close to the section it goes ahead anyway, still one piece a frame, so it is ready on arrival.
+  let scrolledAt = -1e4, approaching = false, preparing = false, gone = false;
+  addEventListener('scroll', () => { scrolledAt = performance.now(); }, { passive: true });
+  const calmNow = () => performance.now() - scrolledAt > 300;
+  const whenIdle = callback => (window.requestIdleCallback ? requestIdleCallback(callback, { timeout: 1200 }) : setTimeout(callback, 80));
+  // One job at a time, in order, each in a frame or a quiet moment of its own. Uploads the visitor is waiting to see go first chance.
+  const jobs = []; let pumping = false;
+  function later(job, soonest = false) { if (gone) return; jobs.push([job, soonest]); if (!pumping) { pumping = true; next(); } }
+  function next() {
+    if (gone || !jobs.length) { pumping = false; return; }
+    const urgent = () => approaching || (jobs[0][1] && near);
+    const run = () => { if (gone) return; jobs.shift()[0](); next(); };
+    if (urgent()) requestAnimationFrame(run);
+    else if (!calmNow()) setTimeout(next, 320 - (performance.now() - scrolledAt));
+    else whenIdle(() => (urgent() || calmNow() ? run() : next()));
+  }
+  function prepare() {
+    if (ready || gone) { preparing = false; return; }
+    if (built < SETUP.length) {
+      try { SETUP[built++](); } catch (error) { console.warn('Paperwork:', error.message); preparing = false; plain(); return; }
+      later(prepare); return;
+    }
+    preparing = false;
+    if (init() && !loaded) { loaded = true; load(); }
+  }
+  const begin = () => { if (!preparing && !ready && !gone) { preparing = true; later(prepare); } };
   // A fast jump can report the way out and the way in together: the last report is the one that counts.
   const latest = entries => entries[entries.length - 1];
-  const ahead = new IntersectionObserver(entries => { const entry = latest(entries); if (entry.isIntersecting && !loaded) soon(() => { if (loaded || !init()) return; loaded = true; load(); }); }, { rootMargin: '120% 0px' });
+  const ahead = new IntersectionObserver(entries => { approaching = latest(entries).isIntersecting; if (approaching) begin(); }, { rootMargin: '120% 0px' });
+  if (document.readyState === 'complete') begin(); else addEventListener('load', begin, { once: true });
   const watch = new IntersectionObserver(entries => {
     const entry = latest(entries);
     // Where the section was the last time it was out of sight says which way the visitor came in, however far one flick went.
@@ -376,7 +414,7 @@
   const stop = () => { near = false; cancelAnimationFrame(running); running = 0; };
   /** Back to the plain list, on the same app. */
   const plain = () => {
-    stop(); [ahead, watch, sizer].forEach(observer => observer.disconnect()); sharp?.removeEventListener('change', measure);
+    stop(); gone = true; [ahead, watch, sizer].forEach(observer => observer.disconnect()); sharp?.removeEventListener('change', measure);
     const beside = progress > 0 && progress < 1; section.classList.remove('is-live'); frame.hidden = true;
     if (beside) steps[Math.max(shown, 0)].scrollIntoView({ block: 'start', behavior: 'instant' });
   };

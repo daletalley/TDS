@@ -6,7 +6,7 @@ import { kitchen } from './kitchen.js';
 import { draftOf, loadDrafts } from './drafts.js';
 import { openEditor } from './views/editor.js';
 import { bringBack, deleted, recipes, shopping, plan, anyRecipe, changeAll } from './state.js';
-import { couldNotOpen, isLibrary, keepOffline, openLibrary } from './library.js';
+import { couldNotOpen, isLibrary, openLibrary } from './library.js';
 import { arrive, clearGoing, remember, settle, still } from './motion.js';
 import { closeMenus, iconButton, openTimer, rolling, timerStrip, updateClocks } from './views/parts.js';
 import { contentsView } from './views/contents.js';
@@ -129,7 +129,8 @@ kitchen.on({
   unsaved: () => toast('This browser isn’t saving, so timers will be lost if the page reloads.')
 });
 
-document.querySelector('#new').append(button('Add recipe', () => openAdd(), { icon: 'plus', key: 'new' }));
+// On a phone it says only “Add”, so it fits beside the name of the book; its name stays “Add recipe”.
+document.querySelector('#new').append(button(['Add', h('span', { class: 'wide' }, ' recipe')], () => openAdd(), { icon: 'plus', key: 'new', 'aria-label': 'Add recipe' }));
 document.querySelector('#backup').addEventListener('click', () => backupDialog({
   name: 'TDS Cookbook', data: packBackup(recipes.data, plan.data, shopping.data),
   read: file => {
@@ -159,7 +160,6 @@ draw();
 history.scrollRestoration = 'manual';
 window.scrollTo(0, history.state?.top ?? 0);
 arrive(main, { served: true });
-keepOffline();
 // A recipe someone was typing when they left is still waiting for them, as in Inventory.
 const started = draftOf('new');
 if (started) setTimeout(() => toast(started.title ? `You started “${started.title}” and haven’t saved it.` : 'You started a recipe and haven’t saved it.', { label: 'Finish it', run: () => openEditor() }), 600);

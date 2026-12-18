@@ -11,7 +11,9 @@
 html { scrollbar-gutter: stable; }
 body { display: flex; flex-direction: column; overflow-wrap: break-word; }
 h1, h2, h3 { font-weight: 600; text-wrap: balance; }
-h1, .page, .listing strong { overflow-wrap: anywhere; }
+h1, .page { overflow-wrap: anywhere; }
+/* A recipe's name breaks between words, and a word too long for its column is hyphenated, never cut mid-word. */
+.listing strong { overflow-wrap: break-word; hyphens: auto; }
 .main { display: block; flex: 1; max-width: none; padding: 0; gap: 0; }
 .main:focus { outline: 0; }
 .button { font-weight: 600; letter-spacing: -.005em; padding: 0 18px; transition: background-color .15s, color .15s, border-color .15s; }
@@ -30,6 +32,8 @@ h1, .page, .listing strong { overflow-wrap: anywhere; }
 .masthead { display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(16px, 3vw, 40px); min-height: 72px; padding: 8px var(--edge); }
 .logo { gap: 12px; margin-right: auto; padding: 0; min-height: 44px; font-size: var(--t3); font-weight: 700; letter-spacing: -.03em; }
 #nav { display: flex; flex-wrap: wrap; gap: 0 clamp(14px, 2.4vw, 32px); }
+/* Before the app fills it, the row keeps the height of its tabs and stays out of sight, so the masthead doesn't grow when they arrive. */
+#nav:empty, #new:empty { visibility: hidden; } #nav:empty::before { content: ''; min-height: 44px; } #new:empty { min-height: 48px; }
 #nav a { display: inline-block; line-height: 44px; font-size: var(--t2); text-decoration: none; }
 #nav a:hover, #nav a[aria-current] { text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 3px; text-underline-offset: 8px; }
 #nav .count { display: inline-block; margin-left: 6px; color: var(--brand); font-style: italic; font-variant-numeric: lining-nums; }
@@ -75,7 +79,7 @@ h1, .page, .listing strong { overflow-wrap: anywhere; }
 .listing .picture svg { transition: transform .25s var(--touch); }
 .listing:hover .picture svg { transform: scale(1.035); }
 .listing .folio { min-width: 1.1ch; font-size: var(--t4); line-height: .9; }
-.entry-text { display: grid; gap: 2px; padding-top: 3px; min-width: 0; overflow-wrap: anywhere; }
+.entry-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding-top: 3px; min-width: 0; overflow-wrap: anywhere; }
 .listing strong { font-size: var(--t3); line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
 .listing:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .entry-text span { font-style: italic; color: var(--muted); }
@@ -244,6 +248,7 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .cover h1 { font-size: calc(var(--t6) * var(--fit)); }
   .cover .picture { position: static; order: 2; aspect-ratio: 1.65; }
   .cover .actions { margin-top: 20px; }
+  .cover-read { padding-inline: 0; background: none; } /* Under the button on a phone, it lines up with its left edge. */
   .spread { grid-template-columns: minmax(0, 1fr); }
   .plate { position: static; height: auto; max-height: none; aspect-ratio: 1.4; }
   .page { gap: 40px; padding: 24px var(--edge) 40px; }
@@ -258,7 +263,10 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
 @media (max-width: 480px) {
   .recipe-list ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 14px; }
   .recipe-list .lead .picture { aspect-ratio: 1; } .lead .listing .folio { font-size: var(--t5); } .lead .listing strong { font-size: var(--t3); }
-  #new .button { padding: 0 12px; font-size: var(--t1); } .logo { gap: 8px; font-size: var(--t2); } .logo img { width: 30px; height: 30px; }
+  #new .button { padding: 0 14px 0 10px; font-size: var(--t1); } .logo { gap: 8px; font-size: var(--t2); } .logo img { width: 30px; height: 30px; }
+  /* “+ Add” fits beside the book's name, so the masthead stays two rows: the name and the button, then the tabs. */
+  #new .wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #new .button .icon { margin-right: -2px; }
   .recipe-head .more-items { left: auto; right: 0; }
   .listing { gap: 8px; } .listing .folio { font-size: var(--t4); } .listing strong { font-size: var(--t2); }
   .entry-text span { font-size: var(--t1); }
@@ -274,6 +282,8 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
 }
 @media (max-width: 480px) { .live-cover { grid-template-columns: minmax(0, 1fr) 150px; } .live-cover strong { padding: 14px 6px 14px 16px; font-size: calc(var(--t3) * 1.2 * var(--fit)); overflow-wrap: normal; hyphens: auto; } }
 @media (max-width: 360px) { .logo img, #new .icon { display: none; } #nav a { font-size: var(--t1); } }
+/* Half a small phone is too narrow for a numeral beside the name, so the numeral sits over it and whole words fit. */
+@media (max-width: 360px) { li:not(.lead) > .listing { grid-template-columns: minmax(0, 1fr); gap: 6px; } li:not(.lead) > .listing .folio { line-height: 1; } }
 
 /* Small arrow beside the logo, back to the studio site. */
 .brand-row { display: inline-flex; align-items: center; min-width: 0; }

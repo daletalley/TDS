@@ -3,6 +3,7 @@ import { totalTime } from '../domain.js';
 import { LICENSE, creditFor, findInLibrary, library, loadLibrary, ofKind, usingWhatYouHave } from '../library.js';
 import { view } from '../state.js';
 import { linkButton, picture } from './parts.js';
+import { kitchenList, wordsIn } from '../search.js';
 
 const SHOWN = 12;
 let waiting = false;
@@ -39,20 +40,34 @@ export function libraryFound(query, { category, own, update }) {
   if (!ready(update)) return null;
   if (query !== settled.query) {
     clearTimeout(pause);
-    pause = setTimeout(() => { settled = { query, all: findInLibrary(query) }; update(); }, PAUSE);
+    pause = setTimeout(() => { settled = { query, all: lookFor(query) }; update(); }, PAUSE);
   }
   const close = settled.query !== null && (query.startsWith(settled.query) || settled.query.startsWith(query));
   if (query !== settled.query && !close) return Object.assign([], { pending: true });
   const { all } = settled;
-  return Object.assign(all.filter(recipe => !own.has(recipe.id) && (!category || recipe.category === category)), { near: all.near, query: settled.query, pending: query !== settled.query });
+  return Object.assign(all.filter(recipe => !own.has(recipe.id) && (!category || recipe.category === category)), { near: all.near, have: all.have, query: settled.query, pending: query !== settled.query });
+}
+/** Library recipes using what is in the kitchen, each saying how much of it they use. */
+const using = have => Object.assign(usingWhatYouHave(have).map(({ entry: recipe, used, missing }) => ({ ...recipe, fit: missing ? `uses ${used}, needs ${missing} more` : 'you have it all' })), { have: true });
+/**
+ * One box for both ways of looking: a list ("eggs, spinach, feta") or a question ("what can I make with eggs?") finds
+ * recipes that use those things, and so do a few words that no recipe holds all of.
+ */
+function lookFor(query) {
+  const have = kitchenList(query);
+  if (have) return using(have);
+  const found = findInLibrary(query);
+  const words = wordsIn(query);
+  return found.length || words.length < 2 ? found : using(words.join(','));
 }
 export const libraryWaiting = () => h('p', { class: 'library-note', role: 'status' }, broken ? 'The recipe library didn’t load. Check the connection and type again.' : 'Looking in the recipe library…');
 
 /** Library recipes for what was typed, below the cook's own. */
 export function libraryResults(query, found, update) {
   return h('section', { class: 'library', 'aria-labelledby': 'library-title', 'data-for': found.pending ? '' : found.query },
-    h('h2', { id: 'library-title' }, 'From the recipe library'),
-    h('p', { class: 'library-note', role: 'status' }, found.near ? `Nothing is called “${found.query}”. These are the closest of ${plural(found.length, 'recipe')}.` : `${plural(found.length, 'recipe')} you can open, cook and save.`),
+    h('h2', { id: 'library-title' }, found.have ? 'Recipes that use what you have' : 'From the recipe library'),
+    h('p', { class: 'library-note', role: 'status' }, found.have ? `${plural(found.length, 'recipe')} from the library, the ones that use the most first.`
+      : found.near ? `Nothing is called “${found.query}”. These are the closest of ${plural(found.length, 'recipe')}.` : `${plural(found.length, 'recipe')} you can open, cook and save.`),
     list(found, `search-${found.query}`, update));
 }
 
@@ -63,7 +78,7 @@ export function browseLibrary(update) {
   const asked = Boolean(view.browse || view.have.trim());
   const index = asked ? ready(update) : library();
   const pick = kind => { view.browse = view.browse === kind ? '' : kind; view.more = ''; update(); };
-  const found = !index ? [] : view.have.trim() ? usingWhatYouHave(view.have).map(({ entry: recipe, used, missing }) => ({ ...recipe, fit: missing ? `uses ${used}, needs ${missing} more` : 'you have it all' })) : view.browse ? ofKind(view.browse) : [];
+  const found = !index ? [] : view.have.trim() ? using(kitchenList(view.have) ?? view.have) : view.browse ? ofKind(view.browse) : [];
   return h('section', { class: 'library browse', 'aria-labelledby': 'browse-title' },
     h('h2', { id: 'browse-title' }, 'Find something to cook'),
     h('p', { class: 'library-note', role: 'status' }, asked && broken ? 'The recipe library didn’t load. Check the connection.' : asked && !index ? 'Opening the recipe library…' : 'Thousands of recipes from the Wikibooks Cookbook. Open one to cook it, then save the ones you like.'),

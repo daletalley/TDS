@@ -74,6 +74,6 @@ export function addScreen(app) {
   body.append(
     h('div', { class: 'eyebrow' }, glyph('lock'), 'Free · Private · No sign-up'),
     h('h1', { tabindex: -1 }, 'Clean up a messy ', h('span', { class: 'marked' }, 'customer list')),
-    h('p', { class: 'lead' }, 'Fixes names, phone numbers, emails and dates, removes repeats, and asks you about anything it isn’t sure of.'), below);
+    h('p', { class: 'lead' }, 'Fixes names, phone numbers, emails, and dates, removes repeats, and asks you about anything it isn’t sure of.'), below);
   return { root: drop, update };
 }

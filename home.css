@@ -19,7 +19,7 @@
 .try-name, .try-caret { grid-area: 2 / 1; } .try-caret { align-self: center; justify-self: start; width: 4px; height: .84em; margin: 0 0 .04em 2px; border-radius: 2px; background: #176bea; pointer-events: none; transition: opacity .2s; animation: blink 1.25s ease-in-out infinite; } .try-name:focus + p + .try-caret { opacity: 0; animation: none; }
 @keyframes blink { 0%,42% { opacity: 1; } 58%,86% { opacity: 0; } }
 .try-hint { margin: 12px 0 0; font-size: var(--t5); font-weight: 500; text-wrap: balance; }
-.try-pause { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 600 15px/1 var(--sans); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; opacity: .72; cursor: pointer; } .try-pause[hidden] { display: none; } @media (hover: hover) { .try-pause:hover { opacity: 1; } }
+.try-pause { visibility: hidden; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 600 15px/1 var(--sans); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; opacity: .72; cursor: pointer; } .try-pause[hidden] { display: none; } @media (prefers-reduced-motion: reduce) { .try-pause { display: none; } } @media (hover: hover) { .try-pause:hover { opacity: 1; } }
 .try-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 14px; }
 .try-kinds { position: relative; display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .try-kinds button { padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink); font-size: var(--t5); font-weight: 600; opacity: .62; transition: opacity .25s, scale .25s var(--tds-ease); } .try-kinds button:active { scale: .95; }
@@ -149,7 +149,7 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
 .write-else { text-wrap: balance; } .write-else a { display: inline; padding: 10px 0; }
 .letter input:not([type=checkbox]) { text-overflow: ellipsis; }
 @media (hover: none) { .home .letter .button-primary:hover { background: var(--ink); } }
-@media (max-width: 620px) { .write-else a { display: block; width: fit-content; margin-top: 2px; padding: 8px 0; } .home .footer-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; width: 100%; } }
+@media (max-width: 620px) { .write-else a { display: block; width: fit-content; margin-top: 2px; padding: 8px 0; } }
 
 /* The header takes the color of the room it is over */
 .home .topbar::before { transition: inset .45s var(--tds-ease), background-color .45s, border-color .45s, box-shadow .45s; } .home .topbar :is(.brand,.brand span,.nav a,.menu) { transition: color .35s, background-color .2s, border-color .35s; }
@@ -279,4 +279,3 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
 .try-more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .try-more[hidden] { display: none; } .try-more::after { content: " →"; white-space: pre; }
 /* The footer snake passes under the words: each line of text sits on a slip of the footer's own white with soft edges, so a scrap fades under it and never crosses a letter. */
 .home .site-footer :is(.footer-identity p, .footer-links a, .footer-meta p, .footer-contact a, .brand strong) { background: #fff; box-decoration-break: clone; -webkit-box-decoration-break: clone; box-shadow: 0 0 10px 9px #fff; width: fit-content; }
-@media (max-width: 360px) { .home .footer-links { grid-template-columns: 1fr; } }

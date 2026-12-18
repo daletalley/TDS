@@ -303,10 +303,22 @@ function holdHistory(dialog) {
       stepping = true;
       // This Back is the sheet's own: windows opened since it closed stay open, and a sheet that opened meanwhile takes a new entry.
       // Every listener for this popstate sees `stepping` before it is cleared.
-      window.addEventListener('popstate', () => setTimeout(() => {
-        stepping = false;
-        if (holding) history.pushState({ ...history.state, sheet: true }, '');
-      }), { once: true });
+      // The Back lands where the sheet's entry was opened from. A link followed while it is on its way is undone by it, so it is followed again once the Back is home.
+      const home = location.href;
+      let meanwhile = '';
+      const settle = () => {
+        window.removeEventListener('popstate', step);
+        clearTimeout(late);
+        setTimeout(() => {
+          stepping = false;
+          if (holding) { if (history.state?.sheet !== true) history.pushState({ ...history.state, sheet: true }, ''); }
+          else if (meanwhile && location.href === home) location.assign(meanwhile);
+        });
+      };
+      const step = () => { if (location.href === home) settle(); else meanwhile = location.href; };
+      // A Back that never comes home, because another Back went past it, still ends the step.
+      const late = setTimeout(settle, 1000);
+      window.addEventListener('popstate', step);
       history.back();
     });
   }, { once: true });
@@ -410,12 +422,18 @@ export function toast(message, action) {
 }
 
 /** `message` is for screens that do not already say where the file went. A CSV starts with a byte order mark, so Excel reads it as UTF-8. */
+const lastSaved = new Map();
 export function download(name, text, type, message) {
+  // A double or triple tap saves one file, not "name-1.csv" and "name-2.csv" next to it.
+  const now = Date.now();
+  if (now - (lastSaved.get(name) ?? -Infinity) < 1500) return false;
+  lastSaved.set(name, now);
   const marked = type === 'text/csv' && typeof text === 'string' && !text.startsWith('\uFEFF') ? `\uFEFF${text}` : text;
   const url = URL.createObjectURL(new Blob([marked], { type: `${type};charset=utf-8` }));
   h('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   if (message) toast(`${message} Look in your Downloads folder.`);
+  return true;
 }
 
 export const plural = (count, one, many = `${one}s`) => `${count.toLocaleString()} ${count === 1 ? one : many}`;

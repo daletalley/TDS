@@ -82,6 +82,12 @@ export function openEditor(recipe, found) {
     }
     async function save(event) {
       event.preventDefault();
+      // One save at a time, so a double tap on Save gives one save and one message.
+      if (form.getAttribute('aria-busy') === 'true') return;
+      form.setAttribute('aria-busy', 'true');
+      try { await saveNow(); } finally { form.removeAttribute('aria-busy'); }
+    }
+    async function saveNow() {
       const input = Object.fromEntries(new FormData(form));
       const update = list => saveRecipe(list, input, id);
       const problems = Object.entries(problemsIn(input, recipe));

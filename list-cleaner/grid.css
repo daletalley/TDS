@@ -1,5 +1,5 @@
 /* The table: a white card with a frosted header. Rows are placed by the script, and every row shares the same column widths. */
-.sheet-frame { position: relative; flex: 1; width: calc(100% - 48px); max-width: 1552px; min-height: 320px; margin: 0 auto 24px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line); overflow: hidden; font-family: var(--data); }
+.sheet-frame { position: relative; flex: 1; width: calc(100% - 2 * var(--edge)); max-width: 1552px; min-height: 320px; margin: 0 auto 24px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line); overflow: hidden; font-family: var(--data); }
 .sheet { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; }
 .sheet-probe { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; white-space: nowrap; height: 2.6em; font-size: 15px; }
 .sheet-row { display: grid; grid-template-columns: var(--columns); }

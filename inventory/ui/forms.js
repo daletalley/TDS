@@ -36,25 +36,31 @@ function formDialog({ title, detail, fields, submit, save, remove, draft }) {
   // A new part's typing is kept for this tab, so a reload or a swipe back and return doesn't lose it.
   const kept = draft && (() => { try { return JSON.parse(sessionStorage.getItem(draft)); } catch { return null; } })();
   const forget = () => { if (draft) try { sessionStorage.removeItem(draft); } catch { /* Nothing kept. */ } };
+  // A double tap saves once: while one save is under way, the form ignores the next.
+  let busy = false;
+  const once = async (form, task) => {
+    if (busy) return;
+    busy = true;
+    form.setAttribute('aria-busy', 'true');
+    try { await task(); }
+    catch (error) { showErrors(form, error); }
+    finally { busy = false; form.removeAttribute('aria-busy'); }
+  };
   const dialog = openDialog({
     label: title,
     build: ({ close }) => [h('form', {
       novalidate: true,
-      onsubmit: async event => {
+      onsubmit: event => {
         event.preventDefault();
         const form = event.currentTarget;
-        try { await save(Object.fromEntries(new FormData(form)), () => { forget(); close(); }); }
-        catch (error) { showErrors(form, error); }
+        return once(form, () => save(Object.fromEntries(new FormData(form)), () => { forget(); close(); }));
       },
       ...(draft && { oninput: event => { try { sessionStorage.setItem(draft, JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)))); } catch { /* Not kept. */ } } })
     },
     dialogHeader(title, detail, close),
     h('div', { class: 'dialog-body form-grid' }, fields),
     h('footer', { class: 'dialog-foot' },
-      remove && button(remove.label, async event => {
-        const { form } = event.currentTarget;
-        try { await remove.run(close); } catch (error) { showErrors(form, error); }
-      }, { kind: 'quiet danger push', key: 'delete' }),
+      remove && button(remove.label, event => once(event.currentTarget.form, () => remove.run(close)), { kind: 'quiet danger push', key: 'delete' }),
       button('Cancel', () => { forget(); close(); }), h('button', { class: 'button primary', type: 'submit' }, submit)))]
   });
   // On iPhone, swiping back closes the sheet rather than leaving the app.

@@ -74,6 +74,9 @@ main, .site-footer { position: relative; z-index: 2; }
 .footer-identity > p { margin: 0; font-size: var(--t6); color: var(--tds-muted); }
 .footer-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .footer-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t6); color: var(--tds-muted); }
+/* On phones the footer links sit in two even columns on every page, so no link is left alone on a line. */
+@media (max-width: 620px) { .footer-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 24px; width: 100%; } }
+@media (max-width: 360px) { .footer-links { grid-template-columns: 1fr; } }
 @media (hover: hover) { .nav a:hover { background: var(--tds-accent-soft); color: var(--tds-accent-strong); } .footer-links a:hover, .footer-contact a:hover { color: var(--tds-accent-strong); } }
 /* Touch gets its feedback on the press itself, since there is no hover to show it. */
 :is(.nav a,.nav-more,.footer-links a,.footer-contact a,.footer-meta a,.brand):active { opacity: .62; transition: opacity 0s; }
@@ -116,7 +119,8 @@ main, .site-footer { position: relative; z-index: 2; }
 /* Short screens (a phone on its side): a slimmer bar, closer to the top. */
 @media (max-height: 500px) and (orientation: landscape) { .topbar { top: 8px; margin-top: 8px; min-height: 56px; padding-block: 6px; } }
 @media (max-width: 390px) { .hero-actions { flex-direction: column; width: 100%; } .hero-actions .button { width: 100%; } .process { grid-template-columns: 1fr; } .contact-form { padding: 20px; } }
-.footer-meta p a { display: inline-block; padding: 12px 4px; }
+/* A taller tap area without widening the gap after the dot: the side padding is taken back with a negative margin. */
+.footer-meta p a { display: inline-block; padding: 12px 4px; margin-inline: -4px; }
 .site-card .text-link { max-width: 100%; flex-wrap: wrap; overflow-wrap: anywhere; }
 .point { padding-top: 20px; border-top: 1px solid #c7d2e1; }
 .point h3 { margin-bottom: 10px; }
@@ -145,7 +149,7 @@ main, .site-footer { position: relative; z-index: 2; }
 .nav-apps { position: absolute; top: calc(100% + 14px); left: 50%; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: 540px; padding: 10px; border: 1px solid var(--tds-border); border-radius: 18px; background: #fff; box-shadow: 0 30px 60px -18px rgb(16 20 28 / .3), 0 2px 6px rgb(16 20 28 / .06); translate: -50% -8px; opacity: 0; visibility: hidden; transition: opacity .18s, translate .35s var(--tds-ease), visibility 0s .35s; }
 .nav-apps::before { content: ""; position: absolute; inset: -16px 0 auto; height: 16px; }
 .nav-group.is-open .nav-apps { translate: -50% 0; opacity: 1; visibility: visible; transition: opacity .22s, translate .45s var(--tds-ease), visibility 0s; }
-@media (hover: hover) and (min-width: 761px) { .nav-group:hover .nav-apps { translate: -50% 0; opacity: 1; visibility: visible; transition: opacity .22s, translate .45s var(--tds-ease), visibility 0s; } }
+@media (hover: hover) and (min-width: 761px) { .nav-group:hover:not(.is-hushed) .nav-apps { translate: -50% 0; opacity: 1; visibility: visible; transition: opacity .22s, translate .45s var(--tds-ease), visibility 0s; } }
 html .topbar .nav .nav-apps a.nav-app { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; min-height: 0; padding: 10px; border-radius: 12px; color: var(--tds-ink); background: transparent; }
 @media (hover: hover) { html .topbar .nav .nav-apps a.nav-app:hover { background: #f2f3f6; } } html .topbar .nav .nav-apps a.nav-app:focus-visible { background: #f2f3f6; }
 .nav-app img, .nav-app-cell { grid-row: span 2; width: 40px; height: 40px; border-radius: 10px; transition: scale .3s var(--tds-ease); } .nav-app:hover img, .nav-app:hover .nav-app-cell { scale: 1.06; }
@@ -170,7 +174,7 @@ html .topbar .nav .nav-apps a.nav-apps-all:hover { background: #2a3140; } .nav-a
   .nav-apps { left: auto; right: 10px; top: calc(100% + 10px); translate: 0 -8px; }
   .nav-group.is-open .nav-apps { translate: 0 0; }
 }
-@media (hover: hover) and (min-width: 761px) and (max-width: 1180px) { .nav-group:hover .nav-apps { translate: 0 0; } }
+@media (hover: hover) and (min-width: 761px) and (max-width: 1180px) { .nav-group:hover:not(.is-hushed) .nav-apps { translate: 0 0; } }
 /* Just above phone width there isn't room for every link and the button on one line; Contact is already in the menu. */
 @media (min-width: 761px) and (max-width: 800px) { .header-cta { display: none; } }
 /* Automation drop-down: the four things it does, in order, in the Apps panel's style but one column. */

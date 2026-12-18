@@ -42,10 +42,12 @@
         const blank = field.required && !field.value.trim();
         // An address needs a dot after the @ (joe@gmail is a typo, not an address Dale can answer).
         const loose = !blank && field.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(field.value.trim());
-        field.setCustomValidity(blank ? 'Please complete this field.' : loose ? 'Enter a valid email address.' : '');
+        // Each field says what it needs in the letter's own voice (its data-error), not the browser's.
+        const needed = field.dataset.error || 'Please fill this in.';
+        field.setCustomValidity(blank ? needed : loose ? 'Enter a valid email address.' : '');
         if (field.checkValidity()) { clearError(field); return; }
         if (!firstInvalid) firstInvalid = field;
-        const reason = field.type === 'email' && field.value ? 'Enter a valid email address.' : 'Please complete this field.';
+        const reason = field.type === 'email' && field.value ? 'Enter a valid email address.' : needed;
         // A message that's already showing stays put instead of arriving again.
         if (document.getElementById(`${field.id}-error`)?.textContent === reason) return;
         clearError(field);
@@ -143,7 +145,7 @@
     function showSent({ name, email }) {
       const panel = document.createElement('div');
       panel.className = 'contact-sent';
-      panel.innerHTML = '<span class="sent-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h3 tabindex="-1">Message sent</h3><p data-sent-to></p><p>Need to talk sooner? Call <a href="tel:19139404441">913-940-4441</a>.</p><button class="button button-secondary" type="button">Send another message</button>';
+      panel.innerHTML = '<span class="sent-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h3 tabindex="-1">Message sent</h3><p data-sent-to></p><p>Need to talk sooner? Call <a href="tel:+19139404441">913-940-4441</a>.</p><button class="button button-secondary" type="button">Send another message</button>';
       panel.querySelector('[data-sent-to]').textContent = `Thanks, ${name.trim().split(/\s+/)[0]}. Your message is on its way to Dale, who will reply to ${email.trim()}.`;
       panel.querySelector('button').addEventListener('click', () => {
         panel.remove();
@@ -165,10 +167,10 @@
     function showDraft(values, payload) {
       const subject = subjectFor(payload);
       const lines = [
-        `Name: ${values.name}`, values.business && `Business: ${values.business}`, `Email: ${values.email}`,
-        values.interest && `Project interest: ${interests[values.interest] || values.interest}`,
-        values.tools && `Current tools: ${values.tools}`, '', values.message, '', `Source: ${payload.source}`
-      ].filter(line => line !== undefined && line !== false);
+        `Name: ${values.name}`, values.business ? `Business: ${values.business}` : undefined, `Email: ${values.email}`,
+        values.interest ? `Project interest: ${interests[values.interest] || values.interest}` : undefined,
+        values.tools ? `Current tools: ${values.tools}` : undefined, '', values.message, '', `Source: ${payload.source}`
+      ].filter(line => line !== undefined);
       const body = lines.join('\n');
       if (!draft) {
         draft = document.createElement('div');

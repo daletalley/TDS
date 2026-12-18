@@ -24,8 +24,8 @@ export const bayOf = (workspace, item) => workspace.bays.find(bay => bay.code ==
 export const itemsByBin = workspace => new Map(workspace.items.filter(item => item.bin).map(item => [item.bin, item]));
 export const unshelved = workspace => workspace.items.filter(item => !item.bin);
 
-export function vacantBins(workspace, bays = workspace.bays) {
-  const taken = itemsByBin(workspace);
+/** `taken` is itemsByBin(workspace), for a caller placing many items that keeps its own up to date. */
+export function vacantBins(workspace, bays = workspace.bays, taken = itemsByBin(workspace)) {
   return bays.flatMap(binsIn).filter(bin => !taken.has(bin.code));
 }
 
@@ -68,25 +68,28 @@ function buildBin(workspace, text, name) {
 }
 
 /** The first free spot on a shelf, adding a row when it is full. Null when it cannot grow any more. */
-function spotOn(workspace, bay) {
-  const [free] = vacantBins(workspace, [bay]);
+function spotOn(workspace, bay, taken) {
+  const [free] = vacantBins(workspace, [bay], taken);
   if (free) return { workspace, code: free.code };
   return bay.shelves < MAX_SHELVES ? buildBin(workspace, binCode(bay, bay.shelves + 1, 1)) : null;
 }
 
-/** Where an item goes: the bin it asks for, or room on its shelf, by code or by name. Asking for neither is fine too. */
-export function claimBin(workspace, { bin = '', bay: code = '', location = '' }, itemId) {
+/**
+ * Where an item goes: the bin it asks for, or room on its shelf, by code or by name. Asking for neither is fine too.
+ * `taken`, when given, is itemsByBin(workspace), so a long import doesn't rebuild it for every row.
+ */
+export function claimBin(workspace, { bin = '', bay: code = '', location = '' }, itemId, taken) {
   if (clean(bin)) {
     const built = buildBin(workspace, bin, clean(location, 40));
     if (!built) throw new ValidationError({ bin: 'Use a spot like A-2-1.' });
-    const holder = workspace.items.find(item => item.bin === built.code && item.id !== itemId);
-    if (holder) throw new ValidationError({ bin: `${built.code} already holds ${holder.name}.` });
+    const holder = taken ? taken.get(built.code) : workspace.items.find(item => item.bin === built.code && item.id !== itemId);
+    if (holder && holder.id !== itemId) throw new ValidationError({ bin: `${built.code} already holds ${holder.name}.` });
     return built;
   }
   const name = clean(location, 40);
   if (!code && !name) return { workspace, code: '' };
   for (const bay of workspace.bays.filter(entry => (code ? entry.code === code : entry.name === name))) {
-    const spot = spotOn(workspace, bay);
+    const spot = spotOn(workspace, bay, taken);
     if (spot) return spot;
   }
   if (code) throw new ValidationError({ bay: 'That shelf is full.' });

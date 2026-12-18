@@ -11,11 +11,18 @@ const input = (name, props = {}) => h('input', { name, type: 'text', autocomplet
 
 /** A dialog around one form. `submit` throws a readable message when something is missing. `typing` opens a phone's keyboard too. */
 function formDialog({ title, fields, submitLabel, submit, typing = false }) {
+  // One save at a time: a double tap on Create space makes one space, not two.
+  let busy = false;
   const dialog = openDialog({ label: title, build: ({ close }) => [h('form', { novalidate: true, onsubmit: async event => {
     event.preventDefault();
+    if (busy) return;
+    busy = true;
+    const form = event.currentTarget;
     const note = dialog.element.querySelector('.form-problem');
-    try { await submit(Object.fromEntries(new FormData(event.currentTarget)), close); }
+    form.setAttribute('aria-busy', 'true');
+    try { await submit(Object.fromEntries(new FormData(form)), close); }
     catch (error) { note.textContent = error.message; note.hidden = false; }
+    finally { busy = false; form.removeAttribute('aria-busy'); }
   } },
   dialogHeader(title, null, close),
   h('div', { class: 'dialog-body' }, fields(), h('p', { class: 'form-problem notice', role: 'alert', hidden: true })),

@@ -6,10 +6,19 @@
   const groups = [...document.querySelectorAll('.nav-group')];
   const showApps = (open, only) => groups.forEach(group => { const on = open && group === only; group.classList.toggle('is-open', on); group.querySelector('.nav-more').setAttribute('aria-expanded', String(on)); });
   groups.forEach(group => { const button = group.querySelector('.nav-more'); button.addEventListener('click', () => showApps(button.getAttribute('aria-expanded') !== 'true', group)); });
+  // While the phone menu is open, the page behind it is out of reach for screen readers too, not only for Tab:
+  // VoiceOver swipes ignore the Tab loop, so everything outside the bar is made inert until the menu closes.
+  let shut = [];
+  const shutPage = open => {
+    shut.forEach(node => { node.inert = false; });
+    shut = open ? [...document.body.children].filter(node => !node.matches('.topbar, script, style, template') && !node.inert) : [];
+    shut.forEach(node => { node.inert = true; });
+  };
   const closeMenu = (restoreFocus = false) => {
     showApps(false);
     const wasOpen = document.body.classList.contains('menu-open');
     document.body.classList.remove('menu-open');
+    shutPage(false);
     menu?.setAttribute('aria-expanded', 'false');
     if (menu) menu.textContent = 'Menu';
     if (restoreFocus && wasOpen) menu?.focus();
@@ -21,6 +30,7 @@
     const open = document.body.classList.toggle('menu-open');
     menu.setAttribute('aria-expanded', String(open));
     menu.textContent = open ? 'Close' : 'Menu';
+    shutPage(open && mobile.matches);
     // A tap leaves focus alone; a keyboard press (no pointer position) moves it into the menu.
     if (open && event.detail === 0) requestAnimationFrame(() => inMenu()[1]?.focus());
   });
@@ -46,6 +56,11 @@
     }
   });
   document.addEventListener('keydown', event => {
+    // A panel opened by the pointer resting on it closes on Escape too, and stays closed until the pointer leaves.
+    if (event.key === 'Escape') groups.filter(group => group.matches(':hover') && !group.classList.contains('is-hushed')).forEach(group => {
+      group.classList.add('is-hushed');
+      group.addEventListener('pointerleave', () => group.classList.remove('is-hushed'), { once: true });
+    });
     const more = document.querySelector('.nav-more[aria-expanded=true]');
     if (event.key === 'Escape' && more && !document.body.classList.contains('menu-open')) { showApps(false); more.focus(); return; }
     if (event.key === 'Escape') closeMenu(true);
@@ -59,6 +74,17 @@
   });
   mobile.addEventListener('change', () => closeMenu());
   if (menu && nav) document.body.classList.add('nav-ready');
+  // The big price fills the width of a phone. If someone widens the letter spacing to read it (WCAG text spacing),
+  // it shrinks to stay whole instead of being cut off at the edge of the screen.
+  document.querySelectorAll('.price-sum').forEach(sum => {
+    const figure = sum.firstElementChild;
+    if (!figure || !window.ResizeObserver) return;
+    new ResizeObserver(() => {
+      sum.style.removeProperty('font-size');
+      const room = sum.clientWidth, wide = figure.getBoundingClientRect().width;
+      if (wide > room) sum.style.setProperty('font-size', `${Math.floor(parseFloat(getComputedStyle(sum).fontSize) * room / wide)}px`, 'important');
+    }).observe(figure);
+  });
   const interest = new URLSearchParams(location.search).get('interest');
   const select = document.querySelector('select[name="interest"]');
   const choose = value => { if (select && [...select.options].some(option => option.value === value)) select.value = value; };

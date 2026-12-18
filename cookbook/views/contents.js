@@ -5,6 +5,7 @@ import { coverRecipe } from '../plan.js';
 import { findRecipes, inOrder, isSample, totalTime, yieldText } from '../domain.js';
 import { bringBack, deleted, deleteRecipes, plan, recipes, view } from '../state.js';
 import { linkButton, picture, timingOf, titleText } from './parts.js';
+import { fits, kitchenList } from '../search.js';
 import { openAdd } from './add.js';
 import { browseLibrary, libraryFound, libraryResults, libraryWaiting } from './library.js';
 
@@ -97,9 +98,13 @@ export function contentsView({ update }) {
 
 /** Everything under the search box: the cook's own recipes that match, then the library's, then the ways to find more. */
 function results(all, update, pick) {
-  const shown = findRecipes(all, view);
   const query = view.query.trim();
   const found = query ? libraryFound(query, { category: view.category, own: new Set(all.map(recipe => recipe.id)), update }) : [];
+  // What is in the kitchen ("eggs, spinach, feta") finds the cook's own recipes that use any of it, as it does the library's.
+  const using = have => fits(all.filter(recipe => !view.category || recipe.category === view.category), have).map(({ entry }) => entry);
+  const have = kitchenList(query);
+  let shown = have ? using(have) : findRecipes(all, view);
+  if (!have && !shown.length && found?.have && !found.pending) shown = using(query.replace(/\s+/g, ','));
   const more = found?.length ? libraryResults(query, found, update) : (!found || found.pending) && libraryWaiting();
   return [
     h('p', { class: 'sr-only', role: 'status', key: 'shown-said', keep: 'shown-said' }, `${plural(shown.length, 'recipe')} shown`),

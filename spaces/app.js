@@ -206,8 +206,10 @@ function drawTabs(data) {
   if (names === namesShown) return;
   const first = !namesShown;
   namesShown = names;
-  const moving = [...tabs.map(({ element }) => element), find('new-space')].map(element => [element, leftOf(element)]);
-  const wide = strip.offsetWidth;
+  // The first names replace a stand-in that held their row's height. Nothing slides then, so nothing is measured.
+  if (first) strip.querySelector('.tab-wait')?.remove();
+  const moving = first ? [] : [...tabs.map(({ element }) => element), find('new-space')].map(element => [element, leftOf(element)]);
+  const wide = first ? 0 : strip.offsetWidth;
   const known = new Map(tabs.map(({ element }) => [element.dataset.dropSpace, element]));
   const elements = data.folders.map(({ id, emoji, name }) => {
     const label = `${emoji ? `${emoji} ` : ''}${name}`;
@@ -337,7 +339,8 @@ stage.addEventListener('click', event => {
   if (area && area !== document.activeElement && !event.target.closest('button')) writeInNote(area, { x: event.clientX, y: event.clientY });
 });
 stage.append(h('div', { class: 'first' }, h('div', { class: 'blocks' }), h('h2', {}, 'Make your first space'), h('p', {}, 'A space holds things that belong together, like work or home.'), button('New space', () => dialogs.folder(), { kind: 'solid', icon: 'plus', key: 'first-space' })));
-find('find').append(icon('search'), h('span', { class: 'find-label' }, 'Search or paste a web address'), h('kbd', { 'aria-hidden': 'true' }, /Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'));
+find('find').setAttribute('aria-label', 'Search every space, or paste a link');
+find('find').append(icon('search'), h('span', { class: 'find-label', 'aria-hidden': 'true' }, h('span', { class: 'long' }, 'Search or paste a link'), h('span', { class: 'short' }, 'Search or paste')), h('kbd', { 'aria-hidden': 'true' }, /Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'));
 find('add').append(icon('plus'), h('span', {}, 'Add'));
 find('settings').append('Settings');
 find('new-space').append(icon('plus'), h('span', {}, 'New space'), h('b', { class: 'short', 'aria-hidden': 'true' }, 'Space'));

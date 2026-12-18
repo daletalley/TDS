@@ -10,9 +10,13 @@
   document.head.append(make('style', { textContent: `
     @media (display-mode: standalone) { .home-arrow { display: none !important; } }
     /* Until the app draws its first screen, its main area holds nothing but the noscript line. */
-    :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening) { display: grid !important; grid-template: none !important; align-content: center !important; justify-items: center !important; gap: 16px !important; min-height: 60vh !important; }
-    :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening)::before { content: ''; width: 32px; height: 32px; border: 3px solid; border-right-color: transparent; border-radius: 50%; opacity: 0; animation: shell-turn .8s linear infinite, shell-show .2s .4s forwards; }
-    :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening)::after { content: 'Opening ${name}…'; font: 500 17px system-ui, sans-serif; opacity: 0; animation: shell-show .2s .4s forwards; }
+    /* It fills the screen, and what comes after it (the footer) waits out of sight, so nothing jumps when the first screen arrives. */
+    :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening) { display: grid !important; grid-template: none !important; align-content: center !important; justify-items: center !important; gap: 16px !important; min-height: calc(100svh - 120px) !important; }
+    html:not([data-broke]) main:not(:has(> :not(noscript))) ~ footer { visibility: hidden !important; }
+    /* The spinner and its words are plain boxes in the middle, whatever the app itself does with main's ::before and ::after. */
+    :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening)::before, :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening)::after { position: static !important; inset: auto !important; margin: 0 !important; padding: 0 !important; scale: none !important; translate: none !important; box-shadow: none !important; background: none !important; pointer-events: none; }
+    :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening)::before { content: '' !important; width: 32px; height: 32px; border: 3px solid !important; border-right-color: transparent !important; border-radius: 50% !important; opacity: 0; animation: shell-turn .8s linear infinite, shell-show .2s .4s forwards !important; }
+    :is(html:not([data-broke]) main:not(:has(> :not(noscript))), .shell-opening)::after { content: 'Opening ${name}…' !important; width: auto !important; height: auto !important; border: 0 !important; border-radius: 0 !important; font: 500 17px system-ui, sans-serif; opacity: 0; animation: shell-show .2s .4s forwards !important; }
     .shell-opening { position: fixed; z-index: 2147483646; min-height: 0 !important; pointer-events: none; }
     @keyframes shell-turn { to { transform: rotate(1turn); } } @keyframes shell-show { to { opacity: 1; } }
     @media (prefers-reduced-motion: no-preference) {

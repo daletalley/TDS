@@ -7,7 +7,7 @@ import { countOf } from './format.js';
 import { emptyBin, partTile, statusWord, usable } from './pieces.js';
 import { flies, lasts, moves, rolls } from './motion.js';
 import { itemForm } from './forms.js';
-import { importDialog, startOwn } from './files.js';
+import { importDialog, showSamples, startOwn } from './files.js';
 import { hasSample } from '../demo.js';
 
 function partRow(item) {
@@ -61,6 +61,13 @@ function needsCard(workspace) {
 /** What was searched for, written as a part's name. */
 const asName = query => query.trim().replace(/\s+/g, ' ').replace(/^\p{Ll}/u, letter => letter.toUpperCase());
 
+/** What a search found, for anyone who can't see the list change. Quiet when nothing is searched for. */
+const searchSaid = count => {
+  const query = view.query.trim();
+  if (!query) return '';
+  return `${plural(count, 'part')} ${count === 1 ? 'matches' : 'match'} “${query}”`;
+};
+
 export function homePage() {
   const { data: workspace } = store;
   const items = stock.itemsInWalkingOrder(workspace).filter(item => stock.matchesQuery(workspace, item, view.query));
@@ -68,7 +75,8 @@ export function homePage() {
   const openOnly = event => { if (event.key === 'Enter' && items.length === 1 && view.query.trim()) location.hash = `#/part/${items[0].id}`; };
   if (!workspace.items.length) {
     return [h('h1', { class: 'sr-only' }, 'Parts'), h('div', { class: 'empty' }, emptyBin(), h('h2', {}, 'No parts yet'), h('p', {}, 'Add the first thing on your shelf, or bring in a list you already have.'),
-      h('div', { class: 'actions' }, button('Add a part', () => itemForm(), { kind: 'primary', key: 'add' }), button('Load a list', importDialog, { key: 'import' })))];
+      h('div', { class: 'actions' }, button('Add a part', () => itemForm(), { kind: 'primary', key: 'add' }), button('Load a list', importDialog, { key: 'import' })),
+      h('button', { type: 'button', class: 'text-button', key: 'show-samples', onclick: showSamples }, 'Or look around the sample shop'))];
   }
   return [
     h('h1', { class: 'sr-only' }, 'Parts'),
@@ -81,7 +89,9 @@ export function homePage() {
       h('div', { class: 'home-list', keep: 'home-list' },
         h('input', { type: 'search', key: 'search', keep: 'search', class: 'big-search', 'aria-label': 'Find a part', placeholder: 'Find a part', autocomplete: 'off', value: view.query, oninput: search, onkeydown: openOnly }),
         button('Add a part', () => itemForm(null, { name: items.length ? '' : asName(view.query) }), { key: 'add', keep: 'add', icon: 'plus' }),
-        items.length ? shelfList(items) : h('div', { class: 'empty', role: 'status', ...moves('no-match') }, emptyBin(), h('h2', {}, `No parts match “${view.query.trim()}”`),
+        // Always here, so a screen reader hears each new search: only its words change.
+        h('p', { class: 'sr-only', role: 'status', key: 'search-said', keep: 'search-said' }, searchSaid(items.length)),
+        items.length ? shelfList(items) : h('div', { class: 'empty', ...moves('no-match') }, emptyBin(), h('h2', {}, `No parts match “${view.query.trim()}”`),
           h('div', { class: 'actions' }, button('Add it as a part', () => itemForm(null, { name: asName(view.query) }), { kind: 'primary', key: 'add-match' }), button('Show all parts', () => { view.query = ''; refresh(); document.querySelector('[data-key=search]').focus(); }, { key: 'clear-search' })))))
   ];
 }

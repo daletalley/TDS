@@ -51,11 +51,12 @@ export function validateItem(workspace, input, itemId) {
   return { item, quantity };
 }
 
-export function saveItem(workspace, input, itemId) {
-  const existing = workspace.items.find(entry => entry.id === itemId);
+/** `taken` is optional: itemsByBin(workspace), kept by a caller saving many parts in a row. */
+export function saveItem(workspace, input, itemId, taken) {
+  const existing = itemId === undefined ? undefined : workspace.items.find(entry => entry.id === itemId);
   const { item, quantity } = validateItem(workspace, existing ? { ...input, quantity: existing.quantity } : input, itemId);
   const autoSku = item.sku === existing?.sku ? existing.autoSku : input.autoSku;
-  const home = claimBin(workspace, existing ? { bin: input.bin || existing.bin } : input, itemId);
+  const home = claimBin(workspace, existing ? { bin: input.bin || existing.bin } : input, itemId, taken);
   if (existing) {
     return { ...home.workspace, items: workspace.items.map(entry => (entry.id === itemId ? { ...entry, ...item, autoSku: Boolean(autoSku), bin: home.code, updatedAt: timestamp() } : entry)) };
   }

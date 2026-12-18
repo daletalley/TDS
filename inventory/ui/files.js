@@ -4,7 +4,7 @@ import * as stock from '../domain.js';
 import { change } from './changes.js';
 import { store } from './session.js';
 import { confirmChange, focusFirstField } from './forms.js';
-import { demoWorkspace, hasSample, withoutSample } from '../demo.js';
+import { demoWorkspace, hasOwnParts, hasSample, withoutSample } from '../demo.js';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
@@ -16,6 +16,13 @@ export const saveBackup = () => download(`inventory-backup-${today()}.json`, JSO
 function fileDialog({ title, help, accept, submit, read }) {
   let found = null;
   let problem = '';
+  let loading = false;
+  // A double tap on Load loads once.
+  const load = () => {
+    if (loading) return;
+    loading = true;
+    change(found.update, found.message, { onSaved: dialog.close }).catch(() => false).finally(() => { loading = false; });
+  };
   const dialog = openDialog({
     label: title,
     build: ({ close, refresh }) => [
@@ -32,7 +39,7 @@ function fileDialog({ title, help, accept, submit, read }) {
         h('p', { class: 'quiet' }, help),
         problem && h('p', { class: 'notice', role: 'alert' }, problem),
         found && h('div', { role: 'status' }, h('strong', {}, found.summary), found.notes?.length > 0 && h('ul', { class: 'quiet' }, found.notes.map(text => h('li', {}, text))))),
-      h('footer', { class: 'dialog-foot' }, button('Cancel', close), button(submit, () => change(found.update, found.message, { onSaved: close }), { kind: 'primary', disabled: !found?.update, key: 'confirm-file' }))
+      h('footer', { class: 'dialog-foot' }, button('Cancel', close), button(submit, load, { kind: 'primary', disabled: !found?.update, key: 'confirm-file' }))
     ]
   });
   focusFirstField(dialog);
@@ -42,13 +49,15 @@ export const importDialog = () => fileDialog({
   title: 'Load a list', accept: '.csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values', submit: 'Load',
   help: 'A CSV file from a spreadsheet, with a “name” column. It can also have sku (part number), quantity, minimum (order more when down to this), supplier, location, unit, and cost. Parts you already have are matched by part number, or by name, and updated.',
   read: text => {
-    const { added, updated, unchanged, skipped } = stock.importItems(store.data, text);
+    const found = stock.importItems(store.data, text);
+    const { added, updated, unchanged, skipped } = found;
     const counts = [added && `${plural(added, 'new part')}`, updated && `${updated} updated`, unchanged && `${unchanged} already up to date`].filter(Boolean);
     return {
       summary: added + updated ? `${counts.join(', ')}.` : unchanged ? `Nothing to change. ${plural(unchanged, 'part')} already up to date.` : skipped.length ? 'Nothing here can be loaded.' : 'This file has no parts in it.',
       message: `List loaded. ${counts.slice(0, 2).join(', ')}.`,
       notes: skipped.length ? [`${plural(skipped.length, 'row')} will be skipped:`, ...skipped.slice(0, 5), skipped.length > 5 && `and ${plural(skipped.length - 5, 'more row')}.`].filter(Boolean) : [],
-      update: added + updated > 0 && (workspace => stock.importItems(workspace, text).workspace)
+      // Loading uses the list already worked out, unless something changed since the file was read.
+      update: added + updated > 0 && (workspace => (workspace === found.base ? found.workspace : stock.importItems(workspace, text).workspace))
     };
   }
 });
@@ -69,10 +78,14 @@ export const restoreDialog = () => fileDialog({
 
 const UNDO_NOTE = 'You can undo it until you close this page.';
 
+// With none of their own, the empty list offers the samples back, so it is never a one-way door.
 export const startOwn = () => confirmChange({
-  title: 'Start with your own parts?', submit: 'Take the samples away', detail: `This takes the sample parts away. Anything you added stays. ${UNDO_NOTE}`,
+  title: 'Start with your own parts?', submit: 'Take the samples away',
+  detail: `This takes the sample parts away. Anything you added stays. ${hasOwnParts(store.data) ? UNDO_NOTE : 'You can bring them back any time.'}`,
   run: () => change(withoutSample, 'Sample parts taken away.')
 });
+/** Straight back to the sample shop from an empty list. Nothing is lost, and Undo is offered. */
+export const showSamples = () => change(demoWorkspace, 'Sample parts are back.');
 export const clearAll = () => confirmChange({
   title: 'Clear everything?', danger: true, submit: 'Clear everything', detail: `This removes every part, order, and shelf you have here. ${UNDO_NOTE}`,
   run: () => change(stock.emptyWorkspace, 'Everything cleared.')

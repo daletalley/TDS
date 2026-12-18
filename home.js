@@ -309,11 +309,14 @@
     }
   }
   // While the demo plays, a small Pause sits after the hint. Anything the visitor does themselves stops the demo for good.
-  const pause = el('button', 'try-pause', 'Pause demo'); pause.type = 'button'; pause.hidden = true;
+  // It is in the page from the start and only ever turns invisible, so its row never opens or closes under the visitor.
+  const pause = document.querySelector('.try-pause') || el('button', 'try-pause', 'Pause demo'); pause.type = 'button';
+  let playing = false;
+  const showPause = on => { playing = on; pause.style.visibility = on ? 'visible' : ''; };
   // Someone who picks or types an auto shop is pointed to the page written for auto shops.
   const forAuto = el('a', 'try-more', 'See websites made for auto shops'); forAuto.href = 'auto-shop-websites/'; forAuto.hidden = true;
-  const offer = () => { forAuto.hidden = !(look === 'auto' && pause.hidden); };
-  const take = () => { turn++; pause.hidden = true; offer(); };
+  const offer = () => { forAuto.hidden = !(look === 'auto' && !playing); };
+  const take = () => { turn++; showPause(false); offer(); };
   pause.addEventListener('click', () => { take(); input.focus({ preventScroll: true }); });
   const tried = () => document.querySelector('#try-stage')?.classList.add('is-tried');
   if (input && screens.length) {
@@ -363,9 +366,9 @@
     });
     stage.addEventListener('wheel', () => { take(); tried(); }, { passive: true });
     document.addEventListener('pointerdown', event => { if (!stage.contains(event.target)) stage.classList.remove('is-live'); });
-    document.querySelector('#try-hint')?.after(pause);
+    if (!pause.isConnected) document.querySelector('#try-hint')?.after(pause);
     document.querySelector('.try-bar .hero-actions')?.append(forAuto);
-    if (!still.matches && !early) { pause.hidden = false; show(); }
+    if (!still.matches && !early) { showPause(true); show(); }
     // A keyboard visitor takes over as soon as they press anything, so nothing keeps changing under them.
     addEventListener('keydown', event => { if (!event.metaKey && !event.ctrlKey && event.key !== 'Shift') take(); }, { once: false, passive: true });
     still.addEventListener('change', take);

@@ -17,7 +17,7 @@
   --t1: 1rem; --t2: 1.1875rem; --t3: clamp(1.5rem, 3.2vw, 1.875rem); --t4: clamp(1.875rem, 4.2vw, 2.75rem); --t5: clamp(64px, 11vw, 116px);
   /* One curve for big moves, one for small touches, a spring for things thrown, and a fall for things let go. */
   --move: cubic-bezier(.6, 0, .2, 1); --touch: cubic-bezier(.2, .7, .2, 1); --snap: cubic-bezier(.3, 1.5, .55, 1); --fall: cubic-bezier(.5, 0, .75, .5);
-  --edge: 24px; --wide: 1180px;
+  --edge: max(24px, env(safe-area-inset-left), env(safe-area-inset-right)); --wide: 1180px;
   font: var(--t1)/1.5 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   color: var(--ink); background: var(--page);
 }
@@ -109,7 +109,9 @@ h1:focus { outline: 0; }
 .drop-card.pasting, .drop-card.reading { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 20px; }
 .drop-card.reading { display: grid; justify-items: center; padding: 28px 20px; text-align: center; }
 .drop-card.reading .drop-hint { display: inline-flex; align-items: center; gap: 14px; }
-.drop textarea { width: 100%; min-height: 160px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; font: 0.9375rem/1.6 var(--data); background: var(--sunk); }
+.drop textarea { width: 100%; min-height: 160px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 12px; font: 1rem/1.6 var(--data); background: var(--sunk); }
+/* 16px keeps iPhone from zooming in on focus; a mouse can have the denser size. */
+@media (pointer: fine) { .drop textarea { font-size: .9375rem; } }
 .drop textarea:focus { background: var(--surface); }
 .drop .buttons { margin-top: 2px; }
 .add-foot { display: grid; gap: 2px; margin-top: 18px; color: var(--muted); }
@@ -301,7 +303,7 @@ h1:focus { outline: 0; }
 
 /* ---------- The whole list ---------- */
 .whole { display: flex; flex: 1; flex-direction: column; }
-.whole-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 24px; width: 100%; max-width: 1600px; margin: 0 auto; padding: 16px 24px 14px; }
+.whole-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 24px; width: 100%; max-width: 1600px; margin: 0 auto; padding: 16px var(--edge) 14px; }
 .whole .step-head, .whole-note { grid-column: 1 / -1; }
 .whole h1 { font-size: var(--t3); line-height: 1.15; font-weight: 750; letter-spacing: -.025em; }
 .whole-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
@@ -394,7 +396,7 @@ h1:focus { outline: 0; }
   .whole-bar { justify-content: flex-start; }
 }
 @media (max-width: 600px) {
-  :root { --edge: 16px; --t2: 1.125rem; }
+  :root { --edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); --t2: 1.125rem; }
   .bar { min-height: 56px; padding-block: 6px; }
   .page { padding: 12px var(--edge) 32px; }
   .add { min-height: 0; padding: 26px var(--edge) 36px; }
@@ -442,7 +444,7 @@ h1:focus { outline: 0; }
   .links .button.text { justify-content: flex-start; min-height: 52px; border-radius: 0; background: none; }
   .links .button.text + .button.text { box-shadow: inset 0 1px var(--line); }
   .links .glyph { color: var(--marker-ink); }
-  .whole-head { padding: 10px 16px 12px; }
+  .whole-head { padding: 10px var(--edge) 12px; }
   .whole h1 { font-size: 1.5rem; }
   .whole-bar { gap: 6px; }
   .choice .button { min-height: 44px; }

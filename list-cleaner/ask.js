@@ -188,7 +188,10 @@ function cellCard(app, question, answer) {
     return answer(patch, 'save');
   };
   const about = result.all[cells[0].row].cells.map((cell, index) => [list.source.columns[index], cell, index]).filter(([, cell, index]) => cell.trim() && index !== column).slice(0, 3);
-  const input = h(value.includes('\n') ? 'textarea' : 'input', { key: 'answer', id: 'answer', autocomplete: 'off', spellcheck: 'false', value: problem.choices[0] ?? value });
+  // The right keyboard on a phone: @ and . for an email, the number pad for a phone, and no capital letter slipped in at the start.
+  const kind = result.rules[column]?.type;
+  const keys = kind === 'email' ? { inputmode: 'email', autocapitalize: 'off', autocorrect: 'off' } : kind === 'phone' ? { inputmode: 'tel', autocorrect: 'off' } : {};
+  const input = h(value.includes('\n') ? 'textarea' : 'input', { key: 'answer', id: 'answer', autocomplete: 'off', spellcheck: 'false', ...keys, value: problem.choices[0] ?? value });
   const shown = input.value;
   const same = h('p', { class: 'same-note', id: 'same-note', role: 'status' });
   input.setAttribute('aria-describedby', 'same-note');

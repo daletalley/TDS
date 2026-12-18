@@ -260,14 +260,25 @@ table { width: 100%; border-collapse: collapse; }
   .log li.with-art > .quiet > * + * { display: none; }
 }
 @media (max-width: 374px) {
-  .part-row .bin { width: 42px; height: 42px; border-radius: 13px; }
-  .part-link { gap: 10px; padding-left: 6px; }
+  .part-row .bin { width: 38px; height: 38px; border-radius: 12px; }
+  .part-link { gap: 8px; padding-left: 6px; }
   .figure { font-size: 1.5rem; }
-  .count-by-one { grid-template-columns: 44px minmax(42px, auto) 44px; }
+  /* The bin and the number give a little room back, so a name like “Car batteries” keeps its words whole.
+     The minus and plus keep their full 44px. */
+  .count-by-one { grid-template-columns: 44px minmax(34px, auto) 44px; padding-inline: 2px; }
+  .part-row { gap: 4px; }
   .part-name { font-size: 1.0625rem; }
   .needs-fan .bin:nth-child(n+3) { display: none; }
   .hero-top { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* “10 coming” stays one pill beside the counter on a small phone, and never slides under it. */
+@media (max-width: 400px) {
+  .part-level .word, .part-level .coming { padding-inline: 8px; }
+  .part-level .coming { gap: 5px; }
+  .part-level .coming::before { width: 6px; height: 6px; }
+}
+@media (max-width: 340px) { .part-level .coming::before { display: none; } }
 
 /* Windows high contrast: the current stage keeps a visible frame when its plate colour is dropped. */
 @media (forced-colors: active) {

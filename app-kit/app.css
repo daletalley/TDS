@@ -118,7 +118,7 @@ dialog { color: var(--ink); }
 .toast:popover-open { display: flex; }
 .toast button { min-height: 28px; padding: 0 4px; border: 0; background: none; color: #a6e3c9; font-weight: 650; }
 .toast :focus-visible { outline-color: #fff; }
-.toast > span:first-child { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.toast > span:first-child { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* Windows grow from --from, the button that asked for them, and fold back with --leave. ui.js sets the first and plays the second. */
 @media (prefers-reduced-motion: no-preference) {

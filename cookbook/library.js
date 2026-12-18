@@ -24,6 +24,7 @@ export function loadLibrary() {
   loading ??= read(new URL('index.json', HOME)).then(({ shard, kinds, recipes }) => {
     const entries = recipes.map(([id, title, category, foods, time, servings], position) => ({ id: `wb-${id}`, title, category, ingredients: foods ? foods.split('|') : [], time, servings, shard: Math.floor(position / shard) }));
     index = { kinds, entries, shards: Math.ceil(entries.length / shard), byId: new Map(entries.map(entry => [entry.id, entry])), words: makeIndex(entries) };
+    keepOffline();
     return index;
   }).catch(error => { loading = null; throw error; });
   return loading;
@@ -59,20 +60,25 @@ export function creditFor(recipe) {
 }
 
 /**
- * After the first visit, keep the whole library for when there is no internet. It waits until the device is idle,
- * and skips it when the browser asks to save data or there is little room left.
+ * Once someone has used the library, keep all of it for when there is no internet. Only then: a visit that never
+ * searches or opens a library recipe downloads none of it. It waits until the device is idle, and skips it on a
+ * slow or metered connection, when the browser asks to save data, or when there is little room left.
  */
-export function keepOffline() {
-  const worker = navigator.serviceWorker?.controller;
-  if (!worker || navigator.connection?.saveData) return;
-  const idle = window.requestIdleCallback ?? (run => setTimeout(run, 5000));
+let keeping = false;
+function keepOffline() {
+  const sw = navigator.serviceWorker;
+  if (keeping || !sw || !index) return;
+  const { saveData, effectiveType, type } = navigator.connection ?? {};
+  if (saveData || type === 'cellular' || (effectiveType && effectiveType !== '4g')) return;
+  // On the very first visit the worker takes over a moment later; keep the library then.
+  if (!sw.controller) { sw.addEventListener('controllerchange', keepOffline, { once: true }); return; }
+  keeping = true;
+  const idle = window.requestIdleCallback ?? (run => setTimeout(run, 3000));
   idle(async () => {
     try {
       const { quota = 0, usage = 0 } = await navigator.storage?.estimate?.() ?? {};
       if (quota && quota - usage < 60e6) return;
-      const kept = await caches.match(new URL('index.json', HOME).href);
-      const { shards: count } = kept && !index ? { shards: Math.ceil((await kept.json()).recipes.length / 120) } : await loadLibrary();
-      worker.postMessage({ keep: [new URL('index.json', HOME).href, ...Array.from({ length: count }, (_, shard) => fileFor(shard))] });
+      sw.controller?.postMessage({ keep: [new URL('index.json', HOME).href, ...Array.from({ length: index.shards }, (_, shard) => fileFor(shard))] });
     } catch { /* Offline or refused. The library still opens online. */ }
   }, { timeout: 30000 });
 }

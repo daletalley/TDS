@@ -51,11 +51,44 @@
   const sorePart = /\b(?:my\s+)?(knee|knees|back|lower back|upper back|shoulder|shoulders|wrist|wrists|ankle|ankles|neck|hip|hips|legs?|arms?)\s+(?:is|are|feels?)?\s*(sore|hurts?|aching|achy|tight|tweaked|stiff)\b|\bsore\s+(knee|back|shoulder|wrist|ankle|neck|hip|legs?|arms?)\b/;
   const say = document.getElementById("say"), tags = document.getElementById("tags");
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  // Time the way people text it: "20 min", "ten minutes", "half an hour", "an hour", "1.5 hrs", "10-15 min".
+  // Like the app, a session is 5 to 60 minutes, so anything outside that is pulled to the nearest end.
+  const numWords = { five: 5, ten: 10, fifteen: 15, twenty: 20, "twenty-five": 25, "twenty five": 25, thirty: 30,
+                     "thirty-five": 35, "thirty five": 35, forty: 40, "forty-five": 45, "forty five": 45, fifty: 50, sixty: 60 };
+  function minutes(t) {
+    const s = t
+      .replace(/\b(?:twenty|thirty|forty)[- ]five\b|\b(?:five|ten|fifteen|twenty|thirty|forty|fifty|sixty)\b/g, w => numWords[w])
+      .replace(/\b(?:an?|one|1)\s*(?:hours?|hrs?)\s+and\s+a\s+half\b|\b(?:an?|one)\s+and\s+a\s+half\s+(?:hours?|hrs?)\b/, "90 min")
+      .replace(/\bhalf(?:\s+an?)?\s+(?:hour|hr)\b/, "30 min")
+      .replace(/\b(?:a\s+)?quarter(?:\s+of)?(?:\s+an?)?\s+(?:hour|hr)\b/, "15 min")
+      .replace(/\b(?:an?|one)\s+(?:hour|hr)\b/, "60 min")
+      .replace(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b/, (_, n) => Math.round(parseFloat(n) * 60) + " min");
+    const m = s.match(/\b(\d{1,4})(?:\s*(?:-|–|to)\s*(\d{1,4}))?\s*(?:min|mins|minutes?|m)\b/);
+    if (!m) return null;
+    return Math.min(60, Math.max(5, parseInt(m[2] || m[1], 10)));
+  }
+  // Energy, minding "not": "not tired at all" is a good day, "not great" is just okay.
+  const energyWords = [["empty", /\b(exhausted|wiped|dead|empty|drained)\b/], ["tired", /\b(tired|sleepy|low energy|meh)\b/],
+                       ["great", /\b(great|pumped|fired up|energi[sz]ed)\b/]];
+  const negated = /\b(?:not|never|isn['’]?t|am not|i['’]?m not)\s+(?:(?:very|that|so|too|really|at all|feeling|super)\s+)*$/;
+  function energyOf(t) {
+    let flipped = null;
+    for (const [level, re] of energyWords) {
+      const g = new RegExp(re.source, "g");
+      for (let m; (m = g.exec(t));) {
+        if (!negated.test(t.slice(0, m.index))) return level;
+        if (!flipped) flipped = level === "great" ? "okay" : "good";
+      }
+    }
+    const ok = t.match(/\b(?:feel(?:ing)?|i['’]?m)\s+(?:pretty\s+|really\s+)?(good|fine|ok(?:ay)?)\b/);
+    if (ok) return negated.test(t.slice(0, ok.index)) ? "tired" : ok[1] === "good" ? "good" : "okay";
+    return flipped;
+  }
   function read() {
     const t = say.value.toLowerCase();
     const out = [];
-    const m = t.match(/\b(\d{1,2})\s*(?:-?\s*)?(?:min|mins|minutes?|m)\b/);
-    if (m) out.push([m[1] + " min"]);
+    const mins = minutes(t);
+    if (mins) out.push([mins + " min"]);
     const sore = t.match(sorePart);
     const soreWord = sore ? (sore[1] || sore[3]) : null;
     // Like the app: a sore joint means skipping the muscles around it.
@@ -70,9 +103,8 @@
     if (/\b(strength|strong|weights?|lift)\b/.test(t)) out.push(["Strength"]);
     else if (/\b(cardio|sweat|heart|hiit)\b/.test(t)) out.push(["Cardio"]);
     else if (/\b(stretch|stretching|yoga|mobility|loosen)\b/.test(t)) out.push(["Stretch"]);
-    if (/\b(exhausted|wiped|dead|empty)\b/.test(t)) out.push(["Energy: empty"]);
-    else if (/\b(tired|sleepy|low energy|meh)\b/.test(t)) out.push(["Energy: tired"]);
-    else if (/\b(great|pumped|fired up|energized)\b/.test(t)) out.push(["Energy: great"]);
+    const energy = energyOf(t);
+    if (energy) out.push(["Energy: " + energy]);
     if (/\b(quiet|apartment|no jump(ing)?|downstairs|baby)\b/.test(t)) out.push(["No jumping"]);
     if (skip) out.push(["Skipping " + skip, "warn"]);
     if (!out.length && t.trim().length > 2) out.push(["Try a time, a body part or how you feel", "hint"]);

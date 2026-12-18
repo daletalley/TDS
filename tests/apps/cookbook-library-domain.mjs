@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fit, fits, holds, makeIndex, search, wordsIn } from '../../cookbook/search.js';
+import { fit, fits, holds, kitchenList, makeIndex, search, wordsIn } from '../../cookbook/search.js';
 import * as cookbook from '../../cookbook/domain.js';
 
 const { shard, kinds, recipes } = JSON.parse(readFileSync(new URL('../../cookbook/library/index.json', import.meta.url)));
@@ -63,6 +63,17 @@ test('what you have finds recipes that use it', () => {
   assert(found.length > 10);
   assert.equal(found[0].used, 3);
   assert.deepEqual(fits(entries, ' , '), []);
+});
+
+test('a list or a question reads as what you have', () => {
+  assert.equal(kitchenList('I have chicken').trim(), 'chicken');
+  assert.equal(kitchenList('eggs, spinach, feta'), 'eggs, spinach, feta');
+  assert.equal(kitchenList('mac and cheese'), null);
+  assert.equal(kitchenList('i have'), null);
+  // Filler words around a thing are not part of it: this counts two things, eggs and feta.
+  const found = fits(entries, 'some eggs and a bit of feta');
+  assert(found.length > 0);
+  assert.equal(found[0].used, 2);
 });
 
 test('the cook’s own recipes are found the same forgiving way', () => {

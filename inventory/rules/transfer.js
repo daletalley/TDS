@@ -1,7 +1,7 @@
 /** Getting data in and out: CSV files, and workspaces saved by earlier versions of the app. */
 import { parseDelimited, toCsv, unguard } from '../../app-kit/csv.js';
 import { ValidationError, clean } from './values.js';
-import { emptyWorkspace, recordMovement, saveItem, suggestSku as stockNumber, validateItem } from './items.js';
+import { emptyWorkspace, recordMovement, saveItem, validateItem } from './items.js';
 import { bayOf, claimBin, parseBin } from './layout.js';
 
 const CSV_FIELDS = ['name', 'sku', 'category', 'location', 'bin', 'supplier', 'quantity', 'minimum', 'unit', 'cost'];
@@ -42,50 +42,98 @@ function delimiterOf(text) {
 
 const ROW_FIELDS = { name: 'name', sku: 'part number', quantity: 'quantity', minimum: 'minimum', cost: 'cost', bin: 'spot', bay: 'shelf' };
 const SAME = ['name', 'sku', 'category', 'supplier', 'unit', 'minimum', 'cost', 'bin', 'quantity'];
-const named = (items, name) => items.filter(item => item.name.toLowerCase() === clean(name).toLowerCase());
+const nameKey = name => clean(name).toLowerCase();
+
+/**
+ * The parts by number, by name and by spot, kept up to date as rows are saved, so a whole catalogue loads in
+ * moments instead of looking through every part again for each row.
+ */
+function partIndex(items) {
+  const bySku = new Map();
+  const byName = new Map();
+  const byBin = new Map();
+  const place = new Map();
+  const forget = item => {
+    if (bySku.get(item.sku) === item) bySku.delete(item.sku);
+    const same = byName.get(nameKey(item.name)) ?? [];
+    byName.set(nameKey(item.name), same.filter(entry => entry !== item));
+    if (item.bin && byBin.get(item.bin) === item) byBin.delete(item.bin);
+  };
+  const learn = item => {
+    if (!bySku.has(item.sku)) bySku.set(item.sku, item);
+    byName.set(nameKey(item.name), [...(byName.get(nameKey(item.name)) ?? []), item]);
+    if (item.bin) byBin.set(item.bin, item);
+  };
+  items.forEach((item, index) => { place.set(item.id, index); learn(item); });
+  let auto = 1001;
+  return {
+    bySku, byBin, place,
+    named: name => byName.get(nameKey(name)) ?? [],
+    /** The number suggestSku would give: the lowest free P-number. */
+    nextSku: () => { while (bySku.has(`P-${auto}`)) auto += 1; return `P-${auto}`; },
+    saved(before, after, index) {
+      if (before) forget(before);
+      place.set(after.id, index);
+      learn(after);
+    }
+  };
+}
 
 /**
  * Match on part number, or on the name when a row has none. Blank cells leave what is there alone.
  * Rows that fail validation are reported, not silently dropped. Rows that change nothing are counted as unchanged.
+ *
+ * Each row is checked and saved by the same rules as a part typed in, but against only the parts it touches
+ * (itself, and any part already using its number), with the index above standing in for the rest. The new list
+ * is then put together once, so a file of thousands of parts takes about as long per row as a file of ten.
  */
 export function importItems(workspace, text) {
   const [header = [], ...rows] = parseDelimited(text, delimiterOf(text));
   const columns = columnsOf(header);
   if (!columns.includes('name')) throw new ValidationError({ file: 'The file needs a “name” column, with the name of each part.' });
-  const result = { workspace, added: 0, updated: 0, unchanged: 0, skipped: [] };
+  const result = { base: workspace, workspace, added: 0, updated: 0, unchanged: 0, skipped: [] };
+  const index = partIndex(workspace.items);
+  const items = [...workspace.items];
+  const movements = [];
+  let { bays } = workspace;
   const seen = new Set();
-  rows.forEach((row, index) => {
-    const line = index + 2;
+  rows.forEach((row, rowIndex) => {
+    const line = rowIndex + 2;
     const input = Object.fromEntries(columns.map((name, column) => [name, clean(unguard(row[column] ?? ''), 200)]).filter(([name, value]) => name && value));
     // A row is known by its part's name. Its number is only a guide, since empty lines are not counted.
     const which = input.name ? `“${clean(input.name, 40)}”` : `Row ${line}`;
     const sku = clean(input.sku, 40).toUpperCase();
-    const { items } = result.workspace;
-    const byName = !sku && named(items, input.name);
+    const byName = !sku && index.named(input.name);
     if (byName && byName.length > 1) return result.skipped.push(`${which}: more than one part has this name. Add its part number.`);
-    const existing = sku ? items.find(item => item.sku === sku) : byName?.[0];
+    const existing = sku ? index.bySku.get(sku) : byName?.[0];
     if (existing && seen.has(existing.id)) return result.skipped.push(`${which}: ${sku ? `part number ${sku} is` : 'this name is'} already higher up the list.`);
     try {
-      const merged = { ...existing, ...input, sku: sku || existing?.sku || stockNumber(result.workspace), autoSku: !sku && !existing };
-      const { quantity } = validateItem(result.workspace, merged, existing?.id);
+      const merged = { ...existing, ...input, sku: sku || existing?.sku || index.nextSku(), autoSku: !sku && !existing };
+      const other = index.bySku.get(clean(merged.sku, 40).toUpperCase());
+      // Just the parts this row touches: the rules need nothing else, since the index answers “which spot is free”.
+      let base = { ...workspace, bays, items: [existing, other !== existing && other].filter(Boolean), movements: [] };
+      const { quantity } = validateItem(base, merged, existing?.id);
       // A part given another shelf, and no other spot, moves to a free spot on that shelf.
-      let base = result.workspace;
       const shelf = clean(input.location, 40);
       if (existing && shelf && (!input.bin || parseBin(input.bin)?.code === existing.bin) && bayOf(base, existing)?.name !== shelf) {
-        const home = claimBin(base, { location: shelf }, existing.id);
+        const home = claimBin(base, { location: shelf }, existing.id, index.byBin);
         base = home.workspace;
         merged.bin = home.code;
       }
-      let next = saveItem(base, merged, existing?.id);
+      let next = saveItem(base, merged, existing?.id, index.byBin);
       const delta = existing ? quantity - existing.quantity : 0;
       if (delta) next = recordMovement(next, { itemId: existing.id, delta, reason: 'counted', note: 'CSV import' });
-      const after = existing && next.items.find(item => item.id === existing.id);
+      const after = existing ? next.items.find(item => item.id === existing.id) : next.items.at(-1);
       if (existing && SAME.every(field => after[field] === existing[field])) result.unchanged += 1;
       else {
-        result.workspace = next;
+        const at = existing ? index.place.get(existing.id) : items.length;
+        items[at] = after;
+        movements.push(...[...next.movements].reverse());
+        ({ bays } = next);
         result[existing ? 'updated' : 'added'] += 1;
+        index.saved(existing, after, at);
       }
-      seen.add(existing?.id ?? next.items.at(-1).id);
+      seen.add(after.id);
     } catch (error) {
       if (!(error instanceof ValidationError)) throw error;
       const [field, message] = Object.entries(error.fields)[0];
@@ -94,6 +142,7 @@ export function importItems(workspace, text) {
       else result.skipped.push(`${which}: ${message}`);
     }
   });
+  if (result.added + result.updated) result.workspace = { ...workspace, bays, items, movements: [...movements.reverse(), ...workspace.movements] };
   return result;
 }
 

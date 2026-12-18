@@ -12,7 +12,7 @@ const SENTENCES = {
   emails: number => `${count(number, 'email')} had capital letters`,
   phones: number => `${count(number, 'phone number wasn’t', 'phone numbers weren’t')} written the usual way`,
   dates: number => `${count(number, 'date wasn’t', 'dates weren’t')} written the same way`,
-  states: number => `${count(number, 'state wasn’t', 'states weren’t')} written as two letters`,
+  states: number => `${count(number, 'state wasn’t', 'states weren’t')} written as two capital letters`,
   duplicates: number => `${count(number, 'row was an exact copy', 'rows were exact copies')}`
 };
 

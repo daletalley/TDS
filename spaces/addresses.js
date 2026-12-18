@@ -86,7 +86,8 @@ export function parseLines(source) {
     if (row) return row;
     const [, title, rest] = line.match(/^(.+?)\s*\|\s*(\S+)$/) ?? [];
     if (rest && safeUrl(rest)) return { title, url: safeUrl(rest), line };
-    const address = line.match(/(?:https?:\/\/|www\.|mailto:)\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:[/?#:]\S*)?/i)?.[0];
+    // A bare address only starts where a word does, so a long run of letters is read once, not once per letter.
+    const address = line.match(/(?:https?:\/\/|www\.|mailto:)\S+|(?<![a-z0-9.-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:[/?#:]\S*)?/i)?.[0];
     return { title: address ? line.replace(address, '').replace(/^[\s|:–-]+|[\s|:–-]+$/g, '') : line, url: address ? safeUrl(address) : null, line };
   });
 }

@@ -28,7 +28,7 @@ async function contactCheck(page, route, width) {
   assert.equal(await name.getAttribute('aria-invalid'), 'true');
   const errorId = await name.getAttribute('aria-describedby');
   assert(errorId, 'Invalid field explains its error.');
-  assert.match(await page.locator(`[id="${errorId}"]`).innerText(), /complete/i);
+  assert.match(await page.locator(`[id="${errorId}"]`).innerText(), /^Tell me your name\.$/);
   assert.equal(await form.locator('.contact-draft').count(), 0);
 
   await name.fill('Morgan O’Neil & Co');
