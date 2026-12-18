@@ -22,9 +22,10 @@ function changesFor(text) {
   if (!command) return [];
   return searchParts(store.data, command.query, 6).map(item => {
     const delta = commandDelta(command, item);
-    const detail = delta === null ? `${item.quantity} left, not possible` : `${item.quantity} → ${item.quantity + delta}`;
+    const already = command.reason === 'counted' && command.amount === item.quantity;
+    const detail = already ? `Already ${item.quantity}` : delta === null ? `${item.quantity} left, not possible` : `${item.quantity} → ${item.quantity + delta}`;
     const run = () => change(workspace => stock.recordMovement(workspace, { itemId: item.id, delta, reason: command.reason }), outcome(command, item), { itemId: item.id }).catch(error => notify(error.message));
-    return { label: offer(command, item), detail, group: 'Change stock', disabled: delta === null, run };
+    return { label: offer(command, item), detail, group: 'Change stock', disabled: delta === null, run, id: item.id };
   });
 }
 
@@ -33,7 +34,7 @@ function resultsFor(text) {
   if (!words) return actions();
   const changes = changesFor(text);
   if (changes.length) return changes;
-  const parts = searchParts(store.data, text).map(item => ({ label: item.name, detail: `${countOf(item.quantity, item.unit)} left`, group: 'Parts', run: go(`#/part/${item.id}`) }));
+  const parts = searchParts(store.data, text).map(item => ({ label: item.name, detail: `${countOf(item.quantity, item.unit)} left`, group: 'Parts', run: go(`#/part/${item.id}`), id: item.id }));
   return [...parts, ...actions().filter(action => words.split(/\s+/).every(word => action.label.toLowerCase().includes(word)))];
 }
 
@@ -54,7 +55,7 @@ export function openPalette() {
     let group = '';
     draw([list], () => render(list, results.flatMap((result, index) => {
       const heading = result.group !== group && h('p', { role: 'presentation', class: 'group', ...moves(`group-${result.group}`, 'fade') }, group = result.group);
-      return [heading, h('div', { role: 'option', id: `result-${index}`, class: 'result', ...lasts(`result-${result.label}`), 'aria-selected': String(index === active), 'aria-disabled': result.disabled ? 'true' : null, onclick: () => run(result), onpointermove: () => { if (active !== index) { active = index; paint(); } } },
+      return [heading, h('div', { role: 'option', id: `result-${index}`, class: 'result', ...lasts(`result-${result.label}${result.id ? `-${result.id}` : ''}`), 'aria-selected': String(index === active), 'aria-disabled': result.disabled ? 'true' : null, onclick: () => run(result), onpointermove: () => { if (active !== index) { active = index; paint(); } } },
         h('span', { class: 'part' }, result.label), h('span', { class: 'amount' }, result.detail ?? ''))];
     }), !results.length && h('p', { class: 'group', ...moves('nothing-matches') }, 'Nothing matches.')));
     input.setAttribute('aria-activedescendant', results.length ? `result-${active}` : '');

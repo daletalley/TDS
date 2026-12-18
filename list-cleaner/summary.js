@@ -48,7 +48,7 @@ export function describeDecisions({ list, result }, open) {
   return [
     combined > 0 && `You combined ${count(combined, 'row')} with another one`,
     edited > 0 && `You changed ${count(edited, 'cell')} yourself`,
-    open > 0 && `${count(open, 'thing')} we asked about ${open === 1 ? 'was' : 'were'} left as typed`
+    open > 0 && `${count(open, 'thing')} we weren’t sure about ${open === 1 ? 'was' : 'were'} left as typed`
   ].filter(Boolean);
 }
 

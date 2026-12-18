@@ -80,7 +80,8 @@ export function createBoard({ stage, actions, isDark }) {
     const text = typed?.value;
     if (typed) typed.value = ''; // So the old field's blur has nothing left to save.
     const note = body.querySelector('.note')?.value;
-    render(body, tileBody(tile, actions));
+    // A new tile has nothing to keep, and skipping the checks keeps a board of thousands quick to open.
+    if (body.firstChild) render(body, tileBody(tile, actions)); else body.append(...[tileBody(tile, actions)].flat().filter(Boolean));
     if (note !== undefined && note !== tile.text) play(body.querySelector('.note'), { opacity: [0, 1] }, { duration: 320 });
     const field = body.querySelector('.list-add');
     if (!field) return;

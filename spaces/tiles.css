@@ -159,6 +159,8 @@
 @media (forced-colors: active) {
   .tile, .toast, .hint, .shell-note, .dialog, .menu, .find, .round, #add, .tray-space { border: 1px solid CanvasText; }
   .tab[aria-current] .tab-name { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  .tile { border-radius: var(--radius); } .sky { display: none; } /* The edge follows the tile's corners, and the colored sky behind would only show as gray shapes. */
+  .item:has(:checked) .words { text-decoration: line-through; }
 }
 
 /* Titles never outgrow their tile, and break between words, not inside them. */
@@ -168,3 +170,5 @@
 [data-kind=link] .tile-title.whole[style*="--chars"], [data-size=small][data-kind=link] .tile-title[style*="--chars"] { font-size: max(11px, min(var(--text), calc((100cqi - 38px) / (var(--chars) * .64)))); }
 /* A short address never breaks inside: it shrinks, and only if it still can't fit is it cut with an ellipsis. */
 [data-kind=link] .tile-title.whole { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
+/* With large text a small tile has no room for both its picture and its name, so the name keeps the room. */
+@container (max-height: 5.4em) { [data-size=small] .mark { display: none; } }

@@ -10,3 +10,11 @@ export function openingView(id, failed, fetch) {
       h('div', { class: 'actions' }, button('Try again', fetch, { kind: 'primary', key: 'open-again' }), h('a', { class: 'button', href: '#', key: 'opening-back' }, 'Back to recipes'))]
       : h('p', { class: 'library-note', role: 'status' }, 'Opening the recipe…'));
 }
+
+/** A recipe that isn't here: deleted, or a link from somewhere else. A deleted one can be put back from here. */
+export function missingView(gone, putBack) {
+  return h('section', { class: 'opening' },
+    h('h1', {}, gone ? `“${gone.title}” was deleted` : 'This recipe isn’t in your cookbook'),
+    h('p', {}, gone ? 'Put it back to open it again. Everything in it is just as it was.' : 'It may have been deleted, or saved on another device. Recipes are kept on the device they were added on.'),
+    h('div', { class: 'actions' }, gone && button('Put it back', () => putBack(gone), { kind: 'primary', key: 'missing-back' }), h('a', { class: `button ${gone ? '' : 'primary'}`.trim(), href: '#', key: 'missing-home' }, 'All recipes')));
+}

@@ -8,5 +8,6 @@ export class ValidationError extends Error {
 export const DAY = 86400000;
 export const newId = () => crypto.randomUUID();
 export const timestamp = () => new Date().toISOString();
-export const clean = (value, limit = 80) => String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, limit);
+// Cut to length without leaving half of an emoji behind.
+export const clean = (value, limit = 80) => String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, limit).replace(/[\uD800-\uDBFF]$/, '').trim();
 export const cents = value => Math.round(value * 100) / 100;

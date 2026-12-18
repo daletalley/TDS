@@ -52,7 +52,7 @@ test('TDS Inventory: import updates, adds, and reports bad rows', () => {
   assert.equal(result.workspace.items[0].quantity, 8);
   assert.equal(result.workspace.items[0].minimum, 10, 'columns missing from the file are kept');
   const again = stock.importItems(result.workspace, stock.exportItems(result.workspace.items));
-  assert.deepEqual([again.added, again.updated, again.skipped.length], [0, 2, 0]);
+  assert.deepEqual([again.added, again.updated, again.unchanged, again.skipped.length], [0, 0, 2, 0], 'a file that changes nothing is not counted as updates');
 });
 test('TDS Inventory: brings across items from the first version', () => {
   const workspace = stock.fromLegacyItems([{ name: 'Towels', sku: '', quantity: 4, minimum: 1, cost: 2 }, { name: 'Gloves', sku: 'G' }, { name: 'Gloves L', sku: 'g', quantity: 2 }]);

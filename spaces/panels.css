@@ -141,3 +141,11 @@ textarea.address { field-sizing: content; min-height: 46px; max-height: 8em; res
   .menu { padding: 14px 14px 18px; }
   .menu:has(.kind) { width: auto; }
 }
+
+/* Narrow screens and large text: what was found keeps the room, and where it is gives way. */
+@media (max-width: 23.125em) { .row-note { max-width: 30%; } .launch-row { gap: 10px; } }
+@media (max-width: 18.75em) {
+  .launch-row .row-note { display: none; }
+  .dialog-head { gap: 8px; padding-inline: 18px 12px; } .dialog-head h2 { font-size: var(--text-lead); overflow-wrap: break-word; }
+  .dialog-body { padding-inline: 18px; } .dialog-foot { padding-inline: 18px; } .dialog-foot .button { flex: 1 1 auto; min-width: 0; white-space: normal; }
+}

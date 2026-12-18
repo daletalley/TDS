@@ -26,6 +26,7 @@ const RAPID = 110;
 const STEP = 24;
 const FLIGHT = 380;
 const DISTANCE = 22;
+const CROWD = 600;
 
 // ---- Running animations, by element, so a redraw can pick up from where a piece is
 const running = new Map();
@@ -360,8 +361,9 @@ let drawing = false;
  * `direction` is 1 for further in or to the right, and -1 for back. `changed` means the stock itself changed.
  */
 export function draw(roots, paint, { screen = false, direction = 0, changed = false } = {}) {
-  if (drawing || still()) return paint();
   const root = roots.at(-1);
+  // A very long list is redrawn still: measuring every piece would make each tap wait.
+  if (drawing || still() || root.querySelectorAll('[data-move]').length > CROWD) return paint();
   const before = look(roots, screen);
   const old = [...root.children];
   const { padding, gap } = getComputedStyle(root);

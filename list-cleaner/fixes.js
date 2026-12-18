@@ -14,6 +14,9 @@ function readingNotes({ session }) {
   ].filter(Boolean).map(([text, label, choices]) => h('p', { class: 'reading-note' }, glyph('info'), text, ' ', label && button(label, () => session.readAgain(choices), { kind: 'text', key: 'read-again' })));
 }
 
+/** An example only needs to be recognized. A cell can hold a whole letter. */
+const clip = text => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
+
 /** Spaces that will go are drawn, so a fix that only removes spaces still shows what changed. */
 function showSpaces(text) {
   if (!/^\s|\s$|\s{2,}/.test(text)) return text;
@@ -29,7 +32,7 @@ function fixLine(app, { name, before, after }, turn) {
     h('span', { class: `fix-art ${name}` }, glyph(name)),
     h('button', { type: 'button', class: 'fix-open', 'data-key': `open-${name}`, title: 'See these in the list', onclick: () => app.go('whole', { filter: name }) },
       h('span', { class: 'fix-text' }, words, h('span', { class: 'unfixed' }, ' (not fixed)')),
-      h('span', { class: 'example' }, h('del', {}, h('span', { class: 'strike' }, showSpaces(before))), h('span', { class: 'arrow', 'aria-label': 'became' }, glyph('next')), h('ins', {}, after), before !== after && before.replace(/\s+/g, ' ').trim() === after.replace(/\s+/g, ' ').trim() && h('span', { class: 'sr-only' }, ' (extra spaces removed)')), h('span', { class: 'sr-only' }, '. See these in the list')),
+      h('span', { class: 'example' }, h('del', {}, h('span', { class: 'strike' }, showSpaces(clip(before)))), h('span', { class: 'arrow', 'aria-label': 'became' }, glyph('next')), h('ins', {}, clip(after)), before !== after && before.replace(/\s+/g, ' ').trim() === after.replace(/\s+/g, ' ').trim() && h('span', { class: 'sr-only' }, ' (extra spaces removed)')), h('span', { class: 'sr-only' }, '. See these in the list')),
     h('label', { class: 'switch-box' }, toggle));
   return {
     fix, root: h('li', { style: { '--turn': turn } }, fix),

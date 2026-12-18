@@ -8,7 +8,8 @@ import { demoWorkspace, hasSample, withoutSample } from '../demo.js';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
-export const exportParts = () => download(`parts-${today()}.csv`, stock.exportItems(store.data.items, store.data), 'text/csv', 'List saved.');
+// The mark at the start tells Excel the file is UTF-8, so names like “Café” or “🔧 Wrench” open as typed.
+export const exportParts = () => download(`parts-${today()}.csv`, `\uFEFF${stock.exportItems(store.data.items, store.data)}`, 'text/csv', 'List saved.');
 export const saveBackup = () => download(`inventory-backup-${today()}.json`, JSON.stringify(store.data), 'application/json', 'Backup saved.');
 
 /** A dialog that reads one file. `read` returns what was found: a summary to show, and the change to make. */
@@ -38,13 +39,15 @@ function fileDialog({ title, help, accept, submit, read }) {
 }
 
 export const importDialog = () => fileDialog({
-  title: 'Load a list', accept: '.csv,text/csv', submit: 'Load',
-  help: 'A CSV file with a “name” and a “sku” (part number) column. It can also have quantity, minimum (order more when down to this), supplier, location, unit, and cost. Parts you already have are updated.',
+  title: 'Load a list', accept: '.csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values', submit: 'Load',
+  help: 'A CSV file from a spreadsheet, with a “name” column. It can also have sku (part number), quantity, minimum (order more when down to this), supplier, location, unit, and cost. Parts you already have are matched by part number, or by name, and updated.',
   read: text => {
-    const { added, updated, skipped } = stock.importItems(store.data, text);
+    const { added, updated, unchanged, skipped } = stock.importItems(store.data, text);
+    const counts = [added && `${plural(added, 'new part')}`, updated && `${updated} updated`, unchanged && `${unchanged} already up to date`].filter(Boolean);
     return {
-      summary: `${added} new, ${updated} updated`, message: 'List loaded.',
-      notes: skipped.length ? [`${plural(skipped.length, 'row')} will be skipped:`, ...skipped.slice(0, 5)] : [],
+      summary: added + updated ? `${counts.join(', ')}.` : unchanged ? `Nothing to change. ${plural(unchanged, 'part')} already up to date.` : skipped.length ? 'Nothing here can be loaded.' : 'This file has no parts in it.',
+      message: `List loaded. ${counts.slice(0, 2).join(', ')}.`,
+      notes: skipped.length ? [`${plural(skipped.length, 'row')} will be skipped:`, ...skipped.slice(0, 5), skipped.length > 5 && `and ${plural(skipped.length - 5, 'more row')}.`].filter(Boolean) : [],
       update: added + updated > 0 && (workspace => stock.importItems(workspace, text).workspace)
     };
   }

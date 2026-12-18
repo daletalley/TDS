@@ -216,7 +216,19 @@ const pickOne = (step, system) => step.replace(BOTH, (whole, first, a, between, 
   const want = system === 'metric' ? 'C' : 'F';
   return a[0] === want ? `${first}°${want}` : b[0] === want ? `${second}°${want}` : whole;
 });
-export const convertStep = (step, system) => pickOne(step, system).replace(new RegExp(DEGREES, 'g'), (whole, degrees, name) => {
+/**
+ * The other scale in brackets, however it is written: "350°F (~175°C)", "350 °F (180 °C / gas mark 4)", "160°C (325°F or gas mark 3)".
+ * One temperature is kept, and anything else the brackets said, such as the gas mark, stays with it.
+ */
+const ASIDE = new RegExp(String.raw`${DEGREES}\s*\(\s*((?:~|about|around|approx\.?|roughly)\s*)?(\d{2,3}(?:\.\d+)?(?:\s*[–-]\s*\d{2,3}(?:\.\d+)?)?)\s*(?:°|º|degrees?)?\s*(F|C|Fahrenheit|Celsius)\b([^()]*)\)`, 'g');
+const pickAside = (step, system) => step.replace(ASIDE, (whole, first, a, lead = '', second, b, rest) => {
+  const want = system === 'metric' ? 'C' : 'F';
+  if (a[0] === b[0] || /\d\s*(?:°|º)/.test(rest)) return whole;
+  const kept = a[0] === want ? `${first}°${want}` : `${lead}${second.replace(/\s+/g, '')}°${want}`;
+  const more = rest.replace(/^\s*(?:[,;/]|or\b|and\b)?\s*/i, '').trim();
+  return more ? `${kept} (${more})` : kept;
+});
+export const convertStep = (step, system) => pickOne(pickAside(step, system), system).replace(new RegExp(DEGREES, 'g'), (whole, degrees, name) => {
   const scale = name[0];
   if ((scale === 'C') === (system === 'metric')) return whole;
   const value = scale === 'F' ? (degrees - 32) * 5 / 9 : degrees * 9 / 5 + 32;

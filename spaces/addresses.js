@@ -5,7 +5,8 @@ const EMAIL = /^[^\s@/:]+@[^\s@/:]+\.[a-z]{2,}$/i;
 /** Only web and email addresses. Anything else, such as javascript:, is refused. */
 export function safeUrl(input) {
   const value = typeof input === 'string' ? input.trim().slice(0, 4000) : '';
-  if (!value) return null;
+  // Addresses hold no line breaks or tabs. The browser would quietly drop them and join several lines into one address.
+  if (!value || /[\t\n\r]/.test(value)) return null;
   if (EMAIL.test(value)) return `mailto:${value}`;
   try {
     const url = new URL(/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(value) ? value : `https://${value}`);
@@ -52,11 +53,37 @@ export function guessName(links, url) {
 
 /* Reading pasted text */
 
-/** One link per line: a bare address, "Name | address", "Name address", or a Markdown link. */
+/** The cells of a spreadsheet row, copied as tabs or saved as CSV, with "quoted, cells" kept whole. */
+function cellsOf(line) {
+  if (!/[,\t]/.test(line)) return [];
+  const cells = [];
+  let cell = '', quoted = false;
+  for (let at = 0; at < line.length; at += 1) {
+    const char = line[at];
+    if (quoted) {
+      if (char === '"' && line[at + 1] === '"') { cell += '"'; at += 1; } else if (char === '"') quoted = false; else cell += char;
+    } else if (char === '"' && !cell.trim()) { quoted = true; cell = ''; } else if (char === ',' || char === '\t') { cells.push(cell.trim()); cell = ''; } else cell += char;
+  }
+  return [...cells, cell.trim()];
+}
+const isAddressCell = cell => !/\s/.test(cell) && isAddressList(cell);
+/** A row with one address in it: the first other cell that has words is its name. */
+function fromCells(line) {
+  const cells = cellsOf(line);
+  const at = cells.findIndex(isAddressCell);
+  if (cells.length < 2 || at < 0) return null;
+  return { title: cells.find((cell, index) => index !== at && /[\p{L}\p{N}]/u.test(cell) && !isAddressCell(cell)) ?? '', url: safeUrl(cells[at]), line };
+}
+/** A spreadsheet's first row names its columns, like "Name,URL". */
+const isHeading = line => { const cells = cellsOf(line); return cells.length > 1 && !cells.some(isAddressCell) && cells.every(cell => cell.length <= 30); };
+
+/** One link per line: a bare address, "Name | address", "Name address", a spreadsheet row, or a Markdown link. */
 export function parseLines(source) {
   return source.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
     const markdown = line.match(/^(?:[-*]\s+)?\[([^\]]+)\]\((.+)\)$/);
     if (markdown) return { title: markdown[1], url: safeUrl(markdown[2]), line };
+    const row = fromCells(line);
+    if (row) return row;
     const [, title, rest] = line.match(/^(.+?)\s*\|\s*(\S+)$/) ?? [];
     if (rest && safeUrl(rest)) return { title, url: safeUrl(rest), line };
     const address = line.match(/(?:https?:\/\/|www\.|mailto:)\S+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:[/?#:]\S*)?/i)?.[0];
@@ -69,7 +96,9 @@ export const isAddressList = source => { const lines = source.trim().split(/\s+/
 export function readPaste(source) {
   if (isAddressList(source)) return source.trim().split(/\s+/).join('\n');
   const lines = source.trim().split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const table = lines.length > 1 && isHeading(lines[0]) && lines.slice(1).every(fromCells);
+  if (table) lines.shift();
   const named = line => /^.+?\s*\|\s*\S+$|^(?:[-*]\s+)?\[[^\]]+\]\(.+\)$/.test(line);
   const ends = line => isAddressList(line.split(/\s+/).at(-1));
-  return lines.length && parseLines(source).every(entry => entry.url) && lines.every(line => named(line) || (lines.length > 1 && ends(line))) ? lines.join('\n') : null;
+  return lines.length && parseLines(lines.join('\n')).every(entry => entry.url) && lines.every(line => named(line) || (table || (lines.length > 1 && (ends(line) || fromCells(line))))) ? lines.join('\n') : null;
 }

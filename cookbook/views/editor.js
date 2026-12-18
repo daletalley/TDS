@@ -4,7 +4,7 @@ import { problemsIn, saveRecipe, TITLE_LIMIT } from '../domain.js';
 import { draftOf, dropDraft, keepDraft } from '../drafts.js';
 import { recipes, view, change, deleteRecipes } from '../state.js';
 import { play, rearrange } from '../motion.js';
-import { linkButton } from './parts.js';
+import { goTo, linkButton } from './parts.js';
 
 const FIELDS = ['title', 'category', 'servings', 'prepTime', 'cookTime', 'tags', 'ingredients', 'steps', 'notes'];
 
@@ -96,7 +96,7 @@ export function openEditor(recipe, found) {
       if (!await change(recipes, update, 'Recipe saved.')) return;
       finish();
       Object.assign(view, { query: '', category: '' });
-      location.hash = `#recipe/${id}`;
+      goTo(`#recipe/${id}`);
     }
     const fill = result => {
       for (const name of FIELDS) { form.elements[name].value = result[name]; clearProblem(name); }
@@ -126,7 +126,7 @@ export function openEditor(recipe, found) {
       restore();
       return note;
     }
-    const remove = () => { finish(); location.hash = '#'; deleteRecipes([recipe], `${recipe.title} deleted.`); };
+    const remove = () => { finish(); goTo('#'); deleteRecipes([recipe], `${recipe.title} deleted.`); };
     form.append(
       dialogHeader(recipe ? 'Edit recipe' : 'Add a recipe', null, close),
       h('div', { class: 'editor-body' }, h('div', { class: 'cover-side' }, cover), h('div', { class: 'dialog-body form-grid' },
@@ -142,11 +142,12 @@ export function openEditor(recipe, found) {
     const draft = draftOf(place);
     if (found) {
       const note = h('p', { class: 'found wide', role: 'status' }, h('span', {}, `${found.from ? `From ${found.from}. ` : ''}${foundText(found.recipe.found, found.recipe.title)}`),
-        found.back && linkButton('Back to the results', () => { close(); element.remove(); found.back(); }, 'results'),
+        found.back && linkButton('Back to the results', () => { element.addEventListener('close', () => found.back(), { once: true }); close(); element.remove(); }, 'results'),
         draft && linkButton(`Go back to ${draft.title ? `“${draft.title}”` : 'the one you started'}`, () => { note.replaceWith(draftNote(draft)); }, 'earlier-draft'));
       form.querySelector('.form-grid').prepend(note);
       fill(found.recipe);
-      if (!found.own) { clearTimeout(keeping); original = JSON.stringify(values()); }
+      // A search result can be found again, so it isn't kept until it is changed. Nor is a pasted one while it would replace a recipe the cook started earlier.
+      if (!found.own || draft) { clearTimeout(keeping); original = JSON.stringify(values()); }
     } else if (draft) form.querySelector('.form-grid').prepend(draftNote(draft));
     drawCover();
     return [form];

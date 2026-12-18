@@ -21,6 +21,15 @@ export function glyph(name) {
 /** A button that cannot be used yet keeps its place and its focus: it says so instead of being switched off. */
 export const iconButton = (name, label, onclick, { ring, disabled, ...props } = {}) => h('button', { type: 'button', class: 'icon-button', 'aria-label': label, title: label, 'aria-disabled': disabled ? 'true' : null, onclick: disabled ? null : onclick, ...props }, ring, glyph(name));
 
+/**
+ * Go to a screen from inside a window. Closing the window gives back the history entry it held, so the new screen takes
+ * that entry's place, and one press of Back returns to where the window was opened.
+ */
+export function goTo(hash) {
+  if (location.hash === hash || (!location.hash && hash === '#')) return;
+  if (history.state?.sheet) location.replace(hash); else location.hash = hash;
+}
+
 export const linkButton = (label, onclick, key) => h('button', { type: 'button', class: 'link', key, onclick }, label);
 
 export const ORIGINAL_SIZE = 'Amounts written inside the steps are for the original size.';

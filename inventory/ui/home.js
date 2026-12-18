@@ -18,7 +18,7 @@ function partRow(item) {
       partTile(item),
       h('span', { class: 'part-text' },
         h('span', { class: 'part-name', ...flies(`name-${item.id}`) }, item.name),
-        view.query.trim() && h('span', { class: 'quiet', ...moves(`code-${item.id}`, 'fade') }, [stock.partNumber(item), item.supplier].filter(Boolean).join(', ')),
+        view.query.trim() && h('span', { class: 'quiet', ...moves(`code-${item.id}`, 'fade') }, [stock.partNumber(item), item.supplier !== 'No supplier' && item.supplier].filter(Boolean).join(', ')),
         (status !== 'ok' || coming > 0) && h('span', { class: 'part-level' }, statusWord(item), coming > 0 && h('span', { class: 'coming', ...moves(`coming-${item.id}-${coming}`, 'fade') }, `${coming} coming`)))),
     h('div', { class: 'count-by-one', keep: `count-${item.id}` },
       h('button', { type: 'button', class: 'less', key: `less-${item.id}`, keep: `less-${item.id}`, 'aria-label': `Use one: ${item.name}`, ...usable(item.quantity > 0, () => tapStock(item.id, -1)) }, '−'),
@@ -27,10 +27,13 @@ function partRow(item) {
 }
 
 function shelfList(items) {
-  const group = (name, here) => here.length > 0 && h('section', { class: 'shelf-group', 'aria-label': name, ...lasts(`shelf-${name}`) },
-    h('header', {}, h('h2', {}, name), h('span', { class: 'shelf-size', ...moves(`size-${name}-${here.length}`, 'fade') }, plural(here.length, 'part'))),
-    h('ul', { keep: `shelf-${name}` }, here.map(partRow)));
-  return h('div', { class: 'shelf-lists', keep: 'shelves' }, store.data.bays.map(bay => group(bay.name, items.filter(item => stock.bayOf(store.data, item) === bay))), group('No shelf yet', items.filter(item => !item.bin)));
+  const group = (name, here, code) => here.length > 0 && h('section', { class: 'shelf-group', 'aria-label': name, ...lasts(`shelf-${code}`) },
+    h('header', {}, h('h2', {}, name), h('span', { class: 'shelf-size', ...moves(`size-${code}-${here.length}`, 'fade') }, plural(here.length, 'part'))),
+    h('ul', { keep: `shelf-${code}` }, here.map(partRow)));
+  // Sorted onto shelves in one pass, so a long list stays quick to redraw.
+  const onBay = new Map();
+  for (const item of items) { const code = item.bin.split('-')[0]; if (!onBay.has(code)) onBay.set(code, []); onBay.get(code).push(item); }
+  return h('div', { class: 'shelf-lists', keep: 'shelves' }, store.data.bays.map(bay => group(bay.name, onBay.get(bay.code) ?? [], bay.code)), group('No shelf yet', onBay.get('') ?? [], ''));
 }
 
 const ARROW = '<path d="M5 12h14m-6-6 6 6-6 6"/>';
@@ -55,6 +58,9 @@ function needsCard(workspace) {
     h('span', { class: 'needs-go', 'aria-hidden': 'true' }, glyph(ARROW)));
 }
 
+/** What was searched for, written as a part's name. */
+const asName = query => query.trim().replace(/\s+/g, ' ').replace(/^\p{Ll}/u, letter => letter.toUpperCase());
+
 export function homePage() {
   const { data: workspace } = store;
   const items = stock.itemsInWalkingOrder(workspace).filter(item => stock.matchesQuery(workspace, item, view.query));
@@ -74,7 +80,8 @@ export function homePage() {
         h('p', { class: 'bin-key', 'aria-hidden': 'true' }, h('span', { class: 'key-bin' }), 'Every bin fills to show how much is left on the shelf.')),
       h('div', { class: 'home-list', keep: 'home-list' },
         h('input', { type: 'search', key: 'search', keep: 'search', class: 'big-search', 'aria-label': 'Find a part', placeholder: 'Find a part', autocomplete: 'off', value: view.query, oninput: search, onkeydown: openOnly }),
-        button('Add a part', () => itemForm(null, { name: items.length ? '' : view.query.trim() }), { key: 'add', keep: 'add', icon: 'plus' }),
-        items.length ? shelfList(items) : h('div', { class: 'empty', role: 'status', ...moves('no-match') }, emptyBin(), h('h2', {}, `No parts match “${view.query.trim()}”`), button('Show all parts', () => { view.query = ''; refresh(); document.querySelector('[data-key=search]').focus(); }, { key: 'clear-search' }))))
+        button('Add a part', () => itemForm(null, { name: items.length ? '' : asName(view.query) }), { key: 'add', keep: 'add', icon: 'plus' }),
+        items.length ? shelfList(items) : h('div', { class: 'empty', role: 'status', ...moves('no-match') }, emptyBin(), h('h2', {}, `No parts match “${view.query.trim()}”`),
+          h('div', { class: 'actions' }, button('Add it as a part', () => itemForm(null, { name: asName(view.query) }), { kind: 'primary', key: 'add-match' }), button('Show all parts', () => { view.query = ''; refresh(); document.querySelector('[data-key=search]').focus(); }, { key: 'clear-search' })))))
   ];
 }

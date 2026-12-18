@@ -48,7 +48,8 @@ export function createLauncher({ getData, isDark, opened, goTo, add }) {
       results = launch(getData(), query);
       active = Math.min(active, Math.max(0, results.length - 1));
       showRows();
-      hint.textContent = results[0]?.type === 'add' ? '' : query.trim() ? `${results.filter(result => result.type === 'tile' || result.type === 'space').length} found` : results.some(result => result.tile.lastOpened) ? 'Links you open most' : results.length ? 'Some of your links' : 'Nothing saved yet';
+      const found = results.filter(result => result.type === 'tile' || result.type === 'space').length;
+      hint.textContent = results[0]?.type === 'add' ? '' : query.trim() ? (found ? `${found} found` : 'Nothing in your spaces matches. Try fewer letters.') : results.some(result => result.tile.lastOpened) ? 'Links you open most' : results.length ? 'Some of your links' : 'Nothing saved yet';
       box.setAttribute('aria-activedescendant', results.length ? `launch-${active}` : '');
     };
     const keyOf = ({ type, tile, folder }) => `${type} ${tile?.id ?? folder?.id ?? ''}`;

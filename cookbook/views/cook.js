@@ -36,7 +36,12 @@ export function openCook(root, recipe) {
   const last = recipe.steps.length - 1;
   const { sorted, steps: picks } = ingredientsByStep(recipe);
   const { paper, shadow, ink } = paperFor(recipe);
-  const leave = () => { location.hash = `#recipe/${recipe.id}`; };
+  // Opened from the recipe, Close goes back to it, so Back afterwards doesn't open cooking again.
+  const leave = () => {
+    const page = `#recipe/${recipe.id}`;
+    if (history.state?.from && decodeURIComponent(history.state.from) === page && decodeURIComponent(location.hash) === `#cook/${recipe.id}`) history.back();
+    else location.hash = page;
+  };
 
   function go(next, focusKey) {
     if (next < 0 || next > last || next === step) return;
@@ -99,8 +104,9 @@ export function openCook(root, recipe) {
     render(root,
       h('header', { class: 'cook-head', style: { '--done': (step + 1) / recipe.steps.length } },
         h('div', { class: 'cook-title' }, h('h1', {}, recipe.title), h('p', { class: 'size' }, sizeText(recipe, factor))),
-        h('p', { class: 'progress' }, 'Step ', rolling('step', step, String(step + 1)), ` of ${recipe.steps.length}`),
-        button('Close', leave, { kind: 'quiet', key: 'leave', 'aria-label': 'Close cooking view' })),
+        h('div', { class: 'cook-tools' },
+          h('p', { class: 'progress' }, 'Step ', rolling('step', step, String(step + 1)), ` of ${recipe.steps.length}`),
+          button('Close', leave, { kind: 'quiet', key: 'leave', 'aria-label': 'Close cooking view' }))),
       h('div', { class: 'stage', 'data-frame': true },
         h('section', { class: 'step', 'aria-label': `Step ${step + 1} of ${recipe.steps.length}` },
           h('span', { class: 'numeral', 'aria-hidden': 'true', 'data-move': `numeral-${step}` }, step + 1),

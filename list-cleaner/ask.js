@@ -5,7 +5,21 @@ import { combine, compareRows, leaveAsTyped } from './questions.js';
 import { withEdits } from './session.js';
 import { FALL, MOVE, appear, glide, leave, play, roll, stretch, tally } from './motion.js';
 
-const spell = runs => runs.map(({ text, same }) => (same ? text : h('mark', {}, text)));
+/** Long enough to recognize a value. A cell can hold a whole letter, and the question would be pages long. */
+const SHOWN = 140;
+const clip = text => (text.length > SHOWN ? `${text.slice(0, SHOWN - 1).trimEnd()}…` : text);
+/** Marks what differs, up to the same length. */
+function spell(runs) {
+  let room = SHOWN;
+  const parts = [];
+  for (const { text, same } of runs) {
+    if (room <= 0) break;
+    const part = text.length > room ? `${text.slice(0, room - 1).trimEnd()}…` : text;
+    room -= text.length;
+    parts.push(same ? part : h('mark', {}, part));
+  }
+  return parts;
+}
 const inWords = value => (/^\d{4}-\d\d-\d\d$/.test(value) ? longDate(value) : value);
 
 /** How the last card goes, depending on the answer. Its two rows fold into one, move apart, or keep what was typed. */
@@ -76,7 +90,7 @@ function groupCard({ session }, { group, items }, answer) {
   return [
     heading(pairs ? `${items.length.toLocaleString()} pairs of rows might be the same person` : `${items.length.toLocaleString()} ${items[0].problem.many}`),
     h('p', { class: 'for-example' }, 'For example:'),
-    h('ul', { class: 'examples' }, items.slice(0, 3).map(item => h('li', {}, pairs ? compareRows(session, item).filter(field => !field.same).slice(0, 1).map(field => `${field.a || '(empty)'} / ${field.b || '(empty)'}`) : item.value))),
+    h('ul', { class: 'examples' }, items.slice(0, 3).map(item => h('li', {}, pairs ? compareRows(session, item).filter(field => !field.same).slice(0, 1).map(field => `${clip(field.a) || '(empty)'} / ${clip(field.b) || '(empty)'}`) : clip(item.value)))),
     h('div', { class: 'buttons' },
       button('Leave them all as they are', () => answer(leaveAsTyped(session.list, items)), { kind: 'primary', key: 'leave-all' }),
       button('Go through them one by one', () => answer({ opened: new Set([...session.list.opened, group]) }), { key: 'one-by-one' }))
@@ -139,11 +153,11 @@ function pairCard(app, pair, answer) {
   }
   function option(field, side, content) {
     return h('label', { class: 'pick' },
-      h('input', { type: 'radio', name: `pick-${field.column}`, key: `pick-${field.column}-${side}`, checked: pickOf(field) === side, 'aria-label': `${field.name}: ${side === 'both' ? 'use both' : field[side] || 'empty'}`, onchange: () => { view.picks[field.column] = side; if (view.unpicked) checkPicks(); } }),
-      h('span', { class: 'data' }, content));
+      h('input', { type: 'radio', name: `pick-${field.column}`, key: `pick-${field.column}-${side}`, checked: pickOf(field) === side, 'aria-label': `${field.name}: ${side === 'both' ? 'use both' : clip(field[side]) || 'empty'}`, onchange: () => { view.picks[field.column] = side; if (view.unpicked) checkPicks(); } }),
+      h('span', { class: 'data' }, side !== 'both' && h('span', { class: 'side-row' }, row(side)), content));
   }
   function line(field) {
-    if (field.same) return h('div', { class: 'compare-row' }, h('span', { class: 'field' }, field.name), h('span', { class: 'data shared' }, pickedValue(field.a, field.b, field.pick)));
+    if (field.same) return h('div', { class: 'compare-row' }, h('span', { class: 'field' }, field.name), h('span', { class: 'data shared' }, clip(pickedValue(field.a, field.b, field.pick))));
     const [left, right] = markDifferences(field.a, field.b);
     return h('div', { class: 'compare-row', role: 'radiogroup', 'aria-label': `${field.name} to keep` },
       h('span', { class: 'field' }, field.name, h('strong', { class: 'pick-one', hidden: true }, ' Pick one')),
@@ -154,7 +168,7 @@ function pairCard(app, pair, answer) {
     heading('Is this the same person?'),
     shown.some(field => !field.same) && h('p', {}, 'If so, pick what to keep.'),
     compare,
-    both.length > 0 && h('p', { class: 'both' }, 'The same in both: ', h('span', { class: 'data' }, both.map(field => pickedValue(field.a, field.b, field.pick)).join(', '))),
+    both.length > 0 && h('p', { class: 'both' }, 'The same in both: ', h('span', { class: 'data' }, both.map(field => clip(pickedValue(field.a, field.b, field.pick))).join(', '))),
     buttons
   ];
 }
@@ -181,7 +195,7 @@ function cellCard(app, question, answer) {
   input.addEventListener('input', () => { if (same.textContent) { same.textContent = ''; input.removeAttribute('aria-invalid'); } });
   return [
     heading(problem.text),
-    h('p', { class: 'typed' }, 'Your list says ', h('b', { class: 'data' }, value)),
+    h('p', { class: 'typed' }, 'Your list says ', h('b', { class: 'data' }, clip(value))),
     problem.choices.length > 1
       ? [h('div', { class: 'buttons choices' }, problem.choices.map((choice, index) => button(inWords(choice), () => save(choice), { kind: 'choice', key: `choice-${index}` }))), h('div', { class: 'buttons' }, leaveIt(app, [question], answer))]
       : h('form', { onsubmit: event => {
@@ -199,7 +213,7 @@ function cellCard(app, question, answer) {
       } },
         h('label', { for: 'answer' }, problem.choices.length ? `${name}, with our best guess` : name), input, same,
         h('div', { class: 'buttons' }, h('button', { type: 'submit', class: 'button primary', 'data-key': 'save' }, 'Save'), leaveIt(app, [question], answer))),
-    cells.length === 1 ? h('dl', { class: 'about' }, h('div', {}, h('dt', {}, 'Row'), h('dd', {}, rowNumber(list.source, cells[0].row).toLocaleString())), about.map(([label, cell]) => h('div', {}, h('dt', {}, label), h('dd', {}, cell))))
+    cells.length === 1 ? h('dl', { class: 'about' }, h('div', {}, h('dt', {}, 'Row'), h('dd', {}, rowNumber(list.source, cells[0].row).toLocaleString())), about.map(([label, cell]) => h('div', {}, h('dt', {}, label), h('dd', {}, clip(cell)))))
       : h('p', {}, `It’s in ${cells.length.toLocaleString()} rows. Your answer changes all of them.`)
   ];
 }

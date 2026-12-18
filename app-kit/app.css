@@ -106,8 +106,11 @@ dialog { color: var(--ink); }
 .dialog.drawer { margin: 0 0 0 auto; width: min(480px, 100vw); max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
 .drawer[open] { display: grid; grid-template-rows: auto 1fr auto; }
 .drawer > * { min-width: 0; align-content: start; }
-.dialog-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.dialog-head h2 { font-size: 18px; overflow-wrap: anywhere; }
+.dialog-head { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 18px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+/* Too narrow for the title beside Close (a phone at 200% text), Close goes above it and the title has the whole width. */
+.dialog-head > :first-child { flex: 1 1 8em; min-width: 0; }
+.dialog-head > :last-child:not(:first-child) { margin-left: auto; }
+.dialog-head h2 { font-size: 18px; overflow-wrap: break-word; }
 .dialog-body { display: grid; gap: 22px; padding: 20px; }
 .dialog-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 20px; background: var(--surface); border-top: 1px solid var(--line); }
 .push { margin-right: auto; }

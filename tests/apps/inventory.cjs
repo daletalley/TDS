@@ -401,12 +401,12 @@ async function files(page) {
   const choose = async name => { await page.locator('#more').click(); await page.getByText('Save or load a list').click(); await page.locator('.menu').last().getByText(name, { exact: true }).click(); };
   const saved = async name => { const [file] = await Promise.all([page.waitForEvent('download'), choose(name)]); return fs.readFileSync(await file.path(), 'utf8'); };
   const pick = (name, text) => page.locator('dialog input[type=file]').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
-  assert.match(await saved('Save the list'), /^name,sku,category,location,bin/);
+  assert.match(await saved('Save the list'), /^\uFEFFname,sku,category,location,bin/, 'marked as UTF-8 for Excel');
   const backup = await saved('Save a backup');
   await choose('Load a list');
   assert.equal(await page.evaluate(() => document.activeElement.type), 'file');
   await pick('parts.csv', 'name,sku,quantity\nBolt,B-1,3\nBad,B-2,x');
-  await page.locator('dialog [role=status]', { hasText: '1 new, 0 updated' }).waitFor();
+  await page.locator('dialog [role=status]', { hasText: '1 new part.' }).waitFor();
   await page.getByText('1 row will be skipped:').waitFor();
   await key(page, 'confirm-file').click();
   await shows(page, 'Bolt', 3);

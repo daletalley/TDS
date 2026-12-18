@@ -5,7 +5,7 @@ import { fromMeal, linkIn, mealPhoto, readLink, searchMeals } from '../online.js
 import { readPhotos } from '../photo.js';
 import { play } from '../motion.js';
 import { openEditor } from './editor.js';
-import { actionButton, linkButton, picture } from './parts.js';
+import { actionButton, goTo, linkButton, picture } from './parts.js';
 import { findInLibrary, loadLibrary } from '../library.js';
 import { totalTime } from '../domain.js';
 
@@ -35,7 +35,12 @@ export function openAdd({ query = '' } = {}) {
     };
     const bringIn = nodes => [...nodes].slice(0, SHOWN).forEach((node, index) => play(node, [{ opacity: 0, transform: 'translateY(14px)' }, {}], { delay: index * 32 }));
     // This window is gone before the next one opens, and focus goes back to Add recipe once that closes.
-    const swap = next => { close(); element.remove(); document.querySelector('[data-key=new]')?.focus({ preventScroll: true }); next(); };
+    // The next one opens once this one has let go of its place in history, so the two never both step Back.
+    const swap = next => {
+      element.addEventListener('close', () => { document.querySelector('[data-key=new]')?.focus({ preventScroll: true }); next(); }, { once: true });
+      close();
+      element.remove();
+    };
     // Something pasted or photographed is the cook's own work, so it is kept as a draft. A search result can simply be found again.
     const review = (recipe, { from = '', own = false, back } = {}) => swap(() => openEditor(null, { recipe, from, own, back }));
     const label = () => { const text = box.value.trim(); go.querySelector('span').textContent = linkIn(text) ? 'Get recipe' : isRecipe(text) ? 'Use this' : 'Search'; };
@@ -73,7 +78,7 @@ export function openAdd({ query = '' } = {}) {
       const list = h('ul', { class: 'found-list' });
       const meals = [];
       const rows = () => [
-        ...ours.map(recipe => ({ key: `library-${recipe.id}`, art: picture(recipe, 'dish'), title: recipe.title, detail: [recipe.category, totalTime(recipe), 'From the recipe library'].filter(Boolean).join(', '), run: () => swap(() => { location.hash = `#recipe/${recipe.id}`; }) })),
+        ...ours.map(recipe => ({ key: `library-${recipe.id}`, art: picture(recipe, 'dish'), title: recipe.title, detail: [recipe.category, totalTime(recipe), 'From the recipe library'].filter(Boolean).join(', '), run: () => swap(() => goTo(`#recipe/${recipe.id}`)) })),
         ...meals.map(meal => ({ key: `meal-${meal.idMeal}`, art: h('img', { src: mealPhoto(meal), alt: '', width: 64, height: 64, loading: 'lazy' }), title: meal.strMeal, detail: [meal.strArea, meal.strCategory === 'Miscellaneous' ? '' : meal.strCategory, 'TheMealDB'].filter(Boolean).join(', '), run: () => review(fromMeal(meal), { from: 'TheMealDB', back: () => openAdd({ query: words }) }) }))];
       let count = SHOWN;
       const show = () => render(list, rows().slice(0, count).map(row => h('li', {}, h('button', { type: 'button', key: row.key, onclick: row.run }, row.art, h('span', {}, h('strong', {}, row.title), h('span', {}, row.detail)), icon('plus')))));

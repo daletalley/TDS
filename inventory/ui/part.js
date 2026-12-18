@@ -54,7 +54,7 @@ export function partPage(itemId, from) {
   const amount = readWhole(view.amount);
   const pace = outlook(item);
   const least = item.minimum ? `Order more when down to ${item.minimum}` : 'Tell me when I’m down to…';
-  const problem = amount === null ? 'Enter a whole number.' : amount > item.quantity && item.quantity > 0 ? `Only ${item.quantity} left to use.` : '';
+  const problem = amount === null ? (/^\d{8,}$/.test(view.amount.trim()) ? 'Enter a number up to 9,999,999.' : 'Enter a whole number.') : amount === 0 ? 'Enter 1 or more.' : amount > item.quantity && item.quantity > 0 ? `Only ${item.quantity} left to use.` : '';
   const kind = [item.category !== 'General' && item.category, item.supplier !== 'No supplier' && item.supplier].filter(Boolean).join(' · ');
   return [h('div', { class: 'part-page', keep: `page-${item.id}` },
     h('div', { class: 'part-top' }, from === 'past' ? backLink('#/past', 'Back to the last 90 days') : backLink('#/parts', 'All parts'), button('Part options', () => moreMenu(item), { key: 'part-more', keep: 'part-more', 'aria-haspopup': 'dialog' })),

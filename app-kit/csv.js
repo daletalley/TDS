@@ -1,28 +1,38 @@
-/** Read delimited text into rows of strings. Handles quotes, escaped quotes, CRLF and a BOM. */
+/**
+ * Read delimited text into rows of strings. Handles quotes, escaped quotes, CRLF and a BOM. Blank rows are left out,
+ * so each row carries `line`, the line of the file it starts on (not enumerable, so it is not a cell).
+ */
 export function parseDelimited(text, delimiter = ',') {
   const rows = [];
   let row = [];
   let cell = '';
   let quoted = false;
-  const source = text.replace(/^﻿/, '');
+  let line = 1;
+  let start = 1;
+  const source = text.replace(/^\uFEFF/, '');
   const endRow = () => {
     row.push(cell);
-    if (row.some(value => value.trim())) rows.push(row);
+    if (row.some(value => value.trim())) rows.push(Object.defineProperty(row, 'line', { value: start }));
     row = [];
     cell = '';
+    start = line;
   };
   for (let i = 0; i < source.length; i += 1) {
     const char = source[i];
+    const breaks = char === '\n' || char === '\r';
+    if (breaks) {
+      if (char === '\r' && source[i + 1] === '\n') i += 1;
+      line += 1;
+    }
     if (quoted) {
-      if (char !== '"') cell += char;
+      if (breaks) cell += char === '\r' && source[i] === '\n' ? '\r\n' : char;
+      else if (char !== '"') cell += char;
       else if (source[i + 1] === '"') { cell += '"'; i += 1; }
       else quoted = false;
     } else if (char === '"' && !cell.trim()) { quoted = true; cell = ''; }
     else if (char === delimiter) { row.push(cell); cell = ''; }
-    else if (char === '\n' || char === '\r') {
-      if (char === '\r' && source[i + 1] === '\n') i += 1;
-      endRow();
-    } else cell += char;
+    else if (breaks) endRow();
+    else cell += char;
   }
   endRow();
   return rows;

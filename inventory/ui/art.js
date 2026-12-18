@@ -141,13 +141,13 @@ const KINDS = [
   [/wash(er)? ?fluid|windshield|windscreen/i, 'washer'],
   [/coolant|antifreeze/i, 'coolant'],
   [/air ?filter|cabin filter/i, 'airFilter'],
-  [/filter/i, 'oilFilter'],
-  [/pad|shoe/i, 'pads'],
-  [/rotor|disc|drum/i, 'rotor'],
+  [/filter|oil ?filter/i, 'oilFilter'],
+  [/pad(?!lock)|shoe/i, 'pads'],
+  [/rotor|disc(?!ount)|drum/i, 'rotor'],
   [/clean|spray|aerosol|lube|degreas|penetrat|wd-?40|carb/i, 'can'],
   [/oil|lubricant/i, 'oil'],
   [/tail|brake light|turn signal|signal bulb|indicator/i, 'smallBulb'],
-  [/bulb|headl|lamp|light|led/i, 'headlight'],
+  [/bulb|headl|lamp|light|led\b|flashl/i, 'headlight'],
   [/wiper|blade/i, 'wiper'],
   [/batter/i, 'battery'],
   [/towel|rag|wipe|paper/i, 'towel'],
@@ -157,10 +157,12 @@ const KINDS = [
   [/fluid|transmission|atf|brake fluid|steering|diesel|def\b|grease/i, 'fluid'],
   [/shampoo|conditioner|dye|colou?r|developer|lotion|soap|gel|polish|bottle|serum|sanitiz|spray bottle/i, 'bottle'],
   [/tape/i, 'tape'],
-  [/paint|primer|stain|caulk|sealant|varnish/i, 'paint']
+  [/paint|primer|stain(?!less)|caulk|sealant|varnish/i, 'paint']
 ];
 
-export const kindOf = name => KINDS.find(([pattern]) => pattern.test(name))?.[1] ?? 'box';
+// Each word is matched from its start, so a hose clamp is not a lamp and a coil is not oil.
+const STARTS = KINDS.map(([pattern, kind]) => [new RegExp(`(?:^|[^a-z])(?:${pattern.source})`, 'i'), kind]);
+export const kindOf = name => STARTS.find(([pattern]) => pattern.test(name))?.[1] ?? 'box';
 
 const drawn = new Map();
 /** The drawing for a part's name, as a fresh copy. */

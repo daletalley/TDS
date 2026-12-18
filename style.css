@@ -90,7 +90,7 @@ main, .site-footer { position: relative; z-index: 2; }
   body:not(.nav-ready) .topbar { position: relative; top: 0; }
   /* Without scripts the links sit in one short row under the name, not a tall open panel. */
   body:not(.nav-ready) .nav { flex-direction: row; flex-wrap: wrap; gap: 0 4px; padding-top: 4px; } body:not(.nav-ready) .nav-group { display: none !important; }
-  .nav { display: flex; flex-direction: column; align-items: stretch; width: 100%; order: 4; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--tds-line); }
+  .nav { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; width: 100%; order: 4; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--tds-line); }
   /* With scripts the menu opens over the page, on the same glass, and closes the way it came. */
   .nav-ready .topbar::before { transition: inset .45s var(--tds-ease); }
   .nav-ready .nav { position: absolute; z-index: -1; inset: 0 0 auto; display: none; margin: 0; padding: 74px 14px 14px; border: 1px solid rgba(255,255,255,.94); border-radius: 17px; background: #fbfcff; box-shadow: 0 24px 50px -12px rgba(39,65,104,.28); opacity: 0; clip-path: inset(0 0 calc(100% - 64px) round 17px); transition: opacity .2s, clip-path .4s var(--tds-ease), display .4s allow-discrete; }

@@ -30,13 +30,15 @@ export const changeCells = ({ delta, balance, reason, note }, name) => [
 /** A key that can run out. It only says it is off, because a disabled one would drop the keyboard’s place on the page. */
 export const usable = (on, run) => (on ? { onclick: run } : { 'aria-disabled': 'true' });
 
+const MOST = 9999999;
+
 /** A number with a big minus and plus either side. `onset` gets the text, so half-typed numbers are not corrected. */
 export function stepper({ value, label, key, onset, least = 0, ...props }) {
-  const step = delta => () => onset(String(Math.max(least, (Number.parseInt(value, 10) || 0) + delta)));
+  const step = delta => () => onset(String(Math.min(MOST, Math.max(least, (Number.parseInt(value, 10) || 0) + delta))));
   return h('div', { class: 'stepper', keep: key },
     h('button', { type: 'button', key: `${key}-less`, keep: `${key}-less`, 'aria-label': `${label}: one less`, ...usable(Number(value) > least, step(-1)) }, '−'),
     h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', key, keep: key, 'aria-label': label, value, 'aria-invalid': readWhole(value) === null ? 'true' : null, oninput: event => onset(event.target.value), ...props }),
-    h('button', { type: 'button', key: `${key}-more`, keep: `${key}-more`, 'aria-label': `${label}: one more`, onclick: step(1) }, '+'));
+    h('button', { type: 'button', key: `${key}-more`, keep: `${key}-more`, 'aria-label': `${label}: one more`, ...usable(!(Number(value) >= MOST), step(1)) }, '+'));
 }
 
 /** The whole number someone typed, or null. */

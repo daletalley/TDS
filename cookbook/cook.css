@@ -4,7 +4,8 @@
 .cook-head { position: relative; display: flex; align-items: center; gap: 4px 20px; padding: 10px max(10px, var(--edge) - 12px) 10px var(--edge); border-bottom: 1px solid var(--line); }
 .cook-title { flex: 0 1 auto; min-width: 0; } .cook-head h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t2); line-height: 1.2; letter-spacing: -.015em; }
 .size { font-size: var(--t1); line-height: 1.3; color: var(--brand); font-variant-numeric: lining-nums; } .size:empty { display: none; }
-.progress { margin-left: auto; font-size: var(--t2); font-weight: 600; white-space: nowrap; font-variant-numeric: lining-nums; }
+.cook-tools { display: flex; align-items: center; gap: inherit; margin-left: auto; }
+.progress { font-size: var(--t2); font-weight: 600; white-space: nowrap; font-variant-numeric: lining-nums; }
 
 .stage { display: grid; grid-template-columns: minmax(0, 61fr) minmax(0, 39fr); min-height: 0; overflow: hidden; touch-action: pan-y; }
 .stage .step { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: start; gap: 0 clamp(18px, 3vw, 48px); padding: 24px clamp(24px, 4vw, 64px) 24px var(--edge); overflow-y: auto; }
@@ -56,9 +57,11 @@
 .dock .resume + .timer-strip .timers { padding-left: 0; }
 
 @media (max-width: 800px), (max-aspect-ratio: 1/1) {
-  .cook-head { gap: 4px 12px; padding-block: 6px; } .cook-title { flex: 1; } .cook-head h1 { font-size: var(--t2); } .progress { font-size: var(--t2); }
+  /* On the narrowest screens, or with large text, the step count and Close drop under the title rather than squeeze it to a letter a line. */
+  .cook-head { flex-wrap: wrap; gap: 4px 12px; padding-block: 6px; } .cook-title { flex: 1 1 6em; } .cook-head h1 { font-size: var(--t2); } .progress { font-size: var(--t2); }
   .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; align-content: start; }
-  .stage .step { gap: 0 16px; padding: 22px var(--edge) 26px; overflow: visible; }
+  /* Its own page colour, so a long step that runs past the middle of the screen never sits on the ingredients' paper. */
+  .stage .step { gap: 0 16px; padding: 22px var(--edge) 26px; overflow: visible; background: var(--page); }
   .step .numeral { font-size: var(--t6); }
   .step p:not(.caution) { font-size: calc(var(--t5) * max(var(--fit), .66)); }
   .step .time { font-size: .88em; }
@@ -66,7 +69,7 @@
   .scroll-on { margin: 0 12px 10px; }
   .pulled { min-height: 190px; overflow: visible; } .pulled ul { align-content: start; gap: 8px; }
   .few { --specimen: 84px; --food: var(--t2); } .some { --specimen: 58px; --food: var(--t2); } .pulled .some strong { display: inline; font-size: 1em; letter-spacing: -.01em; }
-  .cook-foot { padding-block: 10px calc(10px + env(safe-area-inset-bottom)); } .cook-foot .button { min-height: 60px; padding: 0 22px; font-size: var(--t2); } .cook-foot .primary { flex: 1; }
+  .cook-foot { padding-block: 10px calc(10px + env(safe-area-inset-bottom)); } .cook-foot .button { min-height: 60px; padding: 0 22px; font-size: var(--t2); } .cook-foot .primary { flex: 1; min-width: 0; } .cook-foot .button { white-space: normal; text-align: center; line-height: 1.1; }
   .timers { flex-direction: column; flex-wrap: nowrap; padding: 0; } .more-timers { min-width: 72px; padding: 0 12px; } .timer-strip.open { flex-direction: column; } .open .more-timers { border: 0; border-top: 1px solid #55463b; } .timer { flex: none; max-width: none; padding: 4px 6px 4px var(--edge) !important; gap: 4px 8px; border: 0; } .timer + .timer { border-top: 1px solid #55463b; } .timer-clock { font-size: var(--t3); } .timer-name strong { font-size: var(--t2); } .timer-actions .icon-button + .icon-button { margin-left: -4px; }
   /* A finished timer takes two lines, so its name and step stay readable. */
   .timer.done { flex-wrap: wrap; row-gap: 0; padding-block: 8px 2px !important; } .timer.done .timer-name { flex: 1 1 calc(100% - 7ch); min-height: 0; } .timer.done .timer-actions { flex: 1 0 100%; justify-content: flex-end; align-items: center; gap: 4px; }

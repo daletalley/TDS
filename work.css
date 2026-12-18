@@ -47,3 +47,5 @@
 .work-mark::after { background: #fff; transform-origin: left; transform: scaleX(var(--fill,0)); }
 @media (hover: hover) { .work-mark:hover::before { background: rgb(255 255 255 / .55); } }
 @media (max-width: 699px) { .work-marker { display: none; } }
+/* The words stop short of the marker, so the last line's arrow never runs into the count. */
+@media (min-width: 700px) { .is-live .work-say { width: calc(100% - var(--edge) * 2 - 200px); } }

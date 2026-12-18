@@ -5,7 +5,7 @@ import { combine } from './shopping.js';
 import { kitchen } from './kitchen.js';
 import { draftOf, loadDrafts } from './drafts.js';
 import { openEditor } from './views/editor.js';
-import { deleted, recipes, shopping, plan, anyRecipe, changeAll } from './state.js';
+import { bringBack, deleted, recipes, shopping, plan, anyRecipe, changeAll } from './state.js';
 import { couldNotOpen, isLibrary, keepOffline, openLibrary } from './library.js';
 import { arrive, clearGoing, remember, settle, still } from './motion.js';
 import { closeMenus, iconButton, openTimer, rolling, timerStrip, updateClocks } from './views/parts.js';
@@ -15,7 +15,7 @@ import { shoppingView } from './views/shopping.js';
 import { weekView } from './views/week.js';
 import { openCook } from './views/cook.js';
 import { openAdd } from './views/add.js';
-import { openingView } from './views/opening.js';
+import { missingView, openingView } from './views/opening.js';
 import './ambient.js';
 
 const main = document.querySelector('#main');
@@ -34,6 +34,7 @@ function readAddress() {
   if ((page === 'recipe' || page === 'cook') && recipe) return { page: page === 'cook' && !recipe.steps.length ? 'recipe' : page, recipe };
   // A library recipe not opened yet this visit: say so while it comes, then draw it.
   if ((page === 'recipe' || page === 'cook') && isLibrary(wanted)) return { page: 'opening', opening: wanted };
+  if ((page === 'recipe' || page === 'cook') && wanted) return { page: 'missing', missing: wanted };
   return { page: VIEWS[page] ? page : '' };
 }
 
@@ -54,15 +55,17 @@ function drawDock(page) {
 }
 
 function draw() {
-  const { page, recipe, opening } = readAddress();
+  const { page, recipe, opening, missing } = readAddress();
+  const gone = missing && deleted.data.find(entry => entry.id === missing);
   document.body.classList.toggle('cooking', page === 'cook');
-  document.title = `${page === 'cook' ? `Cooking ${recipe.title}` : recipe?.title ?? (opening ? 'Opening a recipe' : page ? VIEWS[page][0] : 'Keep your recipes')} · TDS Cookbook`;
+  document.title = `${page === 'cook' ? `Cooking ${recipe.title}` : recipe?.title ?? (opening ? 'Opening a recipe' : missing ? 'Recipe not found' : page ? VIEWS[page][0] : 'Keep your recipes')} · TDS Cookbook`;
   if (page !== 'cook' || cookingId !== recipe.id) { cooking?.close(); cooking = null; cookingId = ''; }
   if (page === 'cook' && cookingId) cooking?.update();
   else if (page === 'cook') { cookingId = recipe.id; cooking = openCook(main, recipe); }
   else if (opening) { main.removeAttribute('style'); render(main, openingView(opening, couldNotOpen(opening), () => openLibrary(opening).then(update, update))); }
+  else if (missing) { main.removeAttribute('style'); render(main, missingView(gone, bringBack)); }
   else { main.removeAttribute('style'); render(main, page === 'recipe' ? recipeView(recipe) : VIEWS[page][1]({ update })); }
-  drawNav(opening ? 'recipe' : page);
+  drawNav(opening || missing ? 'recipe' : page);
   drawDock(page);
   drawnAt = location.hash;
 }
@@ -96,14 +99,18 @@ function navigate(event) {
   const shared = next.recipe?.id ?? (id && decodeURIComponent(id));
   const link = tapped;
   tapped = null;
+  // A fresh entry remembers the screen it was opened from, so Close in cook mode can step back to it rather than pile up history.
+  const fresh = !history.state;
+  if (fresh) history.replaceState({ from: new URL(event.oldURL).hash }, '');
   const turn = () => {
     if (readAddress().page === 'cook') document.querySelector('.toast:popover-open')?.hidePopover(); // The step has to be readable.
     clearGoing();
     draw();
     window.scrollTo(0, history.state?.top ?? 0);
-    (main.querySelector('.cook-foot [data-key=next]') ?? main).focus({ preventScroll: true });
+    // Back from cooking, focus returns to the button that started it.
+    (main.querySelector('.cook-foot [data-key=next]') ?? (page === 'cook' ? main.querySelector('[data-key=cook]') : null) ?? main).focus({ preventScroll: true });
     const landing = shared ? carried(shared) : null;
-    if (!history.state) arrive(main, { except: landing }); // A page gone back to is just as it was left.
+    if (fresh) arrive(main, { except: landing }); // A page gone back to is just as it was left.
     return landing;
   };
   turning?.skipTransition();
@@ -158,7 +165,8 @@ const started = draftOf('new');
 if (started) setTimeout(() => toast(started.title ? `You started “${started.title}” and haven’t saved it.` : 'You started a recipe and haven’t saved it.', { label: 'Finish it', run: () => openEditor() }), 600);
 window.addEventListener('hashchange', navigate);
 // Going back returns to the same place in the contents, so the dish has somewhere to land.
-const keepPlace = () => history.replaceState({ top: window.scrollY }, '');
+// Where the page came from stays with it. A window's hold on the entry doesn't outlive a reload, where no window is open.
+const keepPlace = () => { const { sheet, ...kept } = history.state ?? {}; history.replaceState({ ...kept, top: window.scrollY }, ''); };
 document.addEventListener('click', event => { tapped = event.target.closest('a[href^="#"]'); if (tapped) keepPlace(); }, true);
 window.addEventListener('pagehide', keepPlace);
 // A tap while a page is still turning lands on the picture of it. Finish the turn and pass the tap on to what is really there.

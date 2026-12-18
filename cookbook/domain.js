@@ -59,11 +59,20 @@ export function findRecipes(recipes, { query = '', category = '' } = {}) {
   return inOrder(recipes.filter(recipe => (!category || recipe.category === category) && holds([recipe.title, recipe.category, recipe.notes, ...recipe.tags, ...recipe.ingredients].join(' '), query)));
 }
 
+/** "Serves 4" or "Makes 12 cookies" typed in full: the word in front is set aside, so the amount can still be scaled. */
+const SAYS = /^(serves|feeds|makes|yields?|enough for)\s*:?\s*(?=(?:about\s+)?[\d½¼¾⅓⅔⅛]|(?:a dozen|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b)/i;
+function yieldParts(servings) {
+  const said = String(servings ?? '').match(SAYS);
+  return { making: Boolean(said && !/^(?:serves|feeds|enough)/i.test(said[1])), amount: said ? servings.slice(said[0].length) : servings };
+}
 /** "Serves 6" for people and "Makes 4 dozen" for things, so a number never stands alone. */
 export function yieldText(servings, factor = 1) {
-  const scaled = scaleLine(servings, factor);
-  const { low, unit, rest } = parseLine(servings);
-  const people = low && !unit && /^(?:servings?|people|persons?|portions?|guests)?$/i.test(rest.trim());
+  const { making, amount } = yieldParts(servings);
+  const scaled = scaleLine(amount, factor);
+  const { low, unit, rest } = parseLine(amount);
+  const people = !making && low && !unit && /^(?:servings?|people|persons?|portions?|guests)?$/i.test(rest.trim());
+  // "Feeds a crowd" already says it, and has no number to scale.
+  if (!low && /^(?:serves|feeds|makes|yields?|enough for)\b/i.test(servings)) return servings[0].toUpperCase() + servings.slice(1);
   return people ? `Serves ${scaled.replace(/\s*\p{L}+$/u, '')}` : `Makes ${scaled}`;
 }
 /** Prep and cooking together, as "1 hr 25 min". A time we cannot read is shown as it was written. Some recipes only give a total. */
@@ -77,4 +86,4 @@ export function totalTime({ prepTime, cookTime, time = '' }) {
 }
 
 /** "4 servings" can be stepped up and down. "A big pot" cannot, so it returns 0. */
-export const servingCount = recipe => { const { low, high } = parseLine(recipe.servings); return low === high ? low : 0; };
+export const servingCount = recipe => { const { low, high } = parseLine(yieldParts(recipe.servings).amount); return low === high ? low : 0; };

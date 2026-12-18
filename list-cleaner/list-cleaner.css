@@ -14,7 +14,7 @@
   --shadow-3: 0 2px 6px rgb(12 19 34 / .05), 0 30px 60px -18px rgb(12 19 34 / .22);
   --data: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   /* Type: body, a step up, card titles, page titles, and the one big number. */
-  --t1: 1rem; --t2: 1.1875rem; --t3: clamp(24px, 3.2vw, 30px); --t4: clamp(30px, 4.2vw, 44px); --t5: clamp(64px, 11vw, 116px);
+  --t1: 1rem; --t2: 1.1875rem; --t3: clamp(1.5rem, 3.2vw, 1.875rem); --t4: clamp(1.875rem, 4.2vw, 2.75rem); --t5: clamp(64px, 11vw, 116px);
   /* One curve for big moves, one for small touches, a spring for things thrown, and a fall for things let go. */
   --move: cubic-bezier(.6, 0, .2, 1); --touch: cubic-bezier(.2, .7, .2, 1); --snap: cubic-bezier(.3, 1.5, .55, 1); --fall: cubic-bezier(.5, 0, .75, .5);
   --edge: 24px; --wide: 1180px;
@@ -255,6 +255,14 @@ h1:focus { outline: 0; }
 .question .pick:has(:checked) { background: var(--marker-soft); box-shadow: inset 0 0 0 2px var(--ink); }
 .pick:has(:checked) .data { font-weight: 700; }
 .keep-both { grid-column: 1 / -1; }
+/* With very large text the two sides can't sit side by side, so they stack, each with its row number. */
+.compare { container-type: inline-size; }
+.side-row { display: none; }
+@container (max-width: 15rem) {
+  .compare-row { grid-template-columns: minmax(0, 1fr); }
+  .compare-row.rows { display: none; }
+  .side-row { display: block; color: var(--muted); font: 600 0.8125rem/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+}
 .compare i { color: var(--muted); }
 .needed { margin: 0 -10px; padding: 10px; background: var(--pink); }
 .compare mark { border-radius: 3px; background: var(--pink); color: var(--pink-ink); }
@@ -455,8 +463,10 @@ h1:focus { outline: 0; }
 }
 @media (max-width: 380px) {
   .question { padding: 18px 12px; }
-  .question .pick { gap: 8px; padding: 10px; }
+  .question .pick { gap: 6px; padding: 10px 8px; }
   .compare-row { gap: 8px; }
+  /* A date or a phone number stays on one line in a half-width option. */
+  .compare .pick .data { font-size: 0.875rem; }
 }
 /* Wherever fingers are likely, the Before and After halves are full-size targets. */
 @media (max-width: 800px), (pointer: coarse) { .choice .button { min-height: 44px; } }
@@ -482,4 +492,15 @@ h1:focus { outline: 0; }
 /* A control reached with Tab scrolls clear of the sticky action bar instead of hiding behind it. */
 html:has(.next) { scroll-padding-bottom: 120px; }
 .gone-space { display: inline-block; margin-inline: 1px; padding-inline: 2px; border-radius: 4px; background: rgb(160 18 62 / .12); color: var(--pink-ink, #a0123e); font-weight: 400; }
-@media (forced-colors: active) { .gone-space { border: 1px solid CanvasText; } }
+@media (forced-colors: active) {
+  .gone-space { border: 1px solid CanvasText; }
+  /* Colors are gone, so the line through the old value, the new value and the marks that say "changed" or "may be wrong" are drawn with lines. */
+  .fix:not(.off, .messy) .strike { text-decoration: line-through; }
+  .example > ins, .key, .sheet-cell.changed > span { border: 1px solid CanvasText; }
+  .typed b, .compare mark, .key.problem, .sheet-cell.problem > span { border: 2px dashed CanvasText; }
+  .compare mark { border-width: 0 0 2px; }
+  .question .pick { border: 1px solid CanvasText; }
+  .question .pick:has(:checked) { border: 3px solid Highlight; }
+  .meter { border: 1px solid CanvasText; }
+  .meter i { background: CanvasText; forced-color-adjust: none; }
+}

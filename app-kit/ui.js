@@ -109,10 +109,79 @@ function replace(copy, element, old, done) {
   fill(element, [...copy.childNodes], old, done);
   if (picked !== false) element.value = picked;
 }
-/** Where the browser can, a move keeps focus, scrolling and animations. */
+/** Where the browser can, a move keeps focus and scrolling. `arrived` notes what was put in, where animations can start. */
+let arrived = null;
 function move(node, parent, before) {
+  arrived?.add(node);
   if (parent.moveBefore && node.parentNode && node.getRootNode() === parent.getRootNode()) parent.moveBefore(node, before);
   else parent.insertBefore(node, before);
+}
+
+// Asking the browser for animations takes time for every animation on the page, however few are asked about. So render()
+// first finds the elements a looping animation could be on, from the style sheets, and asks only when one has started.
+let sheetsRead = [];
+let loopSelectors = [];
+function loopRules() {
+  const sheets = [...document.styleSheets, ...document.adoptedStyleSheets];
+  if (sheets.length === sheetsRead.length && sheets.every((sheet, index) => sheet === sheetsRead[index])) return loopSelectors;
+  sheetsRead = sheets;
+  const found = new Set();
+  const read = (rules, nested) => {
+    for (const rule of rules) {
+      if (rule instanceof CSSKeyframesRule) continue;
+      const style = rule.style;
+      // A view transition's pseudo-elements are the page's, never part of a region.
+      if (style && !rule.selectorText?.includes('::view-transition') && /infinite|var\(/.test(`${style.getPropertyValue('animation')} ${style.getPropertyValue('animation-iteration-count')}`)) {
+        // A pseudo-element's animation is looked for on its element. A rule inside another, or one this cannot read, means any element.
+        const selector = !nested && rule.selectorText?.replace(/::?(before|after|marker|first-line|first-letter)\b|::[\w-]+(\([^)]*\))?/g, '');
+        try { document.createDocumentFragment().querySelector(selector || '*'); found.add(selector || '*'); } catch { found.add('*'); }
+      }
+      if (rule.cssRules) read(rule.cssRules, nested || Boolean(style) || rule.constructor.name === 'CSSScopeRule');
+    }
+  };
+  for (const sheet of sheets) { try { read(sheet.cssRules, false); } catch { /* A sheet from elsewhere cannot be read. */ } }
+  loopSelectors = [...found];
+  return loopSelectors;
+}
+const PARTS = ['', '::before', '::after'];
+/** The looping animations an element and its ::before and ::after are running, by name. */
+const loops = element => {
+  const found = new Set();
+  for (const part of PARTS) {
+    const { animationName, animationIterationCount } = getComputedStyle(element, part || null);
+    if (animationName === 'none' || !animationIterationCount.includes('infinite')) continue;
+    for (const name of animationName.split(', ')) found.add(`${part} ${name}`);
+  }
+  return found;
+};
+const loopingIn = (root, selectors) => {
+  const found = new Set();
+  for (const selector of selectors) for (const element of root.querySelectorAll(selector)) found.add(element);
+  return found;
+};
+/**
+ * Puts looping animations that started in this render on the shared clock: ones on what was put in, and new ones on
+ * elements that lasted. `lasting` holds the looping animations each kept element ran before. One that only just started
+ * has no start time yet, so one that was already running is left where it is.
+ */
+function syncLoops(root, lasting) {
+  const selectors = loopRules();
+  if (!selectors.length || (!arrived.size && !lasting.size)) return;
+  const putIn = element => {
+    for (let node = element; node && node !== root; node = node.parentElement) if (arrived.has(node)) return true;
+    return false;
+  };
+  const started = new Set();
+  for (const element of loopingIn(root, selectors)) {
+    const had = putIn(element) ? null : lasting.get(element);
+    if (had === undefined) continue;
+    if ([...loops(element)].some(name => !had?.has(name))) started.add(element);
+  }
+  if (!started.size) return;
+  for (const animation of root.getAnimations({ subtree: true })) {
+    if (!(animation instanceof CSSAnimation) || !started.has(animation.effect?.target) || animation.startTime !== null) continue;
+    if (animation.effect.getTiming().iterations === Infinity && animation.playState === 'running') animation.startTime = 0;
+  }
 }
 
 /**
@@ -128,13 +197,16 @@ export function render(root, ...nodes) {
   const key = active?.dataset.key;
   const cursor = active?.matches('input[type=search],input[type=text]') ? [active.selectionStart, active.selectionEnd] : null;
   const scroll = root.querySelector('.table-wrap')?.scrollLeft;
-  const running = new Set(root.getAnimations({ subtree: true }));
   const next = nodes.flat().filter(Boolean).map(node => (node instanceof Node ? node : document.createTextNode(node)));
   const old = new Map([...root.querySelectorAll('[data-keep]')].reverse().map(node => [`${node.localName} ${node.dataset.keep}`, node]));
-  fill(root, next, old, new Set());
-  for (const animation of root.getAnimations({ subtree: true })) {
-    if (!running.has(animation) && animation instanceof CSSAnimation && animation.effect.getTiming().iterations === Infinity && animation.playState === 'running') animation.startTime = 0;
-  }
+  const looping = loopRules().length ? loopingIn(root, loopRules()) : new Set();
+  const lasting = new Map([...old.values()].map(element => [element, looping.has(element) ? loops(element) : new Set()]));
+  const outer = arrived;
+  arrived = new Set();
+  try {
+    fill(root, next, old, new Set());
+    syncLoops(root, lasting);
+  } finally { arrived = outer; }
   if (scroll) root.querySelector('.table-wrap')?.scrollTo({ left: scroll });
   const again = active && root.contains(active) ? active : findKey(root, key);
   if (again !== document.activeElement) again?.focus({ preventScroll: true });
@@ -211,19 +283,36 @@ export function leave(element, hide) {
   requestAnimationFrame(() => { if (handing === dim) handing = null; });
 }
 
-/** Native dialog: the browser handles the focus trap and Escape. `build` runs again on refresh(). */
 // Sheets that take the whole screen on a phone hold one history entry between them, so swipe-back closes the sheet instead of leaving the app.
 let holding = 0;
+// Set while the entry is being given back, so two sheets closing together step Back once between them.
+let stepping = false;
+/** An entry no sheet is holding, after a reload or Forward, is just the page: the next sheet takes one of its own. */
+const letGo = () => { if (!holding && !stepping && history.state?.sheet === true) history.replaceState({ ...history.state, sheet: false }, ''); };
+letGo();
+window.addEventListener('popstate', letGo);
+window.addEventListener('pageshow', letGo);
 function holdHistory(dialog) {
   if (!holding && history.state?.sheet !== true) history.pushState({ ...history.state, sheet: true }, '');
   holding += 1;
   dialog.addEventListener('close', () => {
     holding -= 1;
     // One sheet handing over to the next keeps the entry.
-    setTimeout(() => { if (!holding && history.state?.sheet === true) history.back(); });
+    setTimeout(() => {
+      if (holding || stepping || history.state?.sheet !== true) return;
+      stepping = true;
+      // This Back is the sheet's own: windows opened since it closed stay open, and a sheet that opened meanwhile takes a new entry.
+      // Every listener for this popstate sees `stepping` before it is cleared.
+      window.addEventListener('popstate', () => setTimeout(() => {
+        stepping = false;
+        if (holding) history.pushState({ ...history.state, sheet: true }, '');
+      }), { once: true });
+      history.back();
+    });
   }, { once: true });
 }
 
+/** Native dialog: the browser handles the focus trap and Escape. `build` runs again on refresh(). */
 export function openDialog({ label, className = '', build, backCloses = false }) {
   const opener = document.activeElement !== document.body ? document.activeElement : pressed?.element;
   const dialog = h('dialog', { class: `dialog ${className}`.trim(), 'aria-label': label });
@@ -243,8 +332,10 @@ export function openDialog({ label, className = '', build, backCloses = false })
   };
   dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
   dialog.addEventListener('cancel', event => { if (event.target === dialog) close(); });
-  dialog.addEventListener('close', () => { window.removeEventListener('popstate', close); dialog.remove(); });
-  window.addEventListener('popstate', close);
+  // Back closes it, unless the Back is one a sheet took to give up its entry.
+  const back = () => { if (!stepping) close(); };
+  dialog.addEventListener('close', () => { window.removeEventListener('popstate', back); dialog.remove(); });
+  window.addEventListener('popstate', back);
   refresh();
   document.body.append(dialog);
   // One window straight after another shares the dimmed page behind them.
@@ -318,9 +409,10 @@ export function toast(message, action) {
   linger();
 }
 
-/** `message` is for screens that do not already say where the file went. */
+/** `message` is for screens that do not already say where the file went. A CSV starts with a byte order mark, so Excel reads it as UTF-8. */
 export function download(name, text, type, message) {
-  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+  const marked = type === 'text/csv' && typeof text === 'string' && !text.startsWith('\uFEFF') ? `\uFEFF${text}` : text;
+  const url = URL.createObjectURL(new Blob([marked], { type: `${type};charset=utf-8` }));
   h('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   if (message) toast(`${message} Look in your Downloads folder.`);

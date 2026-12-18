@@ -77,21 +77,34 @@ function spotField(item) {
 
 const shelfField = () => h('label', { class: 'field' }, h('span', {}, 'Shelf (optional)'), h('select', { name: 'bay' }, h('option', { value: '' }, 'No shelf yet'), store.data.bays.map(bay => h('option', { value: bay.code }, bay.name))));
 
+/** A part just added is shown where it landed in the list, which is often far below. */
+function showAdded(itemId) {
+  setTimeout(() => {
+    const link = document.querySelector(`#main [data-key="part-${CSS.escape(itemId)}"]`);
+    if (!link) return;
+    link.focus({ preventScroll: true });
+    link.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+
 /** The few things everyone needs come first. The rest waits under “More details”. */
 export function itemForm(item, { name = '' } = {}) {
-  const used = key => [...new Set(store.data.items.map(entry => entry[key]))].sort();
+  // “No supplier” and “General” are what blank means, so a blank box shows them, not the words.
+  const BLANK = { supplier: 'No supplier', category: 'General' };
+  const shown = key => (item?.[key] === BLANK[key] ? '' : item?.[key]);
+  const used = key => [...new Set(store.data.items.map(entry => entry[key]))].filter(value => value && value !== BLANK[key]).sort((a, b) => a.localeCompare(b));
   const whole = { inputmode: 'numeric' };
   formDialog({
     title: item ? 'Edit part' : 'Add a part', submit: item ? 'Save' : 'Add part',
     fields: [
-      field('name', 'Name', item?.name ?? name, { wide: true }),
+      field('name', 'Name', item?.name ?? name, { wide: true, maxlength: 80 }),
       !item && field('quantity', 'How many now', '', whole), field('minimum', 'Order more when down to', item?.minimum || '', { ...whole, placeholder: 'optional' }),
-      field('supplier', 'Supplier', item?.supplier, { options: used('supplier') }), !item && store.data.bays.length > 0 && shelfField(),
+      field('supplier', 'Supplier', shown('supplier'), { options: used('supplier'), maxlength: 60 }), !item && store.data.bays.length > 0 && shelfField(),
       h('details', { class: 'wide' }, h('summary', {}, 'More details'), h('div', { class: 'form-grid' },
-        field('sku', 'Part number', item && stock.partNumber(item)), field('cost', 'Cost of one ($)', item?.cost, { inputmode: 'decimal' }),
-        field('unit', 'Counted in', item?.unit === 'each' ? '' : item?.unit, { placeholder: 'box, jug, set' }), field('category', 'Category', item?.category, { options: used('category') })))
+        field('sku', 'Part number', item && stock.partNumber(item), { maxlength: 40, autocapitalize: 'characters', spellcheck: 'false' }), field('cost', 'Cost of one ($)', item?.cost || '', { inputmode: 'decimal', placeholder: 'optional' }),
+        field('unit', 'Counted in', item?.unit === 'each' ? '' : item?.unit, { placeholder: 'box, jug, set', maxlength: 20 }), field('category', 'Category', shown('category'), { options: used('category'), maxlength: 40 })))
     ],
-    save: (input, close) => change(workspace => stock.saveItem(workspace, { ...input, sku: input.sku.trim() || (item?.autoSku && item.sku) || stock.suggestSku(workspace), autoSku: !input.sku.trim() }, item?.id), item ? `${input.name} saved.` : `${input.name} added.`, { onSaved: close }),
+    save: (input, close) => change(workspace => stock.saveItem(workspace, { ...input, sku: input.sku.trim() || (item?.autoSku && item.sku) || stock.suggestSku(workspace), autoSku: !input.sku.trim() }, item?.id), `${input.name.trim().replace(/\s+/g, ' ')} ${item ? 'saved' : 'added'}.`, { onSaved: () => { close(); if (!item) showAdded(store.data.items.at(-1).id); } }),
     draft: !item && 'tds:inventory:new-part-draft',
     remove: item && { label: 'Delete part', run: close => change(workspace => stock.removeItem(workspace, item.id), `${item.name} deleted.`, { onSaved: () => { close(); location.hash = '#/parts'; } }) }
   });

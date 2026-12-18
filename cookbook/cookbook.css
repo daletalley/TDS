@@ -434,4 +434,9 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .shopping-body:not(.nothing) .aisles { order: -2; } .shopping-body:not(.nothing) .by-hand { order: -1; }
 }
 
-@media (forced-colors: active) { #nav a[aria-current] { color: Highlight; text-decoration: underline 3px; text-underline-offset: 8px; } }
+@media (forced-colors: active) {
+  #nav a[aria-current] { color: Highlight; text-decoration: underline 3px; text-underline-offset: 8px; }
+  /* The chosen section, size and units keep their mark when the system sets the colours. */
+  .sections button[aria-pressed=true], .scale button[aria-pressed=true] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; text-decoration: none; }
+  .cook-head::after { forced-color-adjust: none; background: Highlight; }
+}

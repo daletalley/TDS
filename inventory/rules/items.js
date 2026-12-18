@@ -3,6 +3,7 @@ import { bayOf, claimBin } from './layout.js';
 
 export { ValidationError };
 export const REASONS = { received: 'Got more', used: 'Used', counted: 'Counted', damaged: 'Lost or broken', opening: 'Starting count' };
+const MOST = 9999999;
 export const STATUS = { out: 'Out', low: 'Low', ok: 'In stock' };
 
 export const emptyWorkspace = () => ({ version: 2, bays: [], items: [], orders: [], movements: [], nextOrder: 1001, shop: { name: '', address: '', phone: '' } });
@@ -19,6 +20,7 @@ export function recordMovement(workspace, { itemId, delta, reason, note = '', at
   if (!Number.isInteger(delta) || delta === 0) throw new ValidationError({ quantity: 'Enter a whole number other than zero.' });
   const balance = item.quantity + delta;
   if (balance < 0) throw new ValidationError({ quantity: item.quantity ? `Only ${item.quantity} left.` : 'There are none left.' });
+  if (balance > MOST) throw new ValidationError({ quantity: `That would be more than ${MOST.toLocaleString('en-US')}.` });
   return {
     ...workspace,
     items: workspace.items.map(entry => (entry.id === itemId ? { ...entry, quantity: balance, updatedAt: at } : entry)),

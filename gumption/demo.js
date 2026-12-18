@@ -38,8 +38,8 @@
   document.querySelector(".energy").addEventListener("keydown", ev => {
     const i = [...btns].findIndex(b => b.getAttribute("aria-checked") === "true");
     const d = ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : ev.key === "ArrowLeft" || ev.key === "ArrowUp" ? -1 : 0;
-    if (!d) return;
-    const n = Math.max(0, Math.min(4, i + d));
+    const n = ev.key === "Home" ? 0 : ev.key === "End" ? btns.length - 1 : d ? Math.max(0, Math.min(btns.length - 1, i + d)) : -1;
+    if (n < 0) return;
     show(btns[n].dataset.e, true); btns[n].focus(); ev.preventDefault();
   });
   show(3, false);
@@ -48,7 +48,7 @@
   const parts = [["legs", /\b(legs?|quads?|hamstrings?|calf|calves)\b/], ["glutes", /\b(glutes?|butt|booty)\b/], ["core", /\b(core|abs?|stomach)\b/],
                  ["arms", /\b(arms?|biceps?|triceps?)\b/], ["back", /\bback\b/], ["chest", /\b(chest|pecs?)\b/], ["shoulders", /\bshoulders?\b/],
                  ["upper body", /\bupper( body)?\b/], ["lower body", /\blower( body)?\b/], ["full body", /\b(full|whole) body\b/]];
-  const sorePart = /\b(?:my\s+)?(knee|knees|back|lower back|shoulder|shoulders|wrist|wrists|ankle|ankles|neck|hip|hips|legs?|arms?)\s+(?:is|are|feels?)?\s*(sore|hurts?|aching|achy|tight|tweaked|stiff)\b|\bsore\s+(knee|back|shoulder|wrist|ankle|neck|hip|legs?|arms?)\b/;
+  const sorePart = /\b(?:my\s+)?(knee|knees|back|lower back|upper back|shoulder|shoulders|wrist|wrists|ankle|ankles|neck|hip|hips|legs?|arms?)\s+(?:is|are|feels?)?\s*(sore|hurts?|aching|achy|tight|tweaked|stiff)\b|\bsore\s+(knee|back|shoulder|wrist|ankle|neck|hip|legs?|arms?)\b/;
   const say = document.getElementById("say"), tags = document.getElementById("tags");
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function read() {
@@ -58,9 +58,14 @@
     if (m) out.push([m[1] + " min"]);
     const sore = t.match(sorePart);
     const soreWord = sore ? (sore[1] || sore[3]) : null;
+    // Like the app: a sore joint means skipping the muscles around it.
+    const area = { knee: "legs", ankle: "legs", hip: "legs", leg: "legs", wrist: "arms", arm: "arms", shoulder: "shoulders", neck: "shoulders", back: "back", "lower back": "back", "upper back": "back" };
+    const skip = soreWord ? (area[soreWord.replace(/s$/, "")] || soreWord) : null;
+    // The sore phrase isn't a focus ("my lower back is sore" never means "work your lower body"),
+    // and a focus the sore spot rules out isn't offered either.
+    const rest = sore ? t.replace(sore[0], " ") : t;
     for (const [name, re] of parts) {
-      const hit = t.match(re);
-      if (hit && !(soreWord && hit[0].includes(soreWord.replace(/s$/, "")))) { out.push([cap(name)]); break; }
+      if (name !== skip && re.test(rest)) { out.push([cap(name)]); break; }
     }
     if (/\b(strength|strong|weights?|lift)\b/.test(t)) out.push(["Strength"]);
     else if (/\b(cardio|sweat|heart|hiit)\b/.test(t)) out.push(["Cardio"]);
@@ -69,9 +74,7 @@
     else if (/\b(tired|sleepy|low energy|meh)\b/.test(t)) out.push(["Energy: tired"]);
     else if (/\b(great|pumped|fired up|energized)\b/.test(t)) out.push(["Energy: great"]);
     if (/\b(quiet|apartment|no jump(ing)?|downstairs|baby)\b/.test(t)) out.push(["No jumping"]);
-    // Like the app: a sore joint means skipping the muscles around it.
-    const area = { knee: "legs", ankle: "legs", hip: "legs", leg: "legs", wrist: "arms", arm: "arms", shoulder: "shoulders", neck: "shoulders", back: "back", "lower back": "back" };
-    if (soreWord) out.push(["Skipping " + (area[soreWord.replace(/s$/, "")] || soreWord), "warn"]);
+    if (skip) out.push(["Skipping " + skip, "warn"]);
     if (!out.length && t.trim().length > 2) out.push(["Try a time, a body part or how you feel", "hint"]);
     const key = JSON.stringify(out);
     if (key === tags.dataset.key) return;

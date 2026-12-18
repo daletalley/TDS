@@ -75,6 +75,19 @@ export function createWholeList(app, only = null) {
     update({ lively: false });
   }
 
+  /** On a phone, the column the fix changed can be off to the side, so the table starts scrolled to it. */
+  function showFilteredColumn(rows) {
+    const steps = session.list.first.all[rows[0]]?.steps ?? [];
+    const column = steps.findIndex(cell => cell.some(([name]) => name === filter));
+    const name = grid.root.querySelectorAll('.sheet-name')[column];
+    const sheet = grid.root.querySelector('.sheet');
+    if (column < 1 || !name || !sheet) return;
+    requestAnimationFrame(() => {
+      const pinned = sheet.classList.contains('pinned') ? sheet.querySelector('.sheet-name').offsetWidth : 0;
+      const start = name.offsetLeft - pinned - sheet.querySelector('.sheet-corner').offsetWidth;
+      if (name.offsetLeft + name.offsetWidth > sheet.scrollLeft + sheet.clientWidth) sheet.scrollLeft = Math.max(0, start);
+    });
+  }
   /** Rows and cells move to show what changed, except when the whole table is new. */
   function update({ arriving = false, lively = !arriving } = {}) {
     const { list, result } = session;
@@ -90,6 +103,7 @@ export function createWholeList(app, only = null) {
     const rows = { before: () => list.source.rows.map((_, index) => index).filter(row => !filter || isFiltered(row)), after: () => result.rows.map(row => row.index).filter(row => !filter || isFiltered(row)), removed: () => result.removed.map(row => row.index) }[showing]();
     grid.show(list.source.columns.map((name, index) => ({ name, index, width: widths[index] })), rows, lively);
     if (arriving) highlightCells([...grid.root.querySelectorAll('.sheet-cell.changed')]);
+    if (arriving && filter) showFilteredColumn(rows);
     drawNote();
   }
   const root = h('div', { class: 'whole' }, h('div', { class: 'whole-head' }, app.stepHead(0), h('h1', { tabindex: -1 }, 'Your whole list'), bar, note), grid.root);

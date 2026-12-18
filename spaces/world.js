@@ -167,9 +167,16 @@ function listenForSwipes(stage, world) {
 
 function listenForTrackpad(stage, world) {
   let pull = null;
+  let tail = -Infinity; // When the last push's events, momentum included, came in.
+  let moved = false; // Whether that push changed the space.
   stage.addEventListener('wheel', event => {
     if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
     event.preventDefault();
+    // What is left of a push that has already moved, even when a busy page let a gap open in it, moves nothing more.
+    // A push that paused before it was far enough to move keeps going instead.
+    const settling = !pull && moved && event.timeStamp - tail < 240;
+    tail = event.timeStamp;
+    if (settling) return;
     if (!pull) { pull = { sum: 0 }; world.hold(); }
     // One push moves one space, however hard the trackpad is flicked.
     pull.sum = Math.max(-1, Math.min(1, pull.sum + event.deltaX / (stage.clientWidth * .55)));
@@ -178,7 +185,8 @@ function listenForTrackpad(stage, world) {
     pull.timer = setTimeout(() => {
       const { sum } = pull;
       pull = null;
-      stage.dispatchEvent(new CustomEvent('travel', { detail: world.release(0, Math.abs(sum) > .25 ? Math.sign(sum) : 0) }));
-    }, 70);
+      moved = Math.abs(sum) > .25;
+      stage.dispatchEvent(new CustomEvent('travel', { detail: world.release(0, moved ? Math.sign(sum) : 0) }));
+    }, Math.abs(pull.sum) > .25 ? 70 : 240); // A slow push that pauses short of moving can still carry on.
   }, { passive: false });
 }

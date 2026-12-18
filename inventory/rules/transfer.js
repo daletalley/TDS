@@ -1,7 +1,7 @@
 /** Getting data in and out: CSV files, and workspaces saved by earlier versions of the app. */
 import { parseDelimited, toCsv, unguard } from '../../app-kit/csv.js';
 import { ValidationError, clean } from './values.js';
-import { emptyWorkspace, recordMovement, saveItem, validateItem } from './items.js';
+import { emptyWorkspace, recordMovement, saveItem, suggestSku as stockNumber, validateItem } from './items.js';
 import { bayOf, claimBin, parseBin } from './layout.js';
 
 const CSV_FIELDS = ['name', 'sku', 'category', 'location', 'bin', 'supplier', 'quantity', 'minimum', 'unit', 'cost'];
@@ -11,25 +11,87 @@ export const exportItems = (items, workspace = { bays: [] }) => toCsv([CSV_FIELD
   return CSV_FIELDS.map(field => row[field]);
 })]);
 
-/** Match on SKU. Rows that fail validation are reported, not silently dropped. */
+// Headings other spreadsheets use for the same things.
+const HEADINGS = {
+  name: ['part', 'part name', 'item', 'item name', 'product', 'product name', 'description', 'title'],
+  sku: ['part number', 'part no', 'part #', 'part num', 'item number', 'item no', 'item #', 'sku #', 'code', 'product code', 'mpn'],
+  quantity: ['qty', 'on hand', 'in stock', 'stock', 'count', 'amount', 'how many', 'quantity on hand', 'qty on hand'],
+  minimum: ['min', 'minimum quantity', 'min qty', 'reorder point', 'reorder at', 'reorder level', 'order point', 'par', 'par level', 'order more when down to'],
+  supplier: ['vendor', 'supplier name', 'vendor name', 'brand'],
+  location: ['shelf', 'bay', 'aisle', 'where'],
+  bin: ['spot', 'bin code', 'slot'],
+  unit: ['units', 'uom', 'unit of measure', 'counted in'],
+  cost: ['price', 'unit cost', 'cost each', 'unit price', 'cost of one'],
+  category: ['type', 'group', 'kind']
+};
+const heading = text => clean(text).toLowerCase().replace(/[._]+/g, ' ').replace(/\s*\(.*\)$/, '').trim();
+function columnsOf(header) {
+  const named = header.map(heading);
+  return named.map(name => {
+    if (CSV_FIELDS.includes(name)) return name;
+    const field = Object.keys(HEADINGS).find(key => HEADINGS[key].includes(name));
+    return field && !named.includes(field) ? field : null;
+  }).map((name, index, all) => (name && all.indexOf(name) === index ? name : null));
+}
+
+/** Commas, or the semicolons and tabs some spreadsheets save with: whichever the first line uses most. */
+function delimiterOf(text) {
+  const [line = ''] = text.replace(/"[^"]*"/g, '').split(/\r?\n/);
+  return [',', ';', '\t'].map(mark => [mark, line.split(mark).length]).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+const ROW_FIELDS = { name: 'name', sku: 'part number', quantity: 'quantity', minimum: 'minimum', cost: 'cost', bin: 'spot', bay: 'shelf' };
+const SAME = ['name', 'sku', 'category', 'supplier', 'unit', 'minimum', 'cost', 'bin', 'quantity'];
+const named = (items, name) => items.filter(item => item.name.toLowerCase() === clean(name).toLowerCase());
+
+/**
+ * Match on part number, or on the name when a row has none. Blank cells leave what is there alone.
+ * Rows that fail validation are reported, not silently dropped. Rows that change nothing are counted as unchanged.
+ */
 export function importItems(workspace, text) {
-  const [header = [], ...rows] = parseDelimited(text);
-  const columns = header.map(name => clean(name).toLowerCase());
-  if (!columns.includes('name') || !columns.includes('sku')) throw new ValidationError({ file: 'The file needs “name” and “sku” columns.' });
-  const result = { workspace, added: 0, updated: 0, skipped: [] };
+  const [header = [], ...rows] = parseDelimited(text, delimiterOf(text));
+  const columns = columnsOf(header);
+  if (!columns.includes('name')) throw new ValidationError({ file: 'The file needs a “name” column, with the name of each part.' });
+  const result = { workspace, added: 0, updated: 0, unchanged: 0, skipped: [] };
+  const seen = new Set();
   rows.forEach((row, index) => {
-    const input = Object.fromEntries(columns.map((name, column) => [name, unguard(row[column])]).filter(([name]) => CSV_FIELDS.includes(name)));
-    const existing = result.workspace.items.find(item => item.sku === clean(input.sku, 40).toUpperCase());
+    const line = index + 2;
+    const input = Object.fromEntries(columns.map((name, column) => [name, clean(unguard(row[column] ?? ''), 200)]).filter(([name, value]) => name && value));
+    // A row is known by its part's name. Its number is only a guide, since empty lines are not counted.
+    const which = input.name ? `“${clean(input.name, 40)}”` : `Row ${line}`;
+    const sku = clean(input.sku, 40).toUpperCase();
+    const { items } = result.workspace;
+    const byName = !sku && named(items, input.name);
+    if (byName && byName.length > 1) return result.skipped.push(`${which}: more than one part has this name. Add its part number.`);
+    const existing = sku ? items.find(item => item.sku === sku) : byName?.[0];
+    if (existing && seen.has(existing.id)) return result.skipped.push(`${which}: ${sku ? `part number ${sku} is` : 'this name is'} already higher up the list.`);
     try {
-      const { quantity } = validateItem(result.workspace, { ...existing, ...input }, existing?.id);
-      let next = saveItem(result.workspace, { ...existing, ...input }, existing?.id);
+      const merged = { ...existing, ...input, sku: sku || existing?.sku || stockNumber(result.workspace), autoSku: !sku && !existing };
+      const { quantity } = validateItem(result.workspace, merged, existing?.id);
+      // A part given another shelf, and no other spot, moves to a free spot on that shelf.
+      let base = result.workspace;
+      const shelf = clean(input.location, 40);
+      if (existing && shelf && (!input.bin || parseBin(input.bin)?.code === existing.bin) && bayOf(base, existing)?.name !== shelf) {
+        const home = claimBin(base, { location: shelf }, existing.id);
+        base = home.workspace;
+        merged.bin = home.code;
+      }
+      let next = saveItem(base, merged, existing?.id);
       const delta = existing ? quantity - existing.quantity : 0;
       if (delta) next = recordMovement(next, { itemId: existing.id, delta, reason: 'counted', note: 'CSV import' });
-      result.workspace = next;
-      result[existing ? 'updated' : 'added'] += 1;
+      const after = existing && next.items.find(item => item.id === existing.id);
+      if (existing && SAME.every(field => after[field] === existing[field])) result.unchanged += 1;
+      else {
+        result.workspace = next;
+        result[existing ? 'updated' : 'added'] += 1;
+      }
+      seen.add(existing?.id ?? next.items.at(-1).id);
     } catch (error) {
       if (!(error instanceof ValidationError)) throw error;
-      result.skipped.push(`Row ${index + 2}: ${error.message}`);
+      const [field, message] = Object.entries(error.fields)[0];
+      if (field === 'name') result.skipped.push(`${which} has no name.`);
+      else if (/^Enter /.test(message) && ROW_FIELDS[field]) result.skipped.push(`${which}: the ${ROW_FIELDS[field]} should be ${message.slice(6)}`);
+      else result.skipped.push(`${which}: ${message}`);
     }
   });
   return result;
