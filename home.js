@@ -368,10 +368,10 @@
     document.addEventListener('pointerdown', event => { if (!stage.contains(event.target)) stage.classList.remove('is-live'); });
     if (!pause.isConnected) document.querySelector('#try-hint')?.after(pause);
     document.querySelector('.try-bar .hero-actions')?.append(forAuto);
-    if (!still.matches && !early) { showPause(true); show(); }
+    // It plays with reduced motion too: the pages swap in place with nothing moving, and Pause is always there.
+    if (!early) { showPause(true); show(); }
     // A keyboard visitor takes over as soon as they press anything, so nothing keeps changing under them.
     addEventListener('keydown', event => { if (!event.metaKey && !event.ctrlKey && event.key !== 'Shift') take(); }, { once: false, passive: true });
-    still.addEventListener('change', take);
   }
 
   // ---- The browser and phone sit at different depths, and lean a little toward the pointer

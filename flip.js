@@ -264,7 +264,7 @@
   }
 
   // ---- Scroll, pointer, frames
-  const FASTEST = .75, TAIL = .95;
+  const FASTEST = .5, TAIL = .95;
   // Each page's color is written once, in the stylesheet.
   const washes = steps.map(step => { section.dataset.step = step.dataset.page; const hex = parseInt(getComputedStyle(section).getPropertyValue('--bg').trim().slice(1), 16); return [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(part => part / 255).concat(1); });
   section.dataset.step = 'mess';
@@ -299,7 +299,7 @@
     const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = scrolled / (PAGES + TAIL);
     const goal = idle > 140 ? rest(scrolled) : scrolled;
     // However fast the page moves, the story plays at a pace that can be watched: it follows the scroll closely,
-    // but at an easy pace a first-time visitor can follow, about one app a second at most, speeding up and slowing down smoothly. The stage stays pinned
+    // but at an easy pace a first-time visitor can follow, about one app every two seconds at most, speeding up and slowing down smoothly. The stage stays pinned
     // while it catches up. Arriving from above, it always starts at the beginning.
     if (now < 0) { now = fromAbove ? Math.min(goal, .1) : goal; pace = 0; }
     // A jump from the Apps menu, a link or the keyboard starts just before the chosen app, so only its own arrival plays.

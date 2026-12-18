@@ -4,7 +4,7 @@
 .flip-steps { display: grid; gap: 72px; width: min(var(--tds-content),calc(100% - var(--tds-gutter) * 2)); margin: 0 auto; padding: clamp(72px,9vw,130px) 0; }
 .flip-step h3 { margin: 0 0 14px; font-size: var(--t2); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; } .flip-step p { margin: 0 0 24px; font-size: var(--t4); letter-spacing: -.02em; line-height: 1.4; max-width: 24ch; text-wrap: pretty; }
 .flip-open { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 2px solid; font-size: var(--t5); font-weight: 600; } .flip-still { width: 100%; height: auto; margin-top: 28px; border-radius: 18px; } .flip:not(.is-live) .flip-mess p { display: none; }
-.is-live { height: 915vh; transition: color .3s; }
+.is-live { height: 1150vh; transition: color .3s; }
 .is-live .flip-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .is-live .flip-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .is-live .flip-frame { display: block; position: absolute; top: 50%; left: calc(var(--flip-edge) + min(23vw,330px) + 3.2vw); width: min(82vw,calc((100svh - 156px) * 1.6),calc(100vw - var(--flip-edge) * 2 - min(23vw,330px) - 3.2vw)); aspect-ratio: 1.6; translate: 0 -50%; border-radius: 18px; }
