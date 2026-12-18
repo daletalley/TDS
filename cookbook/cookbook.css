@@ -450,3 +450,36 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .sections button[aria-pressed=true], .scale button[aria-pressed=true] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; text-decoration: none; }
   .cook-head::after { forced-color-adjust: none; background: Highlight; }
 }
+
+/* Adding, made easy on a phone with large text: Add and the form it leads to take the whole screen, so nothing waits below a window's edge. */
+.add-next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; } .add-help .add-next .button { margin-top: 0; min-height: 52px; white-space: normal; text-align: left; line-height: 1.2; }
+.add-help h3:focus { outline: none; }
+.add-ways.three > [data-key=photo] { grid-column: 1 / -1; }
+.copy-from { margin: 0; display: grid; gap: 6px; } .copy-from a { display: block; } .copy-from img { width: 100%; max-height: 55vh; object-fit: contain; background: var(--subtle); border: 1px solid var(--line); touch-action: pinch-zoom; } .copy-from figcaption { color: var(--muted); }
+.save-bar { position: fixed; z-index: 5; inset-inline: 12px; bottom: calc(var(--dock, 0px) + 12px + env(safe-area-inset-bottom)); display: grid; pointer-events: none; }
+.save-bar .button { pointer-events: auto; min-width: 0; white-space: normal; min-height: 56px; font-size: var(--t2); box-shadow: 0 8px 24px rgb(20 30 25 / .25); }
+.main:has(.save-bar) { padding-bottom: calc(104px + 72px); }
+@media (max-width: 800px) {
+  /* Typed words stay as large as the labels when the text size is turned up. 16px or more also keeps iOS from zooming in. */
+  .dialog input:not([type=checkbox], [type=file], [type=hidden]), .dialog select, .dialog textarea { font-size: max(16px, 1rem); }
+}
+@media (max-width: 480px) {
+  .dialog.add, .dialog.editor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
+  .add .dialog-head h2, .editor .dialog-head h2 { font-size: var(--t2); }
+  .add .dialog-head, .editor .dialog-head { padding-block: 6px; }
+  .add .dialog-body { gap: 14px; padding-top: 14px; }
+  .add-box > label { font-size: var(--t1); }
+  .add-row textarea { min-height: 56px; }
+  .add-or { display: none; }
+  /* The picture way gets the whole row; pasting and typing share the one below it, so all three are on the first screen. */
+  .add-ways { grid-template-columns: minmax(0, 1fr); padding-top: 14px; border-top: 1px solid var(--line); }
+  .add-ways.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .add-ways { align-items: stretch; } .add-ways .button { min-height: 52px; padding: 8px 10px; }
+  .add-next { display: grid; } .add-next > * { width: 100%; }
+  .add-help { padding-left: 14px; } .add-help h3 { font-size: var(--t2); }
+  .editor .live-cover { height: 104px; grid-template-columns: minmax(0, 1fr) 104px; }
+  .editor .live-cover strong { font-size: calc(var(--t2) * var(--fit)); }
+  /* Copying from a picture: the picture is what matters, so the drawn cover steps aside and the fields start just under it. */
+  .editor:has(.copy-from) .cover-side { display: none; }
+  .copy-from img { max-height: 34vh; }
+}

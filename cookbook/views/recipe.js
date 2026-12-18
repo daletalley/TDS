@@ -9,6 +9,7 @@ import { ORIGINAL_SIZE, actionButton, glyph, iconButton, moreMenu, picture, roll
 import { openEditor } from './editor.js';
 import { planDialog } from './week.js';
 import { credit } from './library.js';
+import { creditFor } from '../library.js';
 
 /** Narrow screens show the dish in a wide banner above the recipe; wider ones beside it, as a tall page. Same width as the layout switch in cookbook.css. */
 export const narrow = matchMedia('(max-width: 800px)');
@@ -26,6 +27,13 @@ function facts(recipe, factor, setFactor) {
   const times = [['Prep', recipe.prepTime], ['Cook', recipe.cookTime], ['Time', !recipe.prepTime && !recipe.cookTime && recipe.time]].filter(([, value]) => value);
   return (makes || times.length > 0) && h('dl', { class: 'facts', 'data-arrive': true }, makes, times.map(([term, value]) => h('div', { 'data-move': term }, h('dt', {}, term), h('dd', {}, value))));
 }
+
+/** Where a recipe came from, as a link back to the page it was read from. */
+const sourceLine = recipe => {
+  if (!/^https:\/\//.test(recipe.source ?? '') || creditFor(recipe)) return null;
+  const host = new URL(recipe.source).hostname.replace(/^www\./, '');
+  return h('p', { class: 'source-credit', 'data-move': 'source' }, 'From ', h('a', { href: recipe.source, target: '_blank', rel: 'noopener noreferrer', key: 'source' }, host), '.');
+};
 
 const unitSwitch = recipe => h('div', { class: 'scale', role: 'group', 'aria-label': 'Units' }, [['us', 'US'], ['metric', 'Metric']].map(([value, label]) =>
   h('button', { type: 'button', key: `units-${value}`, keep: `units-${value}`, 'aria-pressed': String(unitsFor(recipe) === value), onclick: () => kitchen.setUnits(value) }, label)));
@@ -65,5 +73,8 @@ export function recipeView(recipe) {
         factor !== 1 && recipe.steps.some(stepHasAmounts) && h('p', { class: 'caution', 'data-ink': 'caution' }, ORIGINAL_SIZE)),
       recipe.notes && h('section', { class: 'notes', 'aria-labelledby': 'notes-title', 'data-move': 'notes', 'data-arrive': true }, h('h2', { id: 'notes-title' }, 'Notes'), h('p', {}, convertStep(recipe.notes, unitsFor(recipe)))),
       recipe.cooked && h('p', { class: 'cooked', 'data-move': 'cooked' }, cookedText(recipe.cooked)),
-      credit(recipe)))];
+      sourceLine(recipe),
+      credit(recipe))),
+    // A phone shows the picture first, so the way to keep a recipe found in the library stays in reach at the bottom of the screen.
+    !saved && narrow.matches && h('div', { class: 'save-bar', 'data-move': 'save-bar' }, actionButton('save', 'Save to my cookbook', save, { key: 'save-bar', class: 'button primary' }))];
 }

@@ -1,12 +1,13 @@
 import { h, button, openDialog, dialogHeader, plural, toast } from '../../app-kit/ui.js';
 import { DISH_LABELS, PAPERS, paperFor, recipeArt } from '../art/scene.js';
-import { problemsIn, saveRecipe, TITLE_LIMIT } from '../domain.js';
+import { mergeRecipes, normalize, problemsIn, saveRecipe, TITLE_LIMIT } from '../domain.js';
 import { draftOf, dropDraft, keepDraft } from '../drafts.js';
+import { nameFrom } from '../importer.js';
 import { recipes, view, change, deleteRecipes } from '../state.js';
 import { play, rearrange } from '../motion.js';
 import { goTo, linkButton } from './parts.js';
 
-const FIELDS = ['title', 'category', 'servings', 'prepTime', 'cookTime', 'tags', 'ingredients', 'steps', 'notes'];
+const FIELDS = ['title', 'category', 'servings', 'prepTime', 'cookTime', 'tags', 'ingredients', 'steps', 'notes', 'time', 'source'];
 
 const lines = text => text.split('\n').map(line => line.trim()).filter(Boolean);
 const field = (recipe, name, label, { wide, rows, max, placeholder } = {}) => {
@@ -19,16 +20,31 @@ const field = (recipe, name, label, { wide, rows, max, placeholder } = {}) => {
 const choice = (recipe, name, label, options) => h('label', { class: 'field' }, h('span', {}, label), h('select', { name }, [['', 'Choose for me'], ...options].map(([value, text]) => h('option', { value, selected: (recipe?.[name] ?? '') === value }, text))));
 
 /** What was read, and where everything else went, so nothing seems to vanish. */
-function foundText({ ingredients, steps, notes, skipped }, title) {
+function foundText({ ingredients = 0, steps = 0, notes = 0, skipped = 0 } = {}, title, named) {
   const read = `Found ${[ingredients && plural(ingredients, 'ingredient'), steps && plural(steps, 'step')].filter(Boolean).join(' and ') || 'no ingredients or steps'}.`;
-  const rest = [notes > 0 && ` ${plural(notes, 'line')} went into Notes.`, skipped > 0 && ` Left out ${plural(skipped, 'line')} from the page that ${skipped === 1 ? 'was' : 'were'} not part of the recipe.`].filter(Boolean).join('');
+  const rest = [notes > 0 && ` ${plural(notes, 'line')} went into Notes.`, skipped > 0 && ` Left out ${plural(skipped, 'line')} that ${skipped === 1 ? 'wasn’t' : 'weren’t'} part of the recipe.`].filter(Boolean).join('');
   if (!ingredients) return `${steps ? `${read} No line looked like an ingredient.` : read}${rest} Type or paste the ingredients below, one per line.`;
   if (!steps) return `${read} No steps found.${rest} Add the steps below.`;
-  return `${read}${rest} ${title ? 'Check the form below, then save.' : 'Give it a title below, then save.'}`;
+  return `${read}${rest} ${named ? `We named it “${named}”. Change the name if you like, then save.` : title ? 'Check the form below, then save.' : 'Give it a title below, then save.'}`;
 }
 
-/** `found` is a recipe read from somewhere else. It fills the form, and nothing is saved until the cook has looked it over. */
-export function openEditor(recipe, found) {
+/** What else the cook should know about what was read: a step cut off at a screenshot's edge, a second recipe waiting. */
+function moreText({ recipe, from = '' }) {
+  const last = String(recipe.steps ?? '').trim().split('\n').at(-1) ?? '';
+  const more = recipe.more ?? [];
+  return [
+    /^your photo/.test(from) && last && !/[.!)]$/.test(last) && 'The last step looks cut off. You can add another screenshot of the rest.',
+    recipe.found?.also && `This page also has “${recipe.found.also}”. It’s in Notes so nothing is lost.`,
+    more.length === 1 && `There is 1 more recipe in what you added. “${more[0].title || 'The next one'}” opens when you save this one.`,
+    more.length > 1 && `There are ${more.length} more recipes in what you added. The next one opens when you save this one.`
+  ].filter(Boolean).map(text => ` ${text}`).join('');
+}
+
+/**
+ * `found` is a recipe read from somewhere else. It fills the form, and nothing is saved until the cook has looked it over.
+ * `picture` is a photo that couldn't be read, shown at the top of the form to copy from.
+ */
+export function openEditor(recipe, found, { picture } = {}) {
   const id = recipe?.id ?? crypto.randomUUID();
   const place = recipe?.id ?? 'new';
   let leave = () => {};
@@ -87,6 +103,17 @@ export function openEditor(recipe, found) {
       form.setAttribute('aria-busy', 'true');
       try { await saveNow(); } finally { form.removeAttribute('aria-busy'); }
     }
+    /** An export of many recipes: save them all at once rather than one form after another. */
+    async function saveAll() {
+      const input = Object.fromEntries(new FormData(form));
+      const problems = Object.entries(problemsIn(input, recipe));
+      if (problems.length) { await saveNow(); return; }
+      const all = normalize([{ ...input, id }, ...found.recipe.more.map(other => ({ ...other, id: crypto.randomUUID() }))]);
+      if (!await change(recipes, list => mergeRecipes(list, all), `Added ${plural(all.length, 'recipe')}.`)) return;
+      finish();
+      Object.assign(view, { query: '', category: '' });
+      goTo('#');
+    }
     async function saveNow() {
       const input = Object.fromEntries(new FormData(form));
       const update = list => saveRecipe(list, input, id);
@@ -100,12 +127,15 @@ export function openEditor(recipe, found) {
         return;
       }
       if (!await change(recipes, update, 'Recipe saved.')) return;
+      // Several recipes came in at once: the next one opens, filled in, once this one is saved.
+      const [after, ...rest] = found?.recipe.more ?? [];
+      if (after) element.addEventListener('close', () => setTimeout(() => openEditor(null, { ...found, back: null, recipe: { ...after, more: rest } })), { once: true });
       finish();
       Object.assign(view, { query: '', category: '' });
       goTo(`#recipe/${id}`);
     }
     const fill = result => {
-      for (const name of FIELDS) { form.elements[name].value = result[name]; clearProblem(name); }
+      for (const name of FIELDS) { form.elements[name].value = [result[name] ?? ''].flat().join(name === 'tags' ? ', ' : '\n'); clearProblem(name); }
       drawCover();
       keepSoon();
     };
@@ -136,25 +166,34 @@ export function openEditor(recipe, found) {
     form.append(
       dialogHeader(recipe ? 'Edit recipe' : 'Add a recipe', null, close),
       h('div', { class: 'editor-body' }, h('div', { class: 'cover-side' }, cover), h('div', { class: 'dialog-body form-grid' },
-        field(recipe, 'title', 'Title', { wide: true }), field(recipe, 'servings', 'Serves or makes', { wide: true, max: 80, placeholder: '4 servings' }),
+        field(recipe, 'title', 'Title', { wide: true }), h('input', { type: 'hidden', name: 'time', value: recipe?.time ?? '' }), h('input', { type: 'hidden', name: 'source', value: recipe?.source ?? '' }), field(recipe, 'servings', 'Serves or makes', { wide: true, max: 80, placeholder: '4 servings' }),
         field(recipe, 'ingredients', 'Ingredients, one per line', { wide: true, rows: 7 }), field(recipe, 'steps', 'Steps, one per line', { wide: true, rows: 7 }),
         h('details', { class: 'extras wide' }, h('summary', { key: 'extras' }, 'More: times, notes, section and cover'), h('div', { class: 'form-grid' },
           field(recipe, 'prepTime', 'Prep time', { max: 80, placeholder: '15 min' }), field(recipe, 'cookTime', 'Cook time', { max: 80, placeholder: '30 min' }), field(recipe, 'notes', 'Notes', { wide: true, rows: 3 }),
           field(recipe, 'category', 'Section', { max: 80, placeholder: 'Dinner' }), field(recipe, 'tags', 'Tags, separated by commas', { max: 240 }),
           choice(recipe, 'dish', 'Cover picture', Object.entries(DISH_LABELS)), choice(recipe, 'paper', 'Cover color', Object.entries(PAPERS).map(([value, { label }]) => [value, label])))))),
-      h('footer', { class: 'dialog-foot' }, recipe && button('Delete', remove, { kind: 'quiet danger push' }), button('Cancel', close), h('button', { class: 'button primary', type: 'submit' }, 'Save recipe')));
+      h('footer', { class: 'dialog-foot' }, recipe && button('Delete', remove, { kind: 'quiet danger push' }), button('Close for now', close), h('button', { class: 'button primary', type: 'submit' }, 'Save recipe')));
     form.querySelector('[name=title]').after(counter);
     original = JSON.stringify(values());
     const draft = draftOf(place);
     if (found) {
-      const note = h('p', { class: 'found wide', role: 'status' }, h('span', {}, `${found.from ? `From ${found.from}. ` : ''}${foundText(found.recipe.found, found.recipe.title)}`),
+      const named = !found.recipe.title && found.recipe.found?.steps && nameFrom(found.recipe.ingredients);
+      if (named) found = { ...found, recipe: { ...found.recipe, title: named } };
+      const many = (found.recipe.more?.length ?? 0) > 0;
+      const note = h('p', { class: 'found wide', role: 'status' }, h('span', {}, `${found.from ? `From ${found.from}. ` : ''}${foundText(found.recipe.found, found.recipe.title, named)}${moreText(found)}`),
+        many && linkButton(`Save all ${found.recipe.more.length + 1} recipes now`, () => saveAll(), 'save-all'),
         found.back && linkButton('Back to the results', () => { element.addEventListener('close', () => found.back(), { once: true }); close(); element.remove(); }, 'results'),
         draft && linkButton(`Go back to ${draft.title ? `“${draft.title}”` : 'the one you started'}`, () => { note.replaceWith(draftNote(draft)); }, 'earlier-draft'));
       form.querySelector('.form-grid').prepend(note);
       fill(found.recipe);
+      // With no name for it, the title is the one thing left to do, so the cursor is already there.
+      if (!found.recipe.title) form.elements.title.autofocus = true;
+      else if (named) form.elements.title.addEventListener('focus', event => event.target.select(), { once: true });
       // A search result can be found again, so it isn't kept until it is changed. Nor is a pasted one while it would replace a recipe the cook started earlier.
       if (!found.own || draft) { clearTimeout(keeping); original = JSON.stringify(values()); }
     } else if (draft) form.querySelector('.form-grid').prepend(draftNote(draft));
+    // A picture that couldn't be read stays on screen, to copy from while typing.
+    if (picture) form.querySelector('.form-grid').prepend(h('figure', { class: 'copy-from wide' }, h('a', { href: picture, target: '_blank', key: 'copy-from' }, h('img', { src: picture, alt: 'Your picture of the recipe. Tap to see it bigger.' })), h('figcaption', {}, 'Your picture, to copy from. Tap it to see it bigger.')));
     drawCover();
     return [form];
   } });

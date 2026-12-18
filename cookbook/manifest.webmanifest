@@ -33,5 +33,38 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./?share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "image/*",
+            ".heic",
+            ".heif",
+            "application/pdf",
+            ".pdf",
+            "text/plain",
+            ".txt",
+            "text/html",
+            ".html",
+            "message/rfc822",
+            ".eml",
+            ".rtf",
+            ".docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".paprikarecipe",
+            ".paprikarecipes"
+          ]
+        }
+      ]
+    }
+  }
 }

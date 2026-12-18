@@ -164,6 +164,39 @@ arrive(main, { served: true });
 const started = draftOf('new');
 if (started) setTimeout(() => toast(started.title ? `You started “${started.title}” and haven’t saved it.` : 'You started a recipe and haven’t saved it.', { label: 'Finish it', run: () => openEditor() }), 600);
 window.addEventListener('hashchange', navigate);
+// Something handed to the cookbook: Android's share sheet, an iPhone Shortcut or a bookmarklet opens it with ?url=, ?text=
+// or ?title=, and files shared on Android wait in a cache (see sw.js). Add opens with it, and the address is tidied so a
+// reload doesn't add it twice.
+async function sharedIn() {
+  const given = new URLSearchParams(location.search);
+  const [url, text, title] = ['url', 'text', 'title'].map(name => (given.get(name) ?? '').trim());
+  const count = Number(given.get('shared') ?? 0);
+  if (!url && !text && !title && !count) return;
+  history.replaceState(history.state, '', location.pathname + location.hash);
+  if (count && 'caches' in window) {
+    const cache = await caches.open('tds:cookbook:shared').catch(() => null);
+    const files = [];
+    for (let index = 0; cache && index < count; index++) {
+      const kept = await cache.match(new URL(`shared/${index}`, location.href).href).catch(() => null);
+      if (kept) files.push(new File([await kept.blob()], decodeURIComponent(kept.headers.get('x-name') ?? `shared-${index}`), { type: kept.headers.get('content-type') ?? '' }));
+    }
+    caches.delete('tds:cookbook:shared').catch(() => {});
+    if (files.length) { openAdd({ files }); return; }
+  }
+  const link = url || (text.length < 300 && text.match(/https?:\/\/\S+/)?.[0]) || '';
+  const words = text.includes('\n') || text.length > 90 ? [title, text].filter(Boolean).join('\n') : text || title;
+  const shared = link ? (url ? url : text) : words;
+  if (shared) openAdd({ query: shared });
+}
+sharedIn();
+// A file dropped anywhere on the page opens Add with it, rather than the browser leaving the cookbook to show the file.
+document.addEventListener('dragover', event => { if (event.dataTransfer?.types.includes('Files')) event.preventDefault(); });
+document.addEventListener('drop', event => {
+  if (event.defaultPrevented || !event.dataTransfer?.files.length) return;
+  event.preventDefault();
+  if (document.querySelector('dialog[open]')) return; // Add takes its own drops; the form is left as it is.
+  openAdd({ files: [...event.dataTransfer.files] });
+});
 // Going back returns to the same place in the contents, so the dish has somewhere to land.
 // Where the page came from stays with it. A window's hold on the entry doesn't outlive a reload, where no window is open.
 const keepPlace = () => { const { sheet, ...kept } = history.state ?? {}; history.replaceState({ ...kept, top: window.scrollY }, ''); };

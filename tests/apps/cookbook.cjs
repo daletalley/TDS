@@ -115,7 +115,7 @@ async function nothingLost(page) {
   await key(page, 'by-hand').click();
   await field('title').fill('Half a recipe');
   await field('ingredients').fill('1 egg');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Close for now' }).click();
   await page.getByText('Your unfinished recipe is kept.').waitFor();
   await page.reload();
   await key(page, 'new').click();
@@ -203,7 +203,7 @@ async function adding(page) {
 
   await key(page, 'paste').fill('example.com/blocked');
   await key(page, 'paste-read').click();
-  await page.getByText('That site won’t share its recipe').waitFor();
+  await page.getByText('We couldn’t get the recipe from that site').waitFor();
   await key(page, 'paste').fill('https://example.com/soup?utm_source=x#top');
   assert.equal(await page.locator('.add-row .button').innerText(), 'Get recipe');
   await key(page, 'paste-read').click();
@@ -223,7 +223,26 @@ async function adding(page) {
   await fresh();
   await page.getByText('You started “Corn bread”').waitFor();
   await page.locator('#photo').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
-  await page.getByText('We couldn’t read a recipe in that').waitFor();
+  await page.getByText('We couldn’t open that picture').waitFor();
+  await key(page, 'type-instead').waitFor(); // Every failure offers the next step as a button.
+  await key(page, 'photo-again').waitFor();
+
+  // A saved email is a file like any other, and words with no recipe in them get help, not an empty form.
+  const fixtures = `${__dirname}/fixtures/cookbook-import`;
+  await page.locator('#photo').setInputFiles(`${fixtures}/email/10-gmail-banana-bread.eml`);
+  await page.locator('.editor').waitFor();
+  assert.match(await value('title'), /banana bread/i);
+  await fresh();
+  await key(page, 'paste').fill(require('node:fs').readFileSync(`${fixtures}/email/12-email-recipe-in-attachment.txt`, 'utf8'));
+  await key(page, 'paste-read').click();
+  await page.getByText('We couldn’t find a recipe in that').waitFor();
+  await key(page, 'use-anyway').waitFor();
+  // A link inside a sentence, as a text message has it, is still a link.
+  await key(page, 'paste').fill('Nancy try this one!! https://example.com/blocked/sour-cream-coffee-cake');
+  assert.equal(await page.locator('.add-row .button').innerText(), 'Get recipe');
+  await key(page, 'paste-read').click();
+  await key(page, 'link-screenshot').waitFor();
+  assert.equal(await key(page, 'link-search').innerText(), 'Search for “sour cream coffee cake”');
   await page.keyboard.press('Escape');
 
   await open(page, '');
