@@ -212,3 +212,23 @@ html .topbar .nav .nav-auto a.nav-apps-all { grid-column: auto; }
 @media (max-width: 760px) { body:not(.nav-ready) .topbar { top: 0; } }
 /* The phone menu ends with a way to call. On wider screens the number is in the footer and the contact section. */
 .nav-call { display: none; } @media (max-width: 760px) { .nav .nav-call { position: relative; display: block; margin-top: 7px; font-weight: 600; color: var(--tds-accent-strong, #1d5be0); } .nav .nav-call::before { content: ""; position: absolute; top: -4px; left: 12px; right: 12px; height: 1px; background: var(--tds-line); } }
+
+/* ---- Shared system, additive: surfaces, gaps, one label style, a rising sheet and a pill. Nothing above is renamed. */
+:root {
+  --ink: #15171d; --stage: #15171d;
+  --sheet-r: clamp(20px,2.4vw,32px); --sheet-shadow: 0 -18px 40px -24px rgb(21 23 29 / .35);
+  --gap-s: 24px; --gap-m: clamp(40px,5vw,64px); --gap-l: clamp(88px,11vw,160px);
+}
+/* The only label style: counters, kickers, small captions. */
+.kicker { display: block; margin: 0; font: 600 var(--t6)/1.3 var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif); letter-spacing: .02em; font-variant-numeric: tabular-nums; opacity: .8; }
+/* A section that rises over the one before it like a sheet of paper: the lip is the section's own background. */
+.room-rise { position: relative; }
+.room-rise::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 100%; height: var(--sheet-r); border-radius: var(--sheet-r) var(--sheet-r) 0 0; background: var(--rise, inherit); box-shadow: var(--sheet-shadow); pointer-events: none; }
+/* One button shape: a pill in the inverse of its surroundings. Set --pill-bg and --pill-fg to recolour it. */
+.pill { --pill-bg: var(--ink, #15171d); --pill-fg: #fff; display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 52px; padding: 12px 26px; border: 0; border-radius: 999px; background: var(--pill-bg); color: var(--pill-fg); font-size: var(--t5); font-weight: 600; line-height: 1.15; text-decoration: none; cursor: pointer; transition: scale .2s var(--tds-ease, ease), background-color .3s, color .3s, box-shadow .3s; -webkit-tap-highlight-color: transparent; }
+.pill > [aria-hidden="true"]:last-child { display: inline-block; transition: translate .35s var(--tds-ease, ease); }
+@media (hover: hover) { .pill:hover > [aria-hidden="true"]:last-child { translate: 4px 0; } }
+.pill:active { scale: .96; transition-duration: .08s; }
+.pill:focus-visible { outline: 3px solid var(--pill-ring, #176bea); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .pill, .pill > [aria-hidden="true"]:last-child { transition: none; } .pill:active { scale: none; } }
+@media (forced-colors: active) { .pill { border: 1px solid ButtonText; } }

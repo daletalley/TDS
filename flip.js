@@ -12,8 +12,8 @@
 
   const frame = section.querySelector('.flip-frame');
   const steps = [...section.querySelectorAll('.flip-step')];
-  const dots = [...section.querySelectorAll('.flip-dots a')];
   const PAGES = steps.length - 1;
+  const phone = () => innerWidth <= 700 && innerHeight > innerWidth;
   const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 
   const VERTEX = `#version 300 es
@@ -93,7 +93,7 @@
   const FRAGMENT = `#version 300 es
   precision highp float;
   in vec2 uv; in vec2 whole; in vec3 normal; flat in float kind; flat in float face; in float depth; in float settled;
-  uniform sampler2D papers, from, to; uniform vec4 frame; uniform vec3 fog; uniform float sheen, shade; out vec4 color;
+  uniform sampler2D papers, from, to; uniform vec4 frame; uniform vec3 fog; uniform float sheen, shade, crop; out vec4 color;
   void main() {
     if (shade > .5) {
       vec2 inside = min(uv, 1. - uv); float soft = smoothstep(0., .14, min(inside.x, inside.y));
@@ -111,7 +111,7 @@
       float round = 18. * smoothstep(.2, 1., settled);
       vec2 p = abs(whole - .5) * frame.zw - frame.zw * .5 + round;
       float beyond = length(max(p, 0.)) - round; edge = round < .5 ? 1. : 1. - smoothstep(-.6, .6, beyond); if (edge < .01) discard;
-      ink = face < 1.5 ? texture(from, whole) : texture(to, whole);
+      vec2 spot = vec2(whole.x, whole.y * crop); ink = face < 1.5 ? texture(from, spot) : texture(to, spot);
     }
     vec3 sun = normalize(vec3(-.35, .55, .8));
     float light = 1. + .85 * (dot(n, sun) - sun.z);
@@ -131,7 +131,7 @@
   precision highp float; uniform vec4 under, over; uniform vec3 disc; out vec4 color;
   void main() { color = mix(over, under, smoothstep(-1., 1., distance(gl_FragCoord.xy, disc.xy) - disc.z)); }`];
   const build = (type, source) => { const shader = gl.createShader(type); gl.shaderSource(shader, source); gl.compileShader(shader); if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader)); return shader; };
-  let program, wash, at, on, papers, pages, corners, pieces, anisotropy;
+  let program, washer, at, on, papers, pages, corners, pieces, anisotropy;
   section.classList.add('is-live');
   frame.hidden = false;
 
@@ -152,6 +152,8 @@
   const JOBS = [[0, 2, 14, 22], [7, 13, 21, 11], [16, 17, 20, 4], [18, 23, 7, 6], [19, 3, 8, 9], [1, 5, 10, 15]];
   // Big enough to stay crisp when a paper passes close by, small enough to sit lightly in a phone's memory.
   const CELL = innerWidth < 700 ? 320 : 448;
+  // A phone with few cores gets about a third fewer pieces of paper, so every frame stays smooth.
+  const LEAN = innerWidth < 700 && (navigator.hardwareConcurrency || 8) < 6;
   function drawPapers() {
     const sheet = document.createElement('canvas'); sheet.width = CELL * 6; sheet.height = CELL * 8;
     const c = sheet.getContext('2d');
@@ -197,21 +199,24 @@
   // ---- The last page carries the visitor's own name
   let shape = '', drawn = '';
   const c = document.createElement('canvas').getContext('2d');
+  // The visitor's own colour: the room picked in the hero, read live, so the last page, the contact section and the footer agree.
+  const roomHex = () => (getComputedStyle(document.body).getPropertyValue('--room').trim().match(/^#[0-9a-f]{6}$/i) || ['#dcd9ff'])[0];
+  const toWash = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map(part => part / 255).concat(1); };
   function drawYours() {
     if (!ready) return;
-    const tall = shape === 'tall', name = document.querySelector('#contact-business')?.value.trim() || 'Your business';
-    if (drawn === shape + name) return;
-    drawn = shape + name; [c.canvas.width, c.canvas.height] = tall ? [780, 1080] : [2400, 1500];
-    const [W, H] = tall ? [780, 1080] : [1920, 1200], words = name.split(/\s+/);
-    c.scale(c.canvas.width / W, c.canvas.width / W); c.fillStyle = '#3a31d8'; c.fillRect(0, 0, W, H);
-    const u = tall ? W / 4 : H / 4, left = tall ? 0 : W - u * 3, top = tall ? H - u * 2 : 0, many = tall ? 8 : 12, across = tall ? 4 : 3;
-    const colors = ['#ff6b4a', '#ffe9d6', '#ffc53d', '#bfe8d4', '#ff9fc0', '#2b22a8'];
-    for (let i = 0; i < many; i++) { const x = left + i % across * u, y = top + Math.floor(i / across) * u; c.fillStyle = colors[i * 5 % 6]; c.fillRect(x, y, u, u); c.fillStyle = colors[(i * 5 + 2) % 6]; c.beginPath(); const form = i % 4; if (form === 0) c.arc(x + u / 2, y + u / 2, u / 2, 0, 7); else if (form === 1) { c.moveTo(x, y + u); c.arc(x, y + u, u, -Math.PI / 2, 0); } else if (form === 2) c.arc(x + u / 2, y + u, u / 2, Math.PI, 0); else { c.moveTo(x, y); c.lineTo(x + u, y); c.lineTo(x, y + u); } c.fill(); }
-    const room = tall ? W - 100 : left - 150, lines = [];
-    let size = tall ? 190 : 250;
-    const face = () => { c.font = `800 ${size}px ${SANS}`; c.letterSpacing = `${-.05 * size}px`; };
-    for (; size > 40; size -= 6) { face(); lines.length = 0; for (const word of words) { const last = lines.at(-1); if (last !== undefined && c.measureText(`${last} ${word}`).width <= room) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); } if (lines.every(line => c.measureText(line).width <= room) && lines.length * size <= H * (tall ? .4 : .62)) break; }
-    c.fillStyle = '#fff'; const start = tall ? 90 + size * .8 : (H - lines.length * size) / 2 + size * .8; lines.forEach((line, i) => c.fillText(line, tall ? 50 : 90, start + i * size));
+    const tall = shape === 'tall', name = document.querySelector('#contact-business')?.value.trim() || '', room = roomHex();
+    if (drawn === shape + name + room) return;
+    drawn = shape + name + room; [c.canvas.width, c.canvas.height] = tall ? [780, 1080] : [2400, 1500];
+    const [W, H] = [c.canvas.width, c.canvas.height], u = Math.min(W, H) / 100;
+    // The papers settle into one flat sheet of the room's own colour, with room left for what is still on paper.
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = room; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgb(21 23 29 / .26)'; c.lineWidth = 1.4 * u; c.setLineDash([4 * u, 3 * u]);
+    c.beginPath(); c.roundRect(6 * u, 6 * u, W - 12 * u, H - 12 * u, 5 * u); c.stroke(); c.setLineDash([]);
+    c.fillStyle = 'rgb(21 23 29 / .82)'; c.textAlign = 'center';
+    c.beginPath(); c.arc(W / 2, H / 2 - 12 * u, 9 * u, 0, 7); c.fillStyle = 'rgb(21 23 29 / .1)'; c.fill();
+    c.fillStyle = 'rgb(21 23 29 / .82)'; c.fillRect(W / 2 - 4.5 * u, H / 2 - 12.6 * u, 9 * u, 1.2 * u); c.fillRect(W / 2 - .6 * u, H / 2 - 16.5 * u, 1.2 * u, 9 * u);
+    c.font = `800 ${7 * u}px ${SANS}`; c.letterSpacing = `${-.3 * u}px`; c.fillText('Your app', W / 2, H / 2 + 7 * u, W - 20 * u);
+    c.font = `600 ${3.6 * u}px ${SANS}`; c.letterSpacing = '0px'; c.fillStyle = 'rgb(21 23 29 / .62)'; c.fillText(name ? `for ${name}` : 'whatever is still on paper', W / 2, H / 2 + 14 * u, W - 20 * u);
     upload(pages[PAGES - 1], c.canvas);
   }
   /** Pictures are fetched and decoded off the main thread where the browser can, so only the upload itself is left for it. */
@@ -242,10 +247,10 @@
     gl.attachShader(program, build(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, build(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    at = Object.fromEntries(['view', 'grid', 'mouse', 'push', 'frame', 'time', 'gather', 'turn', 'wind', 'small', 'ripple', 'sheen', 'papers', 'from', 'to', 'shade', 'fog'].map(name => [name, gl.getUniformLocation(program, name)]));
+    at = Object.fromEntries(['view', 'grid', 'mouse', 'push', 'frame', 'time', 'gather', 'turn', 'wind', 'small', 'ripple', 'sheen', 'papers', 'from', 'to', 'shade', 'fog', 'crop'].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.uniform2fv(gl.getUniformLocation(program, 'sizes'), SCRAPS.flatMap(([w, h]) => [w, h])); at.job = gl.getUniformLocation(program, 'job');
-    wash = gl.createProgram(); gl.attachShader(wash, build(gl.VERTEX_SHADER, WASH[0])); gl.attachShader(wash, build(gl.FRAGMENT_SHADER, WASH[1])); gl.linkProgram(wash);
-    on = Object.fromEntries(['under', 'over', 'disc'].map(name => [name, gl.getUniformLocation(wash, name)]));
+    washer = gl.createProgram(); gl.attachShader(washer, build(gl.VERTEX_SHADER, WASH[0])); gl.attachShader(washer, build(gl.FRAGMENT_SHADER, WASH[1])); gl.linkProgram(washer);
+    on = Object.fromEntries(['under', 'over', 'disc'].map(name => [name, gl.getUniformLocation(washer, name)]));
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     pages = steps.slice(1).map(() => blank([30, 34, 42, 255]));
     corners = gl.createBuffer(); pieces = gl.createBuffer();
@@ -255,7 +260,7 @@
   function setup() { built = 0; finish(); }
   function finish() { while (built < SETUP.length) SETUP[built++](); }
   function scatter() {
-    [across, down] = shape === 'tall' ? [13, 18] : [26, 16]; count = across * down;
+    [across, down] = shape === 'tall' ? (LEAN ? [11, 15] : [13, 18]) : (LEAN ? [22, 13] : [26, 16]); count = across * down;
     let seed = 11; const any = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const data = [];
     for (let i = 0; i < count; i++) { data.push(i % across, Math.floor(i / across), any(), any(), any(), any(), any(), any(), any(), any(), Math.floor(any() * 24)); }
@@ -264,59 +269,88 @@
   }
 
   // ---- Scroll, pointer, frames
-  // At most one app every three and a half seconds or so, however fast the page moves, so a first-time visitor can see each paper become its app.
-  const FASTEST = .28, TAIL = .5;
-  // The opening, before the first app, takes a shorter stretch of scrolling than each app does.
-  const INTRO = .6, LENGTH = INTRO + PAGES - 1 + TAIL;
+  // At most one app every three seconds or so, however fast the page moves, so a first-time visitor can see each paper become its app.
+  const FASTEST = .34, TAIL = .2;
+  // Each app holds still for most of its page (a plateau, everything at full strength), then folds into the next in the rest.
+  // The opening is short and alive from the first pixel: the papers start to gather as soon as the story is on screen.
+  const INTRO = .25, LENGTH = INTRO + PAGES - 1 + TAIL, HOLD = .55, FOLD = 1 - HOLD;
   const story = part => { const x = part * LENGTH; return x < INTRO ? x / INTRO : x - INTRO + 1; };
   const share = at => (at < 1 ? at * INTRO : at - 1 + INTRO) / LENGTH;
   // What each app replaced, said in a caption while the paper turns into it.
   const titles = steps.map(step => step.querySelector('h3, h2')?.textContent.trim() || '');
   const was = steps.map(step => step.querySelector('.flip-was s')?.textContent.trim() || '');
-  const captionNode = section.querySelector('.flip-caption'), whereNode = section.querySelector('.flip-where');
+  const captionNode = section.querySelector('.flip-caption');
   let captioned = -1, passing = false;
   const caption = index => {
     if (index === captioned || !captionNode) return;
     captioned = index;
     const from = was[index], name = document.createElement('b'); name.textContent = titles[index];
-    captionNode.replaceChildren(from ? `${/[_.]/.test(from) ? from : from[0].toUpperCase() + from.slice(1)} →` : '', name);
+    const lead = document.createElement('span'); lead.textContent = from ? `${/[_.]/.test(from) ? from : from[0].toUpperCase() + from.slice(1)} →` : '';
+    captionNode.replaceChildren(...(from ? [lead, document.createElement('br')] : []), name);
   };
   // Back from an app, or reloaded part way down, the story is already where the visitor left it instead of starting over.
   let back = /back_forward|reload/.test(performance.getEntriesByType?.('navigation')[0]?.type || '') ? performance.now() : -1e4;
   addEventListener('pageshow', event => { if (event.persisted) { back = performance.now(); now = -1; } });
   // Each page's color is written once, in the stylesheet.
-  const washes = steps.map(step => { section.dataset.step = step.dataset.page; const hex = parseInt(getComputedStyle(section).getPropertyValue('--bg').trim().slice(1), 16); return [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(part => part / 255).concat(1); });
+  const washes = steps.map(step => { section.dataset.step = step.dataset.page; return toWash((getComputedStyle(section).getPropertyValue('--bg').trim().match(/^#[0-9a-f]{6}$/i) || ['#15171d'])[0]); });
+  const wash = index => index === PAGES ? toWash(roomHex()) : washes[index];
   section.dataset.step = 'mess';
   let leap = null, ready = false, hurry = 0, view = [0, 0], box = [0, 0, 0, 0], near = false, loaded = false, running = 0, now = -1, pace = 0, arriving = -1, fromAbove = true, below = null, shown = -1, clock = 0, before = 0, last = -1, idle = 0, calm = 0, life = 0, source = [0, 0], lost = false, progress = 0, sharp;
   const pointer = { x: 9999, y: 9999, px: 9999, py: 9999, vx: 0, vy: 0, on: 0, want: 0 };
+  // On a phone the words sit at the top and the controls at the bottom; the frame takes what is left between them, and
+  // below 240px wide (a small phone with large text) it steps aside for a still picture in the words.
+  const TALL = 390 / 540;
+  let crop = 1;
+  function fitFrame() {
+    crop = 1;
+    if (gone) return;
+    if (!phone()) { section.classList.remove('is-cramped'); ['--fx', '--fy', '--fw'].forEach(name => section.style.removeProperty(name)); return; }
+    const H = section.querySelector('.flip-stage').clientHeight, W = innerWidth;
+    let text = 0;
+    steps.slice(1).forEach(step => { for (const part of step.querySelectorAll('.flip-line, .flip-open')) if (getComputedStyle(part).position === 'static') text = Math.max(text, step.offsetTop + part.offsetTop + part.offsetHeight); });
+    // The frame always ends clear of the Next pill: nothing is ever laid over the app's picture.
+    const pill = section.querySelector('.next-pill'), floor = pill && !pill.hidden ? pill.offsetTop - 12 + 14 : H - 150;
+    // The frame may be a little wider than the tall screenshot; the picture is then cut from its top, never stretched.
+    const room = floor - 14 - (text + 14), width = Math.min(W - 40, room * .86);
+    section.classList.toggle('is-cramped', width < 240);
+    // Text so large the words alone reach the controls (a small phone at 200%): the plain list reads better than any stage.
+    if (text + (width < 240 ? 12 + H * .22 : 0) > floor - 14 - 8 && pill && !pill.hidden) { requestAnimationFrame(plain); return; }
+    const w = Math.max(240, width), h = Math.min(room, w / TALL);
+    crop = Math.min(1, TALL / (w / h));
+    section.style.setProperty('--fw', `${w.toFixed(1)}px`); section.style.setProperty('--fh', `${h.toFixed(1)}px`);
+    section.style.setProperty('--fy', `${(width < 240 ? H + 40 : text + 14 + Math.max(0, (room - h) / 2)).toFixed(1)}px`);
+  }
   function measure() {
+    fitFrame();
     const outer = canvas.getBoundingClientRect(), inner = frame.getBoundingClientRect(), ratio = Math.min(devicePixelRatio || 1, 2);
     if (view[0] && view[0] !== outer.width && progress > 0 && progress < 1) { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top + progress * (rect.height - innerHeight), behavior: 'instant' }); }
     sharp?.removeEventListener('change', measure); sharp = matchMedia(`(resolution: ${devicePixelRatio || 1}dppx)`); sharp.addEventListener('change', measure);
     view = [outer.width, outer.height]; canvas.width = Math.round(outer.width * ratio); canvas.height = Math.round(outer.height * ratio);
     box = [inner.left - outer.left + inner.width / 2 - outer.width / 2, outer.height / 2 - (inner.top - outer.top + inner.height / 2), inner.width, inner.height];
+    if (peek) Object.assign(peek.style, { left: `${inner.left - outer.left}px`, width: `${inner.width}px`, height: `${inner.height}px` });
     const fits = inner.width < inner.height ? 'tall' : 'wide';
     if (fits !== shape) { shape = fits; if (ready) { scatter(); if (loaded) load(); } }
     dirty = true;
   }
   const track = () => { const rect = section.getBoundingClientRect(); return story(clamp(-rect.top / (rect.height - innerHeight))); };
   // Stop scrolling part way through a turn and it finishes by itself, whichever way is nearer.
-  const rest = where => { const page = Math.floor(where), part = where - page; if (where < .22 || page >= PAGES) return where; if (page < 1) return where > .4 ? 1 : .2; return part < .42 ? where : part > .71 ? page + 1 : page + .42; };
+  const rest = where => { const page = Math.floor(where), part = where - page; if (page >= PAGES) return where; if (page < 1) return where > .6 ? 1 : where; return part <= HOLD ? where : part > HOLD + FOLD / 2 ? page + 1 : page + HOLD; };
   function announce(step) {
     if (step === shown) return;
     shown = step;
     if (step === arriving) { arriving = -1; steps[step].querySelector('a')?.focus({ preventScroll: true }); }
     steps.forEach((node, index) => { node.classList.toggle('is-on', index === step); node.classList.toggle('is-past', index < step); });
-    dots.forEach((node, index) => { if (index + 1 === step) node.setAttribute('aria-current', 'true'); else node.removeAttribute('aria-current'); });
     section.dataset.step = steps[step].dataset.page;
+    // The top bar over the story takes the room's own colour, so it never sits as a dark bar on a light app.
+    const bar = document.querySelector('.topbar'), look = getComputedStyle(section);
+    bar?.style.setProperty('--bar-bg', look.getPropertyValue('--bg').trim()); bar?.style.setProperty('--bar-fg', look.getPropertyValue('--fg').trim());
     frame.style.visibility = step ? '' : 'hidden';
-    if (whereNode) whereNode.textContent = step ? `${step} of ${PAGES} · ${titles[step]}` : '';
     frame.href = steps[step].querySelector('a')?.href || '#contact'; frame.target = steps[step].querySelector('a')?.target || ''; frame.rel = 'noopener';
   }
   function draw(stamp) {
     running = near ? requestAnimationFrame(draw) : 0;
-    const passed = Math.min(50, stamp - before || 16); before = stamp;
-    const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = share(scrolled);
+    const passed = Math.min(100, stamp - before || 16); before = stamp;
+    const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = share(scrolled); raw = scrolled;
     const goal = idle > 140 ? rest(scrolled) : scrolled;
     // However fast the page moves, the story plays at a pace that can be watched: it follows the scroll closely,
     // but at an easy pace a first-time visitor can follow, speeding up and slowing down smoothly. The stage stays pinned
@@ -332,19 +366,27 @@
     // As the end of the pinned stretch comes near, the story speeds up enough to always reach the last app before the section leaves.
     const room = clamp((section.getBoundingClientRect().bottom - innerHeight) / innerHeight, 0, 1.5);
     const fastest = (stamp < hurry ? FASTEST * 2 : FASTEST) * (1 + (1.5 - room) * 4);
-    const want = Math.max(-fastest, Math.min(fastest, (goal - now) / (idle > 140 ? .4 : .22)));
+    // Going back up a long way, the story does not replay every app in reverse: it is simply there.
+    if (goal < now - 1) { now = goal; pace = 0; }
+    const want = Math.max(-fastest * (goal < now ? 3 : 1), Math.min(fastest, (goal - now) / (idle > 140 ? .4 : .22)));
     pace += (want - pace) * (1 - Math.exp(-passed / 160));
     const step = pace * passed / 1000;
     if (Math.abs(goal - now) < .0004 || Math.sign(goal - now) !== Math.sign(goal - now - step)) { now = goal; pace = 0; } else now += step;
     pointer.on += (pointer.want - pointer.on) * (1 - Math.exp(-passed / 200)); const mx = pointer.px, my = pointer.py;
     const follow = 1 - Math.exp(-passed / 90); pointer.px += (pointer.x - pointer.px) * follow; pointer.py += (pointer.y - pointer.py) * follow; pointer.vx = clamp(pointer.px - mx, -60, 60); pointer.vy = clamp(pointer.py - my, -60, 60);
-    const gather = clamp((now - .22) / .78), page = clamp(Math.floor(now), 1, PAGES), turn = page < PAGES ? clamp((now - page - .42) / .58) : 0;
+    const gather = clamp(now / .9), page = clamp(Math.floor(now), 1, PAGES), turn = page < PAGES ? clamp((now - page - HOLD) / FOLD) : 0;
     caption(now < 1 ? 1 : turn > 0 ? page + 1 : page);
+    intro(now, scrolled);
     // An app only passing by on the way to another cannot be clicked by mistake.
     if (passing !== Math.abs(goal - now) > .5) { passing = !passing; frame.style.pointerEvents = passing ? 'none' : ''; }
-    section.classList.toggle('is-gathering', now > .3);
-    announce(now < .62 ? 0 : clamp(Math.round(now - .22 + .0001), 1, PAGES));
-    section.classList.toggle('is-turning', (now > .6 && gather < .8) || (turn > .06 && turn < .74));
+    section.classList.toggle('is-gathering', now > .05);
+    section.classList.toggle('is-landed', now > .86);
+    announce(now < .88 ? 0 : clamp(Math.round(now - FOLD / 2 - .05 + .0001), 1, PAGES));
+    // While the papers gather into the first app, and while one app turns into the next, the caption says what is happening.
+    section.classList.toggle('is-turning', (turn > .04 && turn < .92) || (now > .5 && now < .86));
+    section.classList.toggle('is-leaving', progress > .998);
+    const chapter = shown - 1;
+    controls?.update({ index: chapter, progress: chapter < 0 ? clamp(scrolled) : clamp(scrolled - shown), resting: chapter >= 0 && gather === 1 && turn === 0 && Math.abs(goal - now) < .001 && now - Math.floor(now) <= HOLD, shown: true, skippable: shown >= 2 && shown < PAGES });
     const moving = gather < 1 || turn > 0 || goal !== now || pace !== 0 || Math.abs(pointer.want - pointer.on) > .01 || (pointer.on > .01 && Math.abs(pointer.x - pointer.px) + Math.abs(pointer.y - pointer.py) > .2);
     if (gather < 1 || turn > 0) clock += passed / 1000;
     // Eight seconds of quiet life: a ripple, a pause, a passing light, a pause.
@@ -358,8 +400,8 @@
     dirty = false;
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); 
     const swept = page > 1 || turn > 0 ? clamp((turn - .2) / .56) : clamp((gather - .42) / .5), from = page > 1 || turn > 0 ? page : 0, ratio = canvas.width / view[0];
-    gl.useProgram(wash); gl.disable(gl.DEPTH_TEST);
-    gl.uniform4fv(on.under, washes[from]); gl.uniform4fv(on.over, washes[Math.min(from + 1, PAGES)]);
+    gl.useProgram(washer); gl.disable(gl.DEPTH_TEST);
+    gl.uniform4fv(on.under, wash(from)); gl.uniform4fv(on.over, wash(Math.min(from + 1, PAGES)));
     const middle = [view[0] / 2 + box[0], view[1] / 2 + box[1]], far = Math.hypot(Math.max(middle[0], view[0] - middle[0]), Math.max(middle[1], view[1] - middle[1])) + 4;
     gl.uniform3f(on.disc, middle[0] * ratio, middle[1] * ratio, (swept * swept * (3 - 2 * swept) * far - 2) * ratio); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.uniform1fv(at.job, JOBS[Math.min(page, PAGES - 1) - 1]);
@@ -368,8 +410,8 @@
     gl.uniform2fv(at.view, view); gl.uniform2f(at.grid, across, down); gl.uniform4fv(at.frame, box);
     gl.uniform2f(at.mouse, pointer.px - view[0] / 2, view[1] / 2 - pointer.py); gl.uniform2f(at.push, pointer.vx, -pointer.vy);
     gl.uniform3f(at.ripple, source[0], source[1], beat < .35 ? 1 - calm * (1 - beat / .35) : 1); gl.uniform1f(at.sheen, beat > .5 && beat < .8 ? -.6 + (beat - .5) / .3 * 2.6 : -9);
-    gl.uniform1f(at.time, clock + 40); gl.uniform1f(at.gather, gather); gl.uniform1f(at.turn, turn); gl.uniform1f(at.wind, pointer.on); gl.uniform1f(at.small, view[0] < 700 ? 1 : 0);
-    gl.uniform3fv(at.fog, washes[from].slice(0, 3));
+    gl.uniform1f(at.time, clock + 40 + clamp(scrolled, 0, 1.2) * 7); gl.uniform1f(at.gather, gather); gl.uniform1f(at.turn, turn); gl.uniform1f(at.wind, pointer.on); gl.uniform1f(at.small, view[0] < 700 ? 1 : 0);
+    gl.uniform3fv(at.fog, wash(from).slice(0, 3)); gl.uniform1f(at.crop, crop);
     // Shadows first, soft and under everything, then the sheets themselves.
     gl.disable(gl.DEPTH_TEST); gl.uniform1f(at.shade, 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, FOLDS * 6, count);
     gl.enable(gl.DEPTH_TEST); gl.uniform1f(at.shade, 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, FOLDS * 6, count);
@@ -378,6 +420,8 @@
   section.addEventListener('pointermove', event => { if (event.pointerType === 'touch') return; const rect = canvas.getBoundingClientRect(); pointer.x = event.clientX - rect.left; pointer.y = event.clientY - rect.top; if (pointer.px > 9000) { pointer.px = pointer.x; pointer.py = pointer.y; } pointer.want = 1; });
   section.addEventListener('pointerleave', () => { pointer.want = 0; });
   document.querySelector('#contact-business')?.addEventListener('change', () => { drawYours(); dirty = true; });
+  // A new room picked in the hero recolours the last page, its sheet and its wash.
+  new MutationObserver(() => { drawYours(); dirty = true; }).observe(document.body, { attributeFilter: ['data-look'] });
   /** The graphics are built only as the section comes near, so the page above never waits for them. */
   function init() {
     if (ready) return true;
@@ -416,6 +460,8 @@
   const latest = entries => entries[entries.length - 1];
   const ahead = new IntersectionObserver(entries => { approaching = latest(entries).isIntersecting; if (approaching) begin(); }, { rootMargin: '120% 0px' });
   if (document.readyState === 'complete') begin(); else addEventListener('load', begin, { once: true });
+  // The client sites' last beat (paper falling on ink) is the cue to get the paper ready, a quiet piece at a time.
+  addEventListener('tds:outro', begin);
   const watch = new IntersectionObserver(entries => {
     const entry = latest(entries);
     // Where the section was the last time it was out of sight says which way the visitor came in, however far one flick went.
@@ -429,19 +475,21 @@
     if (!running) { now = -1; running = requestAnimationFrame(draw); }
   }, { rootMargin: '-12px 0px' });
   const sizer = new ResizeObserver(measure);
-  const goTo = (index, behavior) => { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top + share(index + 1.15) * (rect.height - innerHeight), behavior }); };
-  dots.forEach((dot, index) => dot.addEventListener('click', event => { event.preventDefault(); leap = index ? index + .42 : .3; goTo(index, 'instant'); }));
+  // Where app number index (0 = the first) is at rest, as a scroll position.
+  const plateauTop = index => { const rect = section.getBoundingClientRect(); return scrollY + rect.top + share(index + 1.04) * (rect.height - innerHeight); };
+  const goTo = (index, behavior) => scrollTo({ top: plateauTop(index), behavior });
   // The Apps menu in the top bar: the story plays from the papers to the app that was picked.
   const pick = name => { const index = steps.findIndex(step => step.dataset.page === name); return name === 'all' ? -1 : index - 1; };
-  const travel = name => { const index = pick(name); if (index < -1) return false; fromAbove = true; arriving = index + 1; if (index < 0) { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top, behavior: 'instant' }); } else { leap = index ? index + .42 : .3; goTo(index, 'instant'); } return true; };
-  document.querySelectorAll('.nav-apps a[data-app]').forEach(link => link.addEventListener('click', event => { if (live() && travel(link.dataset.app)) event.preventDefault(); }));
+  const travel = name => { const index = pick(name); if (index < -1) return false; fromAbove = true; arriving = index + 1; if (index < 0) { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top, behavior: 'instant' }); } else { leap = index ? index + HOLD + .12 : .45; goTo(index, 'instant'); } return true; };
+  document.querySelectorAll('a[data-app]').forEach(link => link.addEventListener('click', event => { if (live() && travel(link.dataset.app)) event.preventDefault(); }));
   // Moving through the links with a keyboard brings each app to the front.
-  steps.forEach((step, index) => index && step.addEventListener('focusin', () => { if (index !== shown) { leap = index + .15; goTo(index - 1, 'instant'); } }));
+  steps.forEach((step, index) => index && step.addEventListener('focusin', () => { if (index !== shown) { leap = index - .02; goTo(index - 1, 'instant'); } }));
   const live = () => section.classList.contains('is-live');
   const stop = () => { near = false; cancelAnimationFrame(running); running = 0; };
   /** Back to the plain list, on the same app. */
   const plain = () => {
-    stop(); gone = true; [ahead, watch, sizer].forEach(observer => observer.disconnect()); sharp?.removeEventListener('change', measure);
+    if (gone) return;
+    stop(); gone = true; controls?.destroy(); controls = null; peek?.remove(); peek = null; section.removeAttribute('style'); section.classList.remove('is-cramped'); [ahead, watch, sizer].forEach(observer => observer.disconnect()); sharp?.removeEventListener('change', measure);
     const beside = progress > 0 && progress < 1; section.classList.remove('is-live'); frame.hidden = true;
     if (beside) steps[Math.max(shown, 0)].scrollIntoView({ block: 'start', behavior: 'instant' });
   };
@@ -459,9 +507,48 @@
     watch.disconnect(); watch.observe(section);
   });
   still.addEventListener('change', event => { if (event.matches) plain(); });
+  // ---- The opening: the headline shrinks into the caption's place as the scroll begins, the line waits above the rail,
+  // and the first app's frame peeks up from the bottom edge until the papers gather into it.
+  let raw = 0, introKey = '', peek = null, peeking = null;
+  peek = document.createElement('div'); peek.className = 'flip-peek'; peek.setAttribute('aria-hidden', 'true'); peek.innerHTML = '<img alt="" decoding="async">';
+  section.querySelector('.flip-stage').insertBefore(peek, section.querySelector('.flip-steps'));
+  const peekImage = index => { const step = steps[index + 1]; if (!step || step.dataset.page === 'yours') return ''; return `assets/flip/${step.dataset.page}-${shape || 'wide'}.webp?v=20261218s3`; };
+  function intro(now) {
+    const shrink = clamp(now / .45), out = clamp((.5 - now) / .1), show = clamp((.5 - now) / .25);
+    const key = shrink.toFixed(3) + out.toFixed(3) + show.toFixed(3);
+    if (key === introKey) return; introKey = key;
+    const eased = shrink * shrink * (3 - 2 * shrink);
+    section.style.setProperty('--intro', eased.toFixed(4)); section.style.setProperty('--intro-out', out.toFixed(3));
+    if (peek && !peeking) { const src = peekImage(0); if (show > 0 && src && !peek.firstChild.src.includes(src.split('?')[0])) peek.firstChild.src = src; peek.style.transform = `translate3d(0,${(-(show * .18) * parseFloat(peek.style.height || 0)).toFixed(1)}px,0)`; peek.style.opacity = show ? 1 : 0; section.classList.toggle('is-peeking', show > .45); }
+  }
+  // Stopped on an app for a moment: the next app's frame rises a little from the bottom edge and settles back. Never the page.
+  function lean(index) {
+    if (phone()) { const link = section.querySelectorAll('.flip-rail a')[index + 1]; if (!link || still.matches) return; link.classList.remove('is-hinting'); void link.offsetWidth; link.classList.add('is-hinting'); setTimeout(() => link.classList.remove('is-hinting'), 2200); return; }
+    const src = peekImage(index + 1);
+    if (!peek || !src || still.matches) return;
+    peek.firstChild.src = src; peek.style.opacity = 1; section.classList.add('is-peeking');
+    const h = parseFloat(peek.style.height || 0);
+    peeking?.cancel();
+    peeking = peek.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(0,${(-.14 * h).toFixed(1)}px,0)`, offset: .45 }, { transform: `translate3d(0,${(-.1 * h).toFixed(1)}px,0)`, offset: .7 }, { transform: 'translate3d(0,0,0)' }], { duration: 1900, easing: 'cubic-bezier(.3,0,.2,1)' });
+    peeking.onfinish = peeking.oncancel = () => { peeking = null; peek.style.opacity = 0; section.classList.remove('is-peeking'); };
+  }
+  // ---- Where you are and what comes next, shared with the client sites.
+  const names = titles.slice(1, PAGES);
+  let controls = window.TDSStage?.stage({
+    section, rail: section.querySelector('.chapter-rail'), pill: section.querySelector('.next-pill'), skip: section.querySelector('.stage-skip'),
+    label: i => i < 0 ? { long: `Next: ${names[0]}`, aria: `Next app: ${names[0]}` } : i < PAGES - 2 ? { long: `Next: ${names[i + 1]}`, aria: `Next app: ${names[i + 1]}` } : i === PAGES - 2 ? { long: 'Next: your app', aria: 'Next: your app' } : { long: 'Write to Dale', aria: 'Write to Dale', last: true },
+    says: i => i < 0 ? `0 of ${PAGES - 1} apps` : i < PAGES - 1 ? `App ${i + 1} of ${PAGES - 1} · ${names[i]}` : '',
+    go: (i, smooth) => { if (smooth) { hurry = performance.now() + 2600; window.TDSStage.glide(plateauTop(i)); } else { leap = i ? i + HOLD + .12 : .45; goTo(i, 'instant'); } },
+    finish: () => { const select = document.querySelector('#contact-interest'); if (select && !select.value) { select.value = 'software'; ['input', 'change'].forEach(type => select.dispatchEvent(new Event(type, { bubbles: true }))); } window.TDSStage.toLetter(); },
+    hint: lean
+  }) || null;
+  // Back to the letter from the last app's own link: the interest is set (script.js) and the name field waits.
+  steps.at(-1).querySelector('.flip-open')?.addEventListener('click', event => { if (!live() || !window.TDSStage) return; event.preventDefault(); const select = document.querySelector('#contact-interest'); ['input', 'change'].forEach(type => select?.dispatchEvent(new Event(type, { bubbles: true }))); window.TDSStage.toLetter(); });
+  new ResizeObserver(() => measure()).observe(steps[1]);
   measure(); announce(0);
   const asked = location.hash.match(/^#app-([\w-]+)$/)?.[1];
   // The sections above finish their layout at load; aiming before that lands a page or two short.
   if (asked) { history.replaceState(null, '', location.pathname + location.search); const go = () => requestAnimationFrame(() => travel(asked)); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
+  addEventListener('hashchange', () => { const name = location.hash.match(/^#app-([\w-]+)$/)?.[1]; if (name && !gone && travel(name)) history.replaceState(null, '', location.pathname + location.search); });
   sizer.observe(canvas); ahead.observe(section); watch.observe(section);
 })();

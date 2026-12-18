@@ -12,8 +12,24 @@
     distance = 0;
   }
 
+  // Over the two stages (the client sites and the apps) the bar turns to dark glass with white words; over the paper it is paper.
+  const stages = [...document.querySelectorAll('#work, #tools')];
+  function shade() {
+    if (!stages.length || !navigation) return;
+    const box = navigation.getBoundingClientRect(), y = Math.max(8, box.top + box.height / 2);
+    const over = stages.find(stage => { const r = stage.getBoundingClientRect(); return r.top <= y && r.bottom > y; });
+    navigation.classList.toggle('is-dark', Boolean(over));
+    // Over the apps story the bar takes each room's own colour (flip.js writes it), instead of a dark bar on a light app.
+    navigation.classList.toggle('is-room', Boolean(over?.matches('.flip.is-live')));
+  }
+  const flipPinned = () => {
+    if (window.innerWidth > 700 || window.innerHeight < window.innerWidth) return false;
+    const box = document.querySelector('.flip.is-live')?.getBoundingClientRect();
+    return Boolean(box && box.top <= 1 && box.bottom >= window.innerHeight - 1);
+  };
   function updateNavigation() {
     scrollFrame = 0;
+    shade();
     const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const y = Math.min(maxY, Math.max(0, window.scrollY));
     const delta = y - previousY;
@@ -26,6 +42,8 @@
     // While the client sites fill the screen, the bar stays out of the way so it never sits on a sample site's own header.
     const pinned = document.querySelector('.work.is-live');
     if (pinned) { const box = pinned.getBoundingClientRect(); if (box.top <= 1 && box.bottom >= window.innerHeight - 1) { navigation.classList.add('is-nav-hidden'); distance = 0; return; } }
+    // On a phone the apps story needs the whole screen: the bar stays away while it is pinned and comes back on an upward scroll.
+    if (flipPinned() && delta > 0) { navigation.classList.add('is-nav-hidden'); distance = 0; return; }
     if (Math.abs(delta) < 1) return;
     const nextDirection = Math.sign(delta);
     if (nextDirection !== direction) distance = 0;
@@ -43,6 +61,7 @@
     stillTimer = setTimeout(() => {
       const pinned = document.querySelector('.work.is-live'), box = pinned?.getBoundingClientRect();
       if (box && box.top <= 1 && box.bottom >= window.innerHeight - 1) return;
+      if (flipPinned()) return;
       showNavigation();
     }, 1400);
   }
@@ -57,6 +76,7 @@
     navigation.addEventListener('pointerenter', showNavigation);
     // Arriving on a link straight into the client sites keeps the bar off them from the first frame.
     window.addEventListener('pageshow', () => { previousY = Math.max(0, window.scrollY); showNavigation(); requestAnimationFrame(updateNavigation); });
+    shade();
     window.addEventListener('resize', () => { previousY = Math.max(0, window.scrollY); showNavigation(); }, { passive: true });
     window.addEventListener('pagehide', () => { cancelAnimationFrame(scrollFrame); scrollFrame = 0; });
   }

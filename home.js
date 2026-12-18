@@ -59,6 +59,8 @@
     ['home', /\b(plumb\w*|roof\w*|electric\w*|hvac|heating|cooling|construction|contract\w*|lawn|landscap\w*|paint\w*|clean\w*|home|homes|handyman|remodel\w*|fenc\w+|floor\w*|tree|pest|build\w*|concrete|window|windows)\b/i]
   ];
   const SHOW = [['Miller Collision', 'auto'], ['Luna Hair', 'salon'], ['Hart Plumbing', 'home'], ['Rosie’s Diner', 'food']];
+  const ROOMS = { food: '#ffe7ae', auto: '#ffd3c6', salon: '#f8dbe3', home: '#c9e9e3', other: '#dcd9ff' };
+  const NAMES = { food: 'Rosie’s Diner', auto: 'Miller Collision', salon: 'Luna Hair', home: 'Hart Plumbing', other: 'Your Business' };
 
   const input = document.querySelector('#try-name');
   const kinds = [...document.querySelectorAll('#try-kinds button')];
@@ -257,6 +259,9 @@
     const first = !look;
     look = key;
     document.body.dataset.look = key;
+    // The room colour is the page's paper from here down: the last app, the letter and the footer all read it.
+    document.documentElement.style.setProperty('--room', ROOMS[key]);
+    if (picked) try { sessionStorage.setItem('tds-room', key); } catch { /* Private mode: the colour just isn't remembered. */ }
     kinds.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.look === key)));
     if (first) mark.style.transition = 'none';
     point();
@@ -302,14 +307,18 @@
   async function show() {
     const mine = ++turn, over = () => mine !== turn;
     showing = input.value;
-    await wait(2200);
+    // The first thing anyone reads is a whole name, in a look that matches it: the demo waits a good while before it starts.
+    await wait(4600);
     for (;;) for (const [words, key] of SHOW) {
       while (document.hidden || hero.classList.contains('is-away')) await wait(500);
       while (input.value) { if (over()) return; input.value = input.value.slice(0, -1); fitInput(); await wait(28); }
       if (over()) return;
-      wear(key); showing = words;
+      showing = words;
       for (const letter of words) { if (over()) return; input.value += letter; name(input.value); await wait(70); }
-      await wait(2600);
+      // The look changes once, after the name is whole, so the chip, the box and both screens always agree.
+      if (over()) return;
+      wear(key);
+      await wait(3000);
       if (over()) return;
     }
   }
@@ -332,7 +341,11 @@
     const early = document.activeElement === input || input.value !== input.defaultValue;
     if (early && input.value === input.defaultValue) input.value = '';
     typed = Boolean(early && input.value);
-    wear((typed && GUESS.find(([, words]) => words.test(input.value))?.[0]) || 'food');
+    // Back in the same visit (from an app, or a reload), the kind picked before is still the page's colour.
+    let kept = null; try { kept = sessionStorage.getItem('tds-room'); } catch { /* No storage: start fresh. */ }
+    if (!ROOMS[kept]) kept = null;
+    if (kept && !typed) { picked = true; input.value = NAMES[kept]; }
+    wear(kept || (typed && GUESS.find(([, words]) => words.test(input.value))?.[0]) || 'food');
     if (typed && business) business.value = input.value.trim();
     // The hint follows along: what to do next, once a name is in.
     const hint = document.querySelector('#try-hint'), ask = hint?.textContent;
@@ -355,7 +368,10 @@
     });
     input.addEventListener('keydown', event => { if (event.key === 'Enter') input.blur(); });
     business?.addEventListener('input', () => { business.dataset.own = 'yes'; });
-    kinds.forEach(button => button.addEventListener('click', () => { take(); picked = true; wear(button.dataset.look, button); if (!typed) { input.value = { food: 'Rosie’s Diner', auto: 'Miller Collision', salon: 'Luna Hair', home: 'Hart Plumbing', other: 'Your Business' }[button.dataset.look]; name(input.value); } }));
+    kinds.forEach(button => button.addEventListener('click', () => { take(); picked = true; wear(button.dataset.look, button); try { sessionStorage.setItem('tds-room', button.dataset.look); } catch { /* Not remembered. */ } if (!typed) { input.value = NAMES[button.dataset.look]; name(input.value); } }));
+    // The kinds row scrolls sideways when it doesn't fit; a fade at the edge says so.
+    const row = document.querySelector('#try-kinds'), edges = () => { const more = row.scrollWidth > row.clientWidth + 2; row.classList.toggle('is-more', more && row.scrollLeft + row.clientWidth < row.scrollWidth - 4); row.classList.toggle('is-past', more && row.scrollLeft > 4); };
+    row.addEventListener('scroll', edges, { passive: true }); new ResizeObserver(edges).observe(row); edges();
     document.querySelector('[data-real]')?.addEventListener('click', take);
     new ResizeObserver(() => { name(input.value); point(); }).observe(stage);
     // A click or a tap turns the samples on; until then the wheel and the finger scroll the page itself past them.
@@ -387,7 +403,7 @@
     if (!pause.isConnected) document.querySelector('#try-hint')?.after(pause);
     document.querySelector('.try-bar .hero-actions')?.append(forAuto);
     // It plays with reduced motion too: the pages swap in place with nothing moving, and Pause is always there.
-    if (!early) { showPause(true); show(); }
+    if (!early && !kept) { showPause(true); show(); }
     // A keyboard visitor takes over as soon as they press anything, so nothing keeps changing under them.
     addEventListener('keydown', event => { if (!event.metaKey && !event.ctrlKey && event.key !== 'Shift') take(); }, { once: false, passive: true });
   }
@@ -406,46 +422,31 @@
 
   // ---- Background life rests while its section is out of sight
   const rest = new IntersectionObserver(entries => entries.forEach(entry => entry.target.classList.toggle('is-away', !entry.isIntersecting)));
-  document.querySelectorAll('.try, .work-card, .does, .write').forEach(node => rest.observe(node));
+  document.querySelectorAll('.try, .work-card, .write').forEach(node => rest.observe(node));
 
   // ---- Lines are ruled and words settle as they come into view. Everything is readable before that.
   if (!still.matches) {
     const arrive = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.remove('is-coming'); arrive.unobserve(entry.target); } }), { rootMargin: '0px 0px -4% 0px' });
-    document.querySelectorAll('.does-list, .does-list li, .does-terms, .write h2, .letter, .letter-lines p, .letter-send, .write-else, .footer-inner, .footer-meta').forEach(node => {
+    document.querySelectorAll('.try-index li, .write h2, .write-plan, .letter, .letter-lines p, .letter-send, .write-else, .footer-inner, .footer-meta').forEach(node => {
       if (node.getBoundingClientRect().top < innerHeight) return;
       node.classList.add('is-coming'); arrive.observe(node);
     });
     still.addEventListener('change', () => document.querySelectorAll('.is-coming').forEach(node => node.classList.remove('is-coming')));
   }
 
-  // ---- One sheet of color slides between the services
-  const list = document.querySelector('.does-list'), sheet = el('li', 'does-sheet');
-  sheet.setAttribute('role', 'presentation'); sheet.setAttribute('aria-hidden', 'true'); list.append(sheet);
-  list.addEventListener('pointerover', event => {
-    const row = event.target.closest('li:not(.does-sheet)');
-    if (!row || event.pointerType !== 'mouse') return;
-    const place = height => { sheet.style.translate = `0 ${row.offsetTop + (row.offsetHeight - height) / 2}px`; sheet.style.scale = `1 ${height / list.offsetHeight}`; };
-    if (!list.classList.contains('is-over')) { sheet.style.transition = 'none'; place(0); sheet.offsetWidth; sheet.style.transition = ''; list.classList.add('is-over'); }
-    place(row.offsetHeight);
-  });
-  list.addEventListener('pointerleave', () => list.classList.remove('is-over'));
-
-  // ---- The header takes on the color of whatever is under it
-  const header = document.querySelector('.topbar');
-  let looking = 0;
-  function blend() {
-    looking = 0;
-    const under = document.elementsFromPoint(innerWidth / 2, 50).find(node => !header.contains(node));
-    const color = under && getComputedStyle(under.closest('.work-card, .flip') || document.body).getPropertyValue('--bg').trim();
-    const [r, g, b] = (color?.match(/^#(..)(..)(..)$/)?.slice(1) || ['ff', 'ff', 'ff']).map(part => parseInt(part, 16));
-    const dark = r * .3 + g * .59 + b * .11 < 130;
-    header.classList.toggle('is-dark', dark);
-    if (dark) header.style.setProperty('--tint', color);
+  // ---- What you need, as chips over the letter's own select. The select stays the one true answer, and works without them.
+  const need = document.querySelector('.write-chips'), select = document.querySelector('#contact-interest');
+  if (need && select) {
+    const chips = [...need.querySelectorAll('[data-pick]')];
+    const mirror = () => chips.forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.pick === select.value)));
+    chips.forEach(chip => chip.addEventListener('click', () => {
+      select.value = chip.dataset.pick;
+      ['input', 'change'].forEach(type => select.dispatchEvent(new Event(type, { bubbles: true })));
+    }));
+    select.addEventListener('change', mirror); select.addEventListener('input', mirror);
+    document.querySelectorAll('a[data-interest]').forEach(link => link.addEventListener('click', () => requestAnimationFrame(mirror)));
+    need.hidden = false; mirror();
   }
-  const lookUnder = () => { looking ||= requestAnimationFrame(blend); };
-  addEventListener('scroll', lookUnder, { passive: true }); addEventListener('resize', lookUnder);
-  new MutationObserver(lookUnder).observe(document.querySelector('#tools'), { attributeFilter: ['data-step'] });
-  blend();
 
   // ---- Links down the page change the view in one move instead of a jump
   document.addEventListener('click', event => {

@@ -1,23 +1,20 @@
 /* Client websites. With work.js the page flies through all three in one shot; without it (or with reduced motion) each is a still room. */
-.work { --edge: max(var(--tds-gutter),calc((100vw - var(--tds-content)) / 2)); --now: #0f2740; position: relative; }
+.work { --edge: max(var(--tds-gutter),calc((100vw - var(--tds-content)) / 2)); --now: var(--stage, #15171d); --rise: var(--now); position: relative; background: var(--stage, #15171d); }
 .work-dale { --bg: #0f2740; --fg: #fbf1e0; --soft: #a9b0b8; } .work-cms { --bg: #0675be; --fg: #fff; --soft: #f2f8fd; } .work-nicole { --bg: #a31f3b; --fg: #fdf0e6; --soft: #fae0df; }
-/* The first room rises over the hero like a sheet, a clean edge instead of a fade */
-.work::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 100%; height: clamp(20px,2.4vw,32px); border-radius: clamp(20px,2.4vw,32px) clamp(20px,2.4vw,32px) 0 0; background: var(--now); box-shadow: 0 -18px 40px -24px rgb(16 20 28 / .35); pointer-events: none; }
+/* The first room rises over the hero like a sheet (.room-rise), a clean edge instead of a fade. Its lip is the stage's ink. */
 
 .work-card { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: clamp(32px,5vh,56px); min-height: 100vh; min-height: 100svh; padding: clamp(96px,13vh,132px) var(--edge) clamp(40px,7vh,72px); background: var(--bg); color: var(--fg); }
 .work-say { max-width: 15.5em; font-size: min(var(--t2),7.4vh); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; overflow-wrap: break-word; }
-.work-say :is(h3,p) { margin: 0; font: inherit; letter-spacing: inherit; } .work-say p { color: var(--soft); }
-.work-say p::after { content: "\2009↗" / ""; display: inline-block; transition: translate .7s var(--tds-move); }
+.work-say :is(h3,p) { margin: 0; font: inherit; letter-spacing: inherit; } .work-say p { margin-top: .4em; color: var(--soft); font-size: var(--t4); line-height: 1.25; letter-spacing: -.02em; font-weight: 600; max-width: 30ch; }
 .work-link::after { content: ""; position: absolute; z-index: 2; inset: 0; }
 .work-link:focus-visible { outline: 0; } .work-link:focus-visible::after { outline: 3px solid var(--fg); outline-offset: -10px; }
-@media (hover: hover) { .work-card:hover .work-say p::after { translate: .08em -.08em; } }
 .work-shot { display: block; width: min(100%,calc((100svh - 360px) * 1.6)); margin-left: auto; }
 .work-shot img { display: block; width: 100%; height: auto; box-shadow: 0 40px 90px -30px rgb(0 0 0 / .45); }
 @media (min-width: 700px) and (max-aspect-ratio: 4/5) { .work-say { font-size: var(--t1); } }
 @media (max-width: 699px) { .work-shot { width: auto; max-height: calc(100svh - 300px); margin: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 72px),transparent); mask-image: linear-gradient(#000 calc(100% - 72px),transparent); } }
 
 /* The shot: one sticky screen, rooms and sites drawn by work.js */
-.work.is-live { height: 455vh; }
+.work.is-live { height: 325vh; }
 .is-live .work-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; background: var(--now); }
 .is-live .work-card { position: absolute; inset: 0; min-height: 0; padding: 0; background: none; pointer-events: none; }
 .is-live .work-card.is-on { pointer-events: auto; }
@@ -38,24 +35,55 @@
 .work-card:not(.is-rest) :is(.work-pulse,.work-press), .work:not(.is-near) :is(.work-pulse,.work-press) { animation-play-state: paused; } .work-pulse { transition: opacity .7s var(--tds-move); } .work-card:not(.is-rest) .work-pulse { opacity: 0; }
 /* At rest the whole screen is the link, not only the words */
 .is-live .work-link::after { inset: -100vh calc(var(--edge) * -1) calc(clamp(32px,6.5vh,64px) * -1); }
-/* Where you are in the three sites. It sits out of the way, bottom right across from the words, and fades in only while the sites are on screen. */
-.work-marker { position: absolute; z-index: 3; right: var(--edge); bottom: clamp(32px,6.5vh,64px); display: flex; align-items: center; gap: 8px; color: #fff; font: 600 13px/1 var(--sans); font-variant-numeric: tabular-nums; opacity: 0; translate: 0 -6px; transition: opacity .5s var(--tds-move), translate .5s var(--tds-move); pointer-events: none; }
-.work-marker.is-shown { opacity: 1; translate: 0 0; pointer-events: auto; }
-.work-count { min-width: 2.6em; margin-right: 4px; opacity: .75; } .work-count b { font-weight: 700; opacity: 1; }
-.work-mark { position: relative; width: 34px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; }
-.work-mark::before, .work-mark::after { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 2px; border-radius: 2px; background: rgb(255 255 255 / .28); }
-.work-mark::after { background: #fff; transform-origin: left; transform: scaleX(var(--fill,0)); }
-@media (hover: hover) { .work-mark:hover::before { background: rgb(255 255 255 / .55); } }
-@media (max-width: 699px) { .work-marker { display: none; } }
-/* The words stop short of the marker, so the last line's arrow never runs into the count. */
-@media (min-width: 700px) { .is-live .work-say { width: calc(100% - var(--edge) * 2 - 200px); } }
 /* The moving light fades out at the stage's top edge, so the rising sheet has no seam */
-.is-live .work-stage::after { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: clamp(80px,14vh,160px); background: linear-gradient(var(--now),rgb(15 39 64 / 0)); pointer-events: none; }
+.is-live .work-stage::after { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: clamp(80px,14vh,160px); background: linear-gradient(var(--now),transparent); pointer-events: none; }
 .is-live .work-scene, .is-live .work-card { z-index: 2; }
 
 /* Said plainly: these are real client sites, not more samples, and each one can be visited. */
-.work .work-title { overflow-wrap: anywhere; margin: 0; padding: clamp(40px,6vh,64px) var(--edge) 0; background: #0f2740; color: #fbf1e0; font: 650 14px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
-/* In the moving version each site says it itself, in the line above its name; the heading is kept for screen readers. */
-.work.is-live .work-title { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.work-kicker { display: block; margin-bottom: .9em; font: 600 var(--t6)/1.3 var(--sans); letter-spacing: 0; color: var(--fg); opacity: .92; }
-@media (hover: hover) { .work-card:hover .work-kicker { text-decoration: underline; text-underline-offset: 4px; } }
+.work-title { padding: var(--gap-l) var(--edge) var(--gap-m); background: var(--stage, #15171d); color: #fff; }
+.work-title h2 { max-width: 14em; margin-top: 10px; color: #fff; overflow-wrap: anywhere; }
+/* In the moving version the title has the ink to itself while the sheet rises, then lifts away as the first site arrives. */
+.work.is-live .work-title { position: absolute; z-index: 3; inset: 0 0 auto; padding: clamp(56px,9vh,104px) var(--edge) 0; background: none; pointer-events: none; will-change: transform, opacity; }
+.work-kicker { margin-bottom: .9em; color: var(--fg); }
+.work-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; font-size: var(--t5); letter-spacing: 0; line-height: 1.2; }
+.work-visit { --pill-bg: var(--fg); --pill-fg: var(--bg); min-height: 44px; padding: 10px 20px; font-size: var(--t6); }
+.work-visit > span { transition: translate .4s var(--tds-ease); } @media (hover: hover) { .work-card:hover .work-visit > span { translate: 2px -2px; } }
+.work-tag { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--fg) 40%, transparent); border-radius: 999px; font: 600 var(--t6)/1 var(--sans); color: var(--fg); opacity: .85; }
+.work:not(.is-live) .work-visit { display: none; }
+/* Above the rail and the Next pill. On a phone the Visit pill sits in the pill row, left of Next. */
+.is-live .work-say { bottom: calc(var(--ui-bottom) + 78px); }
+@media (min-width: 700px) { .is-live .work-say { width: calc(100% - var(--edge) * 2 - 220px); } }
+@media (max-width: 699px) {
+  .is-live .work-say { bottom: calc(var(--ui-bottom) + 116px); }
+
+  .is-live .work-acts { margin-top: 12px; }
+  .is-live .work-visit { position: absolute; left: 0; top: calc(100% + 18px); }
+  .work-stage .next-pill { left: auto; right: var(--edge); translate: none; bottom: calc(var(--ui-bottom) + 52px); }
+}
+.is-live .work-link::after { inset: -100vh calc(var(--edge) * -1) calc(var(--ui-bottom) * -1 - 60px); }
+
+/* The outro: websites are half of it; the other half is still on paper. Without motion it is a plain ink room with a link on. */
+.work-next { position: relative; display: grid; align-content: center; justify-items: start; gap: 12px; min-height: 70svh; padding: var(--gap-l) var(--edge); background: var(--stage, #15171d); color: #fff; overflow: clip; }
+.work-next-big { margin: 0; max-width: 12em; font-size: var(--t2); line-height: .98; font-weight: 700; letter-spacing: -.045em; text-wrap: balance; }
+.work-next-small { margin: 0; max-width: 22ch; font-size: var(--t4); line-height: 1.25; font-weight: 600; letter-spacing: -.02em; opacity: .72; }
+.work-next-link { display: inline-flex; align-items: center; gap: .4em; min-height: 48px; margin-top: 12px; font-size: var(--t5); font-weight: 600; border-bottom: 2px solid; }
+.work-scraps { display: none; }
+.work.is-live .work-next { position: absolute; z-index: 3; inset: 0; min-height: 0; padding: 0 var(--edge); justify-items: center; text-align: center; background: none; opacity: 0; pointer-events: none; }
+.work.is-live .work-next.is-on { pointer-events: auto; }
+.work.is-live .work-next p { position: relative; z-index: 1; will-change: transform; }
+.work.is-live .work-next-link { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.work.is-live .work-next-link:focus-visible { position: relative; width: auto; height: auto; clip-path: none; }
+.work.is-live .work-scraps { display: block; position: absolute; inset: 0; pointer-events: none; }
+/* Six scraps from the same papers the apps are drawn from, one sprite, moved by transform and opacity only. */
+.work-scraps i { position: absolute; left: 0; top: 0; width: clamp(84px,13vw,170px); aspect-ratio: 1; margin: calc(clamp(84px,13vw,170px) / -2) 0 0 calc(clamp(84px,13vw,170px) / -2); background: url("assets/flip/scraps-sprite.webp?v=20261218v1") 0 0 / 600% 100% no-repeat; box-shadow: 0 18px 30px -14px rgb(0 0 0 / .6); opacity: 0; will-change: transform, opacity; }
+.work-scraps i:nth-child(2) { background-position: 20% 0; aspect-ratio: 120 / 220; width: clamp(56px,8.5vw,110px); }
+.work-scraps i:nth-child(3) { background-position: 40% 0; aspect-ratio: 240 / 160; width: clamp(110px,17vw,220px); }
+.work-scraps i:nth-child(4) { background-position: 60% 0; aspect-ratio: 170 / 220; width: clamp(80px,12vw,160px); }
+.work-scraps i:nth-child(5) { background-position: 80% 0; aspect-ratio: 230 / 120; width: clamp(110px,16vw,210px); }
+.work-scraps i:nth-child(6) { background-position: 100% 0; aspect-ratio: 220 / 150; width: clamp(100px,15vw,200px); }
+.work:not(.is-near) .work-scraps i { background-image: none; }
+.work-rail .chapter-now { display: none; }
+/* Wide screens: a client shot never ends in a hard cut. It softens into the room at the top (where the hidden bar was) and along its left side, under the words. */
+@media (min-width: 900px) {
+  .is-live .work-scene { -webkit-mask-image: linear-gradient(transparent, #000 72px), linear-gradient(to right, rgb(0 0 0 / .15) 12%, #000 30%); -webkit-mask-composite: source-in; mask-image: linear-gradient(transparent, #000 72px), linear-gradient(to right, rgb(0 0 0 / .15) 12%, #000 30%); mask-composite: intersect; }
+}

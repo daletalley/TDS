@@ -42,9 +42,14 @@
   // Small paragraphs ride on their piece of page only at rest; in flight just the strong shapes stay.
   const QUIET = ['lede', 'text', 'first', 'second'];
   const V = '?v=20261216j';
-  // Where each moment sits, in screen heights scrolled into the section: a calm rest at each site, a flight between.
-  const RESTS = [[0, .35], [1.6, 1.95], [3.2, 3.55]];
-  const KEYS = [[-1, -1], [0, 0], [.35, 0], [1.6, 1], [1.95, 1], [3.2, 2], [3.55, 2], [4.55, 2]];
+  // Where each moment sits, in screen heights scrolled into the section. The title has the ink to itself while the sheet rises,
+  // then each site holds still for half a screen (a plateau), the flights between are short, and after the last site the room
+  // turns to ink and paper starts to fall: the apps below begin on the same ink.
+  const RESTS = [[0, .5], [.75, 1.25], [1.5, 2]];
+  const OUTRO = 2.25;
+  const KEYS = [[-1, -1], [-.26, -1], [0, 0], [.5, 0], [.75, 1], [1.25, 1], [1.5, 2], [2, 2], [OUTRO, 3], [OUTRO + 1, 3]];
+  const INK = getComputedStyle(document.documentElement).getPropertyValue('--stage').trim() || '#15171d';
+  const DOMAINS = ['daleskc.com', 'cmskansas.com', 'nicolemeeker.com'];
 
   const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -136,9 +141,15 @@
         // It is never cut through a piece: the cut moves up to just above it, so the page has no empty holes.
         top = 76; const room = Math.max(H * .3, floor - top), need = site.info.p.need || ch;
         // Phones wider than the 390px capture must not scale it up past the room, or its last important rows get cut off.
-        k = clamp(room / need, .62 * W / cw, W / cw); left = (W - cw * k) / 2;
-        crop = Math.min(ch, need, room / k);
-        for (let again = true; again;) { again = false; for (const layer of site.layers) if (!layer.plate && layer.y < crop - 1 && layer.y + layer.h > crop + 1) { crop = layer.y - 4; again = true; } }
+        k = clamp(room / need, .62 * W / cw, W / cw);
+        // If the cut would have to climb above most of the important rows, the page shrinks a little instead.
+        for (let tries = 0; ; tries++) {
+          crop = Math.min(ch, need, room / k);
+          for (let again = true; again;) { again = false; for (const layer of site.layers) if (!layer.plate && layer.y < crop - 1 && layer.y + layer.h > crop + 1) { crop = layer.y - 4; again = true; } }
+          if (crop >= need * .7 || tries > 20 || k < .4 * W / cw) break;
+          k *= .97;
+        }
+        left = (W - cw * k) / 2; top += Math.max(0, (room - crop * k) / 2);
         fade = crop * k;
       }
       const fw = cw * k, fh = crop * k;
@@ -168,7 +179,7 @@
   // Screen heights scrolled into the section, and the camera position: 0 at the first site, 1 at the second, the last site stays as the section scrolls away.
   const scrolled = () => -section.getBoundingClientRect().top / innerHeight;
   function camera(y) {
-    const end = section.offsetHeight / innerHeight, keys = KEYS.map(([at, c], i) => [i === KEYS.length - 1 ? end : at, c]);
+    const end = Math.max(OUTRO + .01, section.offsetHeight / innerHeight), keys = KEYS.map(([at, c], i) => [i === KEYS.length - 1 ? end : at, c]);
     if (y <= keys[0][0]) return -1;
     for (let i = 1; i < keys.length; i++) if (y <= keys[i][0]) { const [a, ca] = keys[i - 1], [b, cb] = keys[i]; return ca + (cb - ca) * (y - a) / (b - a); }
     return 3;
@@ -178,8 +189,18 @@
   // Wheel steps, flicks and the glide between sites all become one smooth flight.
   const FASTEST = 1.1;
   let cam = NaN, pace = 0, before = 0;
+  // Scrolling that stops part way between two sites: the camera, not the page, carries on to the nearer one, the way the
+  // visitor was going. The page itself never moves on its own.
+  let heading = 0, lastY = scrollY, movedAt = -1e4;
+  const notice = () => { const y = scrollY; if (Math.abs(y - lastY) > 1) { heading = Math.sign(y - lastY); movedAt = performance.now(); } lastY = y; };
+  const snapped = goal => {
+    if (goal <= 0 || goal >= 3 || performance.now() - movedAt < 200) return goal;
+    const k = Math.floor(goal), part = goal - k;
+    if (part < .002 || part > .998) return goal;
+    return heading > 0 ? (part > .2 ? k + 1 : k) : heading < 0 ? (part < .8 ? k : k + 1) : Math.round(goal);
+  };
   function follow(now) {
-    const passed = Math.min(50, now - before || 16), goal = camera(scrolled());
+    const passed = Math.min(50, now - before || 16), goal = snapped(camera(scrolled()));
     before = now;
     if (!near || Number.isNaN(cam) || goal <= -1 || goal >= 3) { cam = goal; pace = 0; return cam; }
     // Near the end of the pinned stretch the camera catches up, so the last site is always fully there as the section leaves.
@@ -197,12 +218,14 @@
     const c = follow(now), { w: W, h: H, p: P } = size, t = now / 1000;
     mouse.x += (mouse.toX - mouse.x) * lag; mouse.y += (mouse.toY - mouse.y) * lag;
     mark(c);
-    const room = c < 1 ? mix(SITES.dale.room, SITES.cms.room, smooth(.25, .75, c)) : c < 2 ? mix(SITES.cms.room, SITES.nicole.room, smooth(1.25, 1.75, c)) : mix(SITES.nicole.room, '#ffffff', smooth(2.05, 2.35, c));
+    // Each client's colour washes in from the ink and back out to it.
+    const room = c < 0 ? mix(INK, SITES.dale.room, smooth(-.75, -.1, c)) : c < 1 ? mix(SITES.dale.room, SITES.cms.room, smooth(.25, .75, c)) : c < 2 ? mix(SITES.cms.room, SITES.nicole.room, smooth(1.25, 1.75, c)) : mix(SITES.nicole.room, INK, smooth(2.08, 2.5, c));
+    outro(c, now);
     if (room !== painted) { painted = room; section.style.setProperty('--now', room); cards.forEach(card => card.style.setProperty('--bg', room)); }
     // One soft light in the room: it waits high on the left at rest and sweeps across as the pieces pass.
     const flight = Math.sin(Math.PI * clamp(c - Math.floor(c))) * (c < 2.4 ? 1 : 0);
     light.style.transform = `translate(${(W * (.22 + .5 * flight) + mouse.x * 30).toFixed(1)}px,${(H * (.2 + .22 * flight) + mouse.y * 20).toFixed(1)}px)`;
-    light.style.opacity = ((1 - smooth(2.05, 2.35, c)) * (.55 + .45 * flight)).toFixed(3);
+    light.style.opacity = ((1 - smooth(2.05, 2.35, c)) * smooth(-.9, -.3, c) * (.55 + .45 * flight)).toFixed(3);
     sites.forEach((site, i) => {
       const [cw, ch] = site.info[form].size;
       if (near && c > i - 1.5) load(site);
@@ -260,16 +283,36 @@
       }
     });
   }
-  // Where you are: one, two or three, with a line for each site that fills as you go. Each line takes you there.
-  let marker, marks = [], markShown = '';
+  // The opener over ink, and the outro: the room turns to ink, two lines, and paper drifting up from the bottom edge.
+  const title = section.querySelector('.work-title'), next = section.querySelector('.work-next'), scraps = [...section.querySelectorAll('.work-scraps i')];
+  const PLACES = [[.12, .2, -14], [.84, .16, 11], [.08, .74, 8], [.88, .7, -9], [.3, .9, 16], [.72, .92, -6]];
+  let outroKey = '', started = false;
+  function outro(c, now) {
+    const y = scrolled(), lift = smooth(-.52, -.28, y);
+    title.style.opacity = (1 - lift).toFixed(3); title.style.transform = lift ? `translate3d(0,${(-lift * 48).toFixed(1)}px,0)` : '';
+    const show = smooth(2.4, 2.85, c), rise = smooth(2.15, 2.95, c), key = show.toFixed(3) + rise.toFixed(3) + (rise > 0 && rise < 1 ? (now / 60 | 0) : '');
+    if (rise > 0 && !started) { started = true; dispatchEvent(new CustomEvent('tds:outro')); }
+    if (key === outroKey) return; outroKey = key;
+    next.style.opacity = show.toFixed(3);
+    next.querySelectorAll('p').forEach((line, i) => { line.style.transform = show < 1 ? `translate3d(0,${((1 - show) * (28 + i * 14)).toFixed(1)}px,0)` : ''; });
+    const { w: W, h: H } = size;
+    scraps.forEach((scrap, i) => {
+      const [x, top, turn] = PLACES[i], late = clamp(rise * 1.35 - i * .06), e = 1 - (1 - late) ** 3;
+      scrap.style.opacity = rise ? Math.min(1, late * 3).toFixed(3) : '0';
+      scrap.style.transform = `translate3d(${(x * W).toFixed(1)}px,${(top * H + (1 - e) * H * (.75 - top * .3)).toFixed(1)}px,0) rotate(${(turn + (1 - e) * turn * 2.2).toFixed(2)}deg)`;
+    });
+  }
+  // Where you are, and what comes next: the rail and the Next pill shared with the apps.
+  let controls = null;
+  const plateau = i => sectionTop() + (i < 3 ? RESTS[i][0] + .04 : OUTRO + 1) * innerHeight;
+  const sectionTop = () => section.getBoundingClientRect().top + scrollY;
   function mark(c) {
-    if (!marker) return;
-    const at = clamp(Math.round(c), 0, 2), fill = sites.map((_, i) => clamp(c - i + 1));
-    const key = at + fill.map(v => v.toFixed(2)).join() + (c > -.6 && c < 2.4);
-    if (key === markShown) return; markShown = key;
-    marker.classList.toggle('is-shown', c > -.6 && c < 2.4);
-    marker.querySelector('b').textContent = at + 1;
-    marks.forEach((line, i) => { line.style.setProperty('--fill', Math.min(fill[i], 1).toFixed(3)); line.classList.toggle('is-here', i === at); });
+    if (!controls) return;
+    const y = scrolled(), at = c < -.5 ? -1 : clamp(Math.round(c), 0, 3);
+    const span = at < 0 || at > 2 ? 1 : at < 2 ? RESTS[at + 1][0] - RESTS[at][0] : OUTRO - RESTS[2][0];
+    const progress = at < 0 ? 0 : at > 2 ? 1 : clamp((y - RESTS[at][0]) / span);
+    controls.update({ index: at > 2 ? 3 : at, progress, resting: at >= 0 && at <= 2 && cam === at && pace === 0, shown: c > -.6 && c < 2.55 });
+    next.classList.toggle('is-on', c > 2.5);
   }
   // The loop runs only while the section is really on screen and something is moving: the scroll, the pointer, or the
   // first few seconds of drift after they stop. Scrolling or the pointer wakes it again.
@@ -282,37 +325,6 @@
   };
   const wake = () => { if (live && near && !frame) frame = requestAnimationFrame(loop); };
 
-  // Scrolling that stops between two sites eases on to the nearer one. Any touch of the wheel, finger or keys hands control straight back.
-  let idle = 0, glide = 0;
-  const sectionTop = () => section.getBoundingClientRect().top + scrollY;
-  function travel(to) {
-    cancelAnimationFrame(glide);
-    const from = scrollY, goal = sectionTop() + to * innerHeight, distance = goal - from, time = clamp(Math.abs(distance) * .9, 380, 900), start = performance.now();
-    if (Math.abs(distance) < 2) return;
-    let last = from;
-    // Anything else that moves the page (a link, the keyboard, the browser) ends the glide.
-    const step = now => {
-      if (Math.abs(scrollY - last) > 2) { glide = 0; return; }
-      const p = clamp((now - start) / time);
-      scrollTo({ top: last = Math.round(from + distance * ease(p)), behavior: 'instant' });
-      glide = p < 1 ? requestAnimationFrame(step) : 0;
-    };
-    glide = requestAnimationFrame(step);
-  }
-  const release = () => { cancelAnimationFrame(glide); glide = 0; clearTimeout(idle); };
-  // Settling always carries on the way the visitor was going, never back against them, so short wheel bursts
-  // with pauses between them move steadily through the sites instead of being pulled back to the last one.
-  // The glide's own steps keep lastY current, so the next nudge is measured from where the page really is.
-  let heading = 0, lastY = scrollY;
-  const notice = () => { const y = scrollY; if (Math.abs(y - lastY) > 1) heading = Math.sign(y - lastY); lastY = y; };
-  function settle() {
-    const y = scrolled();
-    for (let i = 0; i < RESTS.length - 1; i++) {
-      const a = RESTS[i][1], b = RESTS[i + 1][0];
-      if (y > a && y < b) travel(heading < 0 ? a - .04 : heading > 0 ? b + .04 : y - a < b - y ? a - .04 : b + .04);
-    }
-  }
-
   function start() {
     if (live || still.matches) return;
     live = true;
@@ -320,18 +332,21 @@
     const signal = (stop = new AbortController()).signal;
     section.classList.add('is-live');
     light = document.createElement('div'); light.className = 'work-light'; stage.prepend(light);
-    marker = document.createElement('div'); marker.className = 'work-marker'; marker.setAttribute('aria-hidden', 'true');
-    marker.innerHTML = '<span class="work-count"><b>1</b>/3</span>';
-    marks = sites.map((site, i) => { const line = document.createElement('button'); line.type = 'button'; line.tabIndex = -1; line.className = 'work-mark'; line.title = site.card.querySelector('h3 a').firstChild.textContent; line.addEventListener('click', () => travel((RESTS[i][0] + RESTS[i][1]) / 2)); marker.append(line); return line; });
-    stage.append(marker);
+    const names = sites.map(site => site.card.querySelector('h3 a').firstChild.textContent.trim());
+    controls = window.TDSStage?.stage({
+      section, rail: section.querySelector('.chapter-rail'), pill: section.querySelector('.next-pill'),
+      label: i => i < 0 ? { long: `Next: ${names[0]}`, aria: `Next site: ${names[0]}` } : i < 2 ? { long: 'Next site', aria: `Next site: ${names[i + 1]}` } : { long: i > 2 ? 'Next: the apps' : 'Next: the paper', aria: 'Next: the apps' },
+      says: i => i < 0 ? '01 · Websites' : i > 2 ? '01 · Websites' : `${i + 1} of 3 · ${DOMAINS[i]}`,
+      go: i => window.TDSStage.glide(plateau(i)),
+      finish: () => {}
+    }) || null;
     build(); layout();
     new IntersectionObserver((entries, watcher) => {
       if (!live) return watcher.disconnect();
       near = entries[entries.length - 1].isIntersecting; section.classList.toggle('is-near', near);
       if (near) { load(sites[0]); wake(); }
     }, { rootMargin: '25% 0px' }).observe(section);
-    addEventListener('scroll', () => { wake(); if (glide) lastY = scrollY; else notice(); if (!glide) { clearTimeout(idle); idle = setTimeout(settle, 170); } }, { passive: true, signal });
-    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, release, { passive: true, capture: true, signal });
+    addEventListener('scroll', () => { wake(); notice(); }, { passive: true, signal });
     addEventListener('resize', layout, { signal });
     // Safari settles the stage's height (svh, toolbars) and the words' wrapping after this first measure without
     // always firing a resize, which left each site sized for a screen that never was. Measure again whenever they change.
@@ -349,19 +364,25 @@
       const i = cards.indexOf(event.target.closest('.work-card')), y = scrolled();
       // The keyboard goes straight there, with no flight, so the focused link is never hidden behind the last site.
       if (i < 0) return;
-      if (y < RESTS[i][0] || y > RESTS[i][1]) { release(); scrollTo({ top: sectionTop() + (RESTS[i][0] + RESTS[i][1]) / 2 * innerHeight, behavior: 'instant' }); }
+      if (y < RESTS[i][0] || y > RESTS[i][1]) scrollTo({ top: sectionTop() + (RESTS[i][0] + RESTS[i][1]) / 2 * innerHeight, behavior: 'instant' });
       cam = camera(scrolled()); pace = 0; draw(performance.now()); wake();
     }, { signal });
   }
   function end() {
     if (!live) return;
-    live = near = false; stop.abort(); release(); cancelAnimationFrame(frame); frame = 0;
+    live = near = false; stop.abort(); cancelAnimationFrame(frame); frame = 0;
     section.classList.remove('is-live', 'is-near'); section.removeAttribute('style'); painted = '';
-    light.remove(); marker.remove(); marker = null; marks = []; markShown = ''; cam = NaN;
+    light.remove(); controls?.destroy(); controls = null; cam = NaN; outroKey = '';
+    [title, next, ...scraps, ...next.querySelectorAll('p')].forEach(node => node.removeAttribute('style'));
     sites.forEach(site => { site.scene?.remove(); site.scene = null; site.say.removeAttribute('style'); site.card.removeAttribute('style'); site.card.classList.remove('is-on', 'is-rest'); });
     form = '';
     rooms(true);
   }
   still.addEventListener('change', () => still.matches ? end() : start());
   if (still.matches) rooms(true); else start();
+  // A link straight to one client (#work-cms) lands on that site at rest.
+  const asked = cards.findIndex(card => location.hash === '#' + card.id);
+  // The same, from a link on this page.
+  addEventListener('hashchange', () => { const index = cards.findIndex(card => location.hash === '#' + card.id); if (index >= 0 && live) { scrollTo({ top: plateau(index), behavior: 'instant' }); cam = NaN; } });
+  if (asked >= 0 && live) { const go = () => requestAnimationFrame(() => { scrollTo({ top: plateau(asked), behavior: 'instant' }); cam = NaN; }); if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true }); }
 })();

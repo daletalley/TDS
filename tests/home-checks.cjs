@@ -36,8 +36,8 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
         assert.equal(live, true);
         // Every app has its turn, and only the one on show can be clicked.
         for (const [index, name] of ['TDS Inventory', 'TDS Spaces', 'TDS List Cleaner', 'TDS Cookbook', 'Cellwise', 'Yours is next'].entries()) {
-          // The row of app names under the story takes the visitor to each one.
-          await page.evaluate(step => document.querySelectorAll('.flip-dots a')[step].click(), index);
+          // The chapter rail under the story (one link per app, then yours) takes the visitor to each one.
+          await page.evaluate(step => document.querySelectorAll('.flip-rail a')[step].click(), index);
           await page.waitForFunction(words => document.querySelector('.flip-step.is-on')?.innerText.includes(words), name);
           await page.waitForFunction(() => [...document.querySelectorAll('.flip-step')].filter(node => getComputedStyle(node).opacity !== '0').length === 1);
           await page.waitForTimeout(1100);
