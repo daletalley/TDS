@@ -41,7 +41,7 @@
 @keyframes daylight { from { transform: translateX(-13%); } to { transform: translateX(17%); } }
 .try-phone { position: absolute; right: 20px; bottom: -28px; width: 23%; overflow: hidden; border: 8px solid #10141c; border-radius: 12% / 6%; box-shadow: 0 34px 60px -18px rgb(16 20 28 / .6); background: #10141c; }
 .try-phone .try-screen { aspect-ratio: 9 / 18; border-radius: 9% / 4.5%; }
-.try-note { margin-top: 64px; margin-bottom: 0; font-size: var(--t5); font-weight: 500; }
+
 
 /* The whole first screen arrives as one move, nearest things last */
 @media (prefers-reduced-motion: no-preference) {
@@ -140,7 +140,7 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
 }
 @media (max-width: 620px) {
   .try-stage { display: grid; justify-items: center; padding: 0; width: auto; } .try-browser { display: none; } .try-phone { position: static; width: min(78vw,330px); border-radius: 40px; } .try-phone .try-screen { border-radius: 30px; }
-  .try-bar { gap: 22px; margin-top: 24px; } .try-bar .hero-actions, .try-bar .button { width: 100%; } .try-kinds { gap: 0 18px; } .try-note { margin-top: 36px; }
+  .try-bar { gap: 22px; margin-top: 24px; } .try-bar .hero-actions, .try-bar .button { width: 100%; } .try-kinds { gap: 0 18px; }
   .letter { margin-inline: -8px; border-radius: 22px; } .letter-send .button { width: 100%; }
 }
 @supports (field-sizing: content) { .letter input:not([type=checkbox]), .letter select { width: auto; field-sizing: content; } }
@@ -264,8 +264,17 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
 
 /* ---- Phones and every other size, finished. */
 /* The work below fades up into the hero over its bottom third of a screen; the note always ends above that dusk, on the light. */
-.try { padding-bottom: calc(16vh + 20px); }
-.try-note { max-width: 40em; text-wrap: pretty; }
+.try { padding-bottom: clamp(64px,9vw,128px); }
+/* The sign-off under the sample: one confident line, then who made it */
+.try-note { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 20px clamp(32px,5vw,80px); align-items: end; width: min(var(--tds-content),calc(100% - var(--tds-gutter) * 2)); margin: clamp(56px,7vw,104px) auto 0; padding-top: clamp(24px,2.6vw,36px); border-top: 1px solid rgb(16 20 28 / .16); }
+.try-note p { margin: 0; text-wrap: pretty; }
+.try-note-big { font-size: var(--t3); font-weight: 700; line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; }
+.try-note-big span { opacity: .58; }
+.try-note-me { font-size: var(--t5); line-height: 1.5; max-width: 26em; }
+.try-note-me a { display: inline-flex; gap: .35em; margin-top: 6px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.try-note-me a { background: linear-gradient(currentColor,currentColor) 0 100% / calc(100% - 1.35em) 2px no-repeat; padding-bottom: 4px; }
+.try-note-me a span { transition: translate .5s var(--tds-move, ease); } .try-note-me a:hover span { translate: 0 3px; }
+@media (max-width: 760px) { .try-note { grid-template-columns: 1fr; margin-top: 44px; } }
 /* On phones the daylight keeps moving, on a smaller layer so it stays light on memory. */
 @media (max-width: 760px), (pointer: coarse) { .try::before, .write::before { inset: -120px -30% 0; } }
 /* A phone on its side: the headline, the kinds and the button share one short screen. */
