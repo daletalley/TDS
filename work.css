@@ -1,6 +1,6 @@
 /* Client websites. With work.js the page flies through all three in one shot; without it (or with reduced motion) each is a still room. */
 .work { --edge: max(var(--tds-gutter),calc((100vw - var(--tds-content)) / 2)); --now: #0f2740; position: relative; }
-.work-dale { --bg: #0f2740; --fg: #fbf1e0; --soft: #a9b0b8; } .work-cms { --bg: #0675be; --fg: #fff; --soft: #c4def1; } .work-nicole { --bg: #a31f3b; --fg: #fdf0e6; --soft: #e6b2b6; }
+.work-dale { --bg: #0f2740; --fg: #fbf1e0; --soft: #a9b0b8; } .work-cms { --bg: #0675be; --fg: #fff; --soft: #f2f8fd; } .work-nicole { --bg: #a31f3b; --fg: #fdf0e6; --soft: #fae0df; }
 /* The first room rises over the hero like a sheet, a clean edge instead of a fade */
 .work::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 100%; height: clamp(20px,2.4vw,32px); border-radius: clamp(20px,2.4vw,32px) clamp(20px,2.4vw,32px) 0 0; background: var(--now); box-shadow: 0 -18px 40px -24px rgb(16 20 28 / .35); pointer-events: none; }
 
@@ -52,3 +52,10 @@
 /* The moving light fades out at the stage's top edge, so the rising sheet has no seam */
 .is-live .work-stage::after { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: clamp(80px,14vh,160px); background: linear-gradient(var(--now),rgb(15 39 64 / 0)); pointer-events: none; }
 .is-live .work-scene, .is-live .work-card { z-index: 2; }
+
+/* Said plainly: these are real client sites, not more samples, and each one can be visited. */
+.work .work-title { overflow-wrap: anywhere; margin: 0; padding: clamp(40px,6vh,64px) var(--edge) 0; background: #0f2740; color: #fbf1e0; font: 650 14px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+/* In the moving version each site says it itself, in the line above its name; the heading is kept for screen readers. */
+.work.is-live .work-title { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.work-kicker { display: block; margin-bottom: .9em; font: 600 var(--t6)/1.3 var(--sans); letter-spacing: 0; color: var(--fg); opacity: .92; }
+@media (hover: hover) { .work-card:hover .work-kicker { text-decoration: underline; text-underline-offset: 4px; } }

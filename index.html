@@ -26,13 +26,13 @@
   <meta name="application-name" content="TDS">
   <link rel="stylesheet" href="shared.css?v=20261216r">
   <link rel="stylesheet" href="style.css?v=20261218s3">
-  <link rel="stylesheet" href="home.css?v=20261218p1">
-  <link rel="stylesheet" href="flip.css?v=20261218p1">
-  <link rel="stylesheet" href="work.css?v=20261218n1">
+  <link rel="stylesheet" href="home.css?v=20261218u1">
+  <link rel="stylesheet" href="flip.css?v=20261218u2">
+  <link rel="stylesheet" href="work.css?v=20261218u1">
   <script src="script.js?v=20261218s4" defer></script>
   <script src="contact.js?v=20261218s4" defer></script>
-  <script src="home.js?v=20261218p1" defer></script>
-  <script src="flip.js?v=20261218p1" defer></script>
+  <script src="home.js?v=20261218u1" defer></script>
+  <script src="flip.js?v=20261218u1" defer></script>
   <script src="work.js?v=20261217r6a" defer></script>
   <link rel="stylesheet" href="snake.css?v=20261216n">
   <script src="snake.js?v=20261217r6a" defer></script>
@@ -63,7 +63,7 @@
         <div class="try-kinds" id="try-kinds" role="group" aria-label="Kind of business">
           <button type="button" data-look="food" aria-pressed="true">Restaurant</button><button type="button" data-look="auto">Auto shop</button><button type="button" data-look="salon">Salon</button><button type="button" data-look="home">Home services</button><button type="button" data-look="other">Something else</button>
         </div>
-        <div class="hero-actions"><a class="button button-primary" href="#contact" data-interest="website" data-real>Get the real one <span aria-hidden="true">→</span></a></div>
+        <div class="hero-actions"><p class="try-by">Built by Dale Talley in Kansas City. <b>From $950.</b></p><a class="button button-primary" href="#contact" data-interest="website" data-real>Get the real one <span aria-hidden="true">→</span></a></div>
       </div>
       <div class="container try-stage" id="try-stage" aria-hidden="true">
         <div class="try-browser"><div class="try-chrome"><i></i><i></i><i></i><b data-address>Rosie’s Diner</b></div><div class="try-screen" data-screen="wide"></div></div>
@@ -76,18 +76,18 @@
     </section>
 
     <section class="work" id="work" aria-labelledby="work-title">
-      <h2 class="sr-only" id="work-title">Websites for Kansas City businesses</h2>
       <div class="work-stage">
+        <h2 class="work-title" id="work-title">Real sites for Kansas City businesses</h2>
         <article class="site-card work-card work-dale" data-site="dale">
-          <div class="work-say"><h3><a class="work-link" href="https://daleskc.com/" target="_blank" rel="noopener">Dale’s Auto Body KC<span class="sr-only">, daleskc.com</span></a></h3> <p>Open since 1975. Now one tap to call.</p></div>
+          <div class="work-say"><span class="work-kicker" aria-hidden="true">A real client site · Visit daleskc.com ↗</span><h3><a class="work-link" href="https://daleskc.com/" target="_blank" rel="noopener">Dale’s Auto Body KC<span class="sr-only">, daleskc.com</span></a></h3> <p>Open since 1975. Now one tap to call.</p></div>
           <noscript><picture class="work-shot"><source media="(max-width: 699px)" srcset="assets/work/dale-p.jpg?v=20261216a" width="780" height="1688"><img src="assets/work/dale-d.jpg?v=20261216a" width="1800" height="1125" loading="lazy" alt="Dale’s Auto Body KC homepage: open now, with a call button and directions."></picture></noscript>
         </article>
         <article class="site-card work-card work-cms" data-site="cms">
-          <div class="work-say"><h3><a class="work-link" href="https://www.cmskansas.com/" target="_blank" rel="noopener">CMS Kansas<span class="sr-only">, cmskansas.com</span></a></h3> <p>Case management for people with disabilities. On Squarespace.</p></div>
+          <div class="work-say"><span class="work-kicker" aria-hidden="true">A real client site · Visit cmskansas.com ↗</span><h3><a class="work-link" href="https://www.cmskansas.com/" target="_blank" rel="noopener">CMS Kansas<span class="sr-only">, cmskansas.com</span></a></h3> <p>Case management for people with disabilities. On Squarespace.</p></div>
           <noscript><picture class="work-shot"><source media="(max-width: 699px)" srcset="assets/work/cms-p.jpg?v=20261216a" width="780" height="1688"><img src="assets/work/cms-d.jpg?v=20261216a" width="1800" height="1125" loading="lazy" alt="Case Management Services homepage, with its services and a Get Started button."></picture></noscript>
         </article>
         <article class="site-card work-card work-nicole" data-site="nicole">
-          <div class="work-say"><h3><a class="work-link" href="https://www.nicolemeeker.com/" target="_blank" rel="noopener">Nicole Meeker<span class="sr-only">, nicolemeeker.com</span></a></h3> <p>Career consulting for women, by the hour. On Squarespace.</p></div>
+          <div class="work-say"><span class="work-kicker" aria-hidden="true">A real client site · Visit nicolemeeker.com ↗</span><h3><a class="work-link" href="https://www.nicolemeeker.com/" target="_blank" rel="noopener">Nicole Meeker<span class="sr-only">, nicolemeeker.com</span></a></h3> <p>Career consulting for women, by the hour. On Squarespace.</p></div>
           <noscript><picture class="work-shot"><source media="(max-width: 699px)" srcset="assets/work/nicole-p.jpg?v=20261216a" width="780" height="1688"><img src="assets/work/nicole-d.jpg?v=20261216a" width="1800" height="1125" loading="lazy" alt="Nicole Meeker homepage, with an introduction and a Let’s Get Started button."></picture></noscript>
         </article>
       </div>
@@ -110,16 +110,16 @@
         <canvas class="flip-canvas" aria-hidden="true"></canvas>
         <a class="flip-frame" tabindex="-1" aria-hidden="true" hidden></a>
         <div class="flip-steps">
-          <div class="flip-step flip-mess" data-page="mess"><h2 id="tools-title">Still running on sticky notes?</h2><p>Keep scrolling and watch the paper turn into apps.</p></div>
-          <article class="flip-step" id="app-inventory" data-page="inventory"><h3>TDS Inventory</h3><p>Knows what’s on the shelf and what to order.</p><a class="flip-open" href="inventory/">Open it<span class="sr-only">: TDS Inventory</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/inventory-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
-          <article class="flip-step" id="app-spaces" data-page="spaces"><h3>TDS Spaces</h3><p>Everything you open, on one page.</p><a class="flip-open" href="spaces/">Open it<span class="sr-only">: TDS Spaces</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/spaces-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
-          <article class="flip-step" id="app-list-cleaner" data-page="list-cleaner"><h3>TDS List Cleaner</h3><p>Takes a messy customer list and fixes it.</p><a class="flip-open" href="list-cleaner/">Open it<span class="sr-only">: TDS List Cleaner</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/list-cleaner-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
-          <article class="flip-step" id="app-cookbook" data-page="cookbook"><h3>TDS Cookbook</h3><p>Draws your recipes and cooks along with you.</p><a class="flip-open" href="cookbook/">Open it<span class="sr-only">: TDS Cookbook</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/cookbook-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
-          <article class="flip-step" id="app-cellwise" data-page="cellwise"><h3>Cellwise</h3><p>Teaches Excel five minutes at a time.</p><a class="flip-open" href="https://cellwise.app/" target="_blank" rel="noopener">Open it<span class="sr-only">: Cellwise</span> <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><img class="flip-still" src="assets/flip/cellwise-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
-          <article class="flip-step" id="app-gumption" data-page="gumption"><h3>Gumption</h3><p>Workouts for real beginners. Coming soon to iPhone.</p><a class="flip-open" href="gumption/">See it<span class="sr-only">: Gumption</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/gumption-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
-          <article class="flip-step flip-yours" id="app-yours" data-page="yours"><h3>Yours is next</h3><p>Tell me what’s still on paper.</p><a class="flip-open" href="#contact" data-interest="software">Tell Dale <span aria-hidden="true">→</span></a></article>
+          <div class="flip-step flip-mess" data-page="mess"><h2 id="tools-title">Still running on sticky notes?</h2><p>Keep scrolling. Each pile of paper turns into the app that replaced it.</p></div>
+          <article class="flip-step" id="app-inventory" data-page="inventory"><p class="flip-was">Instead of <s>receipts and a parts clipboard</s></p><h3>TDS Inventory</h3><p>Knows what’s on the shelf and what to order.</p><a class="flip-open" href="inventory/">Open it<span class="sr-only">: TDS Inventory</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/inventory-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step" id="app-spaces" data-page="spaces"><p class="flip-was">Instead of <s>sticky notes and lost tabs</s></p><h3>TDS Spaces</h3><p>Everything you open, on one page.</p><a class="flip-open" href="spaces/">Open it<span class="sr-only">: TDS Spaces</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/spaces-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step" id="app-list-cleaner" data-page="list-cleaner"><p class="flip-was">Instead of <s>customers_FINAL_v7.xlsx</s></p><h3>TDS List Cleaner</h3><p>Takes a messy customer list and fixes it.</p><a class="flip-open" href="list-cleaner/">Open it<span class="sr-only">: TDS List Cleaner</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/list-cleaner-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step" id="app-cookbook" data-page="cookbook"><p class="flip-was">Instead of <s>Grandma’s recipe cards</s></p><h3>TDS Cookbook</h3><p>Draws your recipes and cooks along with you.</p><a class="flip-open" href="cookbook/">Open it<span class="sr-only">: TDS Cookbook</span> <span aria-hidden="true">→</span></a><img class="flip-still" src="assets/flip/cookbook-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step" id="app-cellwise" data-page="cellwise"><p class="flip-was">Instead of <s>a formula that says #NAME?</s></p><h3>Cellwise</h3><p>Teaches your team Excel, five minutes a day.</p><a class="flip-open" href="https://cellwise.app/" target="_blank" rel="noopener">Open it<span class="sr-only">: Cellwise</span> <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a><img class="flip-still" src="assets/flip/cellwise-wide.webp?v=20261218s3" width="2400" height="1500" loading="lazy" alt=""></article>
+          <article class="flip-step flip-yours" id="app-yours" data-page="yours"><p class="flip-was">Instead of <s>that napkin sketch</s></p><h3>Yours is next</h3><p>Tell me what’s still on paper.</p><a class="flip-open" href="#contact" data-interest="software">Tell Dale <span aria-hidden="true">→</span></a></article>
         </div>
-        <nav class="flip-dots" aria-label="Apps"><a href="inventory/"><span>TDS Inventory</span></a><a href="spaces/"><span>TDS Spaces</span></a><a href="list-cleaner/"><span>TDS List Cleaner</span></a><a href="cookbook/"><span>TDS Cookbook</span></a><a href="https://cellwise.app/" target="_blank" rel="noopener"><span>Cellwise <span class="sr-only">(opens in a new tab)</span></span></a><a href="gumption/"><span>Gumption</span></a><a href="#app-yours"><span>Yours</span></a></nav>
+        <p class="flip-where" aria-hidden="true"></p><p class="flip-caption" aria-hidden="true"></p>
+        <nav class="flip-dots" aria-label="Apps"><a href="inventory/"><span>TDS Inventory</span></a><a href="spaces/"><span>TDS Spaces</span></a><a href="list-cleaner/"><span>TDS List Cleaner</span></a><a href="cookbook/"><span>TDS Cookbook</span></a><a href="https://cellwise.app/" target="_blank" rel="noopener"><span>Cellwise <span class="sr-only">(opens in a new tab)</span></span></a><a href="#app-yours"><span>Yours</span></a></nav>
       </div>
     </section>
 
@@ -136,7 +136,7 @@
             <p><span class="blank"><label for="contact-email">Write me back at<span class="sr-only"> (your email)</span></label> <span class="blank-field"><input id="contact-email" name="email" data-error="Add an email so I can write back." type="email" placeholder="you@email.com" autocomplete="email" maxlength="254" required></span></span></p>
           </div>
           <div class="letter-send"><button class="button button-primary" type="submit" disabled>Send it to Dale <span aria-hidden="true">→</span></button>
-          <p class="form-note">Delivered through Web3Forms. Please leave out passwords and payment details.</p></div>
+          <p class="form-note">Goes straight to my inbox, and I reply within one business day. Please leave out passwords and payment details.</p></div>
           <p class="form-status" data-contact-status role="status" aria-live="polite"></p>
           <noscript><p>Email <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a> directly to discuss your project.</p></noscript>
         </form>
@@ -148,6 +148,6 @@
     <div class="container footer-inner"><div class="footer-identity"><a class="brand" href="./" aria-label="TDS, Talley Digital Studio home"><strong>TDS</strong></a><p>Talley Digital Studio<br>Websites, software, and automation.</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="#services">Services</a><a href="#work">Work</a><a href="automate/">Automation</a><a href="kansas-city-web-design/">Kansas City web design</a><a href="auto-shop-websites/">Auto shop websites</a><a href="#contact">Contact</a></nav></div>
     <div class="container footer-meta"><p>© 2026 Talley Digital Studio · <a href="privacy/">Privacy</a></p><button class="play-link" type="button" data-snake-open hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h10"/></svg>Play Snake <span aria-hidden="true">↗</span></button><div class="footer-contact"><a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a><a href="tel:+19139404441">913-940-4441</a></div></div>
   </footer>
-  <script src="motion.js?v=20261217r6a" defer></script>
+  <script src="motion.js?v=20261218u1" defer></script>
 </body>
 </html>

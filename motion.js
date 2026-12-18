@@ -35,10 +35,23 @@
     if (direction < 0 && distance >= 10) showNavigation();
   }
 
+  // A pause in scrolling brings the bar back, so the menu is never more than a moment away in a long stretch like the apps story.
+  // Not over the client sites, whose own headers it would cover.
+  let stillTimer = 0;
+  function showWhenStill() {
+    clearTimeout(stillTimer);
+    stillTimer = setTimeout(() => {
+      const pinned = document.querySelector('.work.is-live'), box = pinned?.getBoundingClientRect();
+      if (box && box.top <= 1 && box.bottom >= window.innerHeight - 1) return;
+      showNavigation();
+    }, 1400);
+  }
+
   if (navigation) {
     navigation.classList.add('scroll-nav');
     window.addEventListener('scroll', () => {
       if (!scrollFrame) scrollFrame = requestAnimationFrame(updateNavigation);
+      showWhenStill();
     }, { passive: true });
     navigation.addEventListener('focusin', showNavigation);
     navigation.addEventListener('pointerenter', showNavigation);

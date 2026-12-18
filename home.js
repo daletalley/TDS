@@ -66,7 +66,7 @@
   const hero = document.querySelector('.try'), stage = document.querySelector('#try-stage');
   const business = document.querySelector('#contact-business');
   const caret = el('i', 'try-caret'), mark = el('i', 'try-mark');
-  let look = '', picked = false, typed = false, turn = 0;
+  let look = '', picked = false, typed = false, turn = 0, showing = '';
 
   const said = className => el('span', `s-said${className ? ` ${className}` : ''}`);
   function hoursNow(open) {
@@ -245,7 +245,11 @@
   }
   function point() {
     const button = kinds.find(node => node.dataset.look === look);
-    if (button) { mark.style.translate = `${button.offsetLeft}px ${button.offsetTop + button.offsetHeight - 3}px`; mark.style.scale = `${button.offsetWidth / 100} 1`; }
+    if (!button) return;
+    // A thumb slides behind the chosen kind; on a phone the row scrolls so the chosen one is in view.
+    mark.style.translate = `${button.offsetLeft}px ${button.offsetTop}px`; mark.style.width = `${button.offsetWidth}px`; mark.style.height = `${button.offsetHeight}px`;
+    const row = button.parentElement, over = button.offsetLeft + button.offsetWidth - row.clientWidth + 24, under = button.offsetLeft - 24;
+    if (row.scrollWidth > row.clientWidth + 1) row.scrollTo({ left: Math.max(0, over > row.scrollLeft ? over : under < row.scrollLeft ? under : row.scrollLeft), behavior: still.matches ? 'auto' : 'smooth' });
   }
   /** The next look spreads from where it was chosen, through the room, the browser and then the phone. */
   function wear(key, from) {
@@ -297,12 +301,13 @@
   /** Shows what the box does, round and round, and stops for good as soon as someone takes over. */
   async function show() {
     const mine = ++turn, over = () => mine !== turn;
+    showing = input.value;
     await wait(2200);
     for (;;) for (const [words, key] of SHOW) {
       while (document.hidden || hero.classList.contains('is-away')) await wait(500);
       while (input.value) { if (over()) return; input.value = input.value.slice(0, -1); fitInput(); await wait(28); }
       if (over()) return;
-      wear(key);
+      wear(key); showing = words;
       for (const letter of words) { if (over()) return; input.value += letter; name(input.value); await wait(70); }
       await wait(2600);
       if (over()) return;
@@ -312,11 +317,13 @@
   // It is in the page from the start and only ever turns invisible, so its row never opens or closes under the visitor.
   const pause = document.querySelector('.try-pause') || el('button', 'try-pause', 'Pause demo'); pause.type = 'button';
   let playing = false;
-  const showPause = on => { playing = on; pause.style.visibility = on ? 'visible' : ''; };
+  // Once the demo has stopped it never comes back, so its chip leaves the row altogether.
+  const showPause = on => { playing = on; pause.style.visibility = on ? 'visible' : ''; pause.hidden = !on; };
   // Someone who picks or types an auto shop is pointed to the page written for auto shops.
   const forAuto = el('a', 'try-more', 'See websites made for auto shops'); forAuto.href = 'auto-shop-websites/'; forAuto.hidden = true;
   const offer = () => { forAuto.hidden = !(look === 'auto' && !playing); };
-  const take = () => { turn++; showPause(false); offer(); };
+  // Stopped part way through a name, the demo finishes that name at once, so a half-typed word is never left behind.
+  const take = () => { if (playing && showing && input.value !== showing) { input.value = showing; name(showing); } turn++; showPause(false); offer(); };
   pause.addEventListener('click', () => { take(); input.focus({ preventScroll: true }); });
   const tried = () => document.querySelector('#try-stage')?.classList.add('is-tried');
   if (input && screens.length) {
@@ -327,13 +334,23 @@
     typed = Boolean(early && input.value);
     wear((typed && GUESS.find(([, words]) => words.test(input.value))?.[0]) || 'food');
     if (typed && business) business.value = input.value.trim();
-    input.addEventListener('focus', () => { take(); if (!typed) { input.value = ''; name(''); } });
-    input.addEventListener('blur', () => { if (!input.value.trim()) { typed = false; } });
+    // The hint follows along: what to do next, once a name is in.
+    const hint = document.querySelector('#try-hint'), ask = hint?.textContent;
+    const nudge = () => { if (hint) hint.textContent = !input.value.trim() ? ask : coarse.matches && document.activeElement === input ? 'Tap Done on the keyboard to see it ↓' : 'Now pick your kind of business ↓'; };
+    // A fresh start wears the plain look, so a florist or a dentist is never shown as whatever the demo was playing.
+    input.addEventListener('focus', () => { take(); if (!typed) { input.value = ''; name(''); if (!picked) wear('other'); } });
+    input.addEventListener('blur', () => {
+      if (!input.value.trim()) typed = false;
+      nudge();
+      // On a phone the keyboard hides the sample, so once it closes the sample comes up to meet the name.
+      if (typed && coarse.matches && stage.getBoundingClientRect().top > innerHeight * .55) setTimeout(() => stage.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }), 350);
+    });
     input.addEventListener('input', () => {
       typed = true;
       const guess = GUESS.find(([, words]) => words.test(input.value))?.[0];
       if (guess && !picked) wear(guess);
       name(input.value);
+      nudge();
       if (business && business.dataset.own !== 'yes') business.value = input.value.trim();
     });
     input.addEventListener('keydown', event => { if (event.key === 'Enter') input.blur(); });
@@ -341,10 +358,10 @@
     kinds.forEach(button => button.addEventListener('click', () => { take(); picked = true; wear(button.dataset.look, button); if (!typed) { input.value = { food: 'Rosie’s Diner', auto: 'Miller Collision', salon: 'Luna Hair', home: 'Hart Plumbing', other: 'Your Business' }[button.dataset.look]; name(input.value); } }));
     document.querySelector('[data-real]')?.addEventListener('click', take);
     new ResizeObserver(() => { name(input.value); point(); }).observe(stage);
-    // Mouse and trackpad scroll the samples right away. On a touch screen a tap turns them on, so the page itself still scrolls past.
+    // A click or a tap turns the samples on; until then the wheel and the finger scroll the page itself past them.
     // One small cue, in the browser's bar on wide screens and under the phone on narrow ones. It never covers the sample.
     // With a mouse it just says what you can do. On touch it turns the sample on, then becomes Done to turn it off.
-    const cue = () => { const node = el('span', 'try-cue'); node.append(el('span', 'is-off', coarse.matches ? 'Tap to try it' : 'Scroll it, click it'), el('span', 'is-on', 'Done')); node.setAttribute('aria-hidden', 'true'); return node; };
+    const cue = () => { const node = el('span', 'try-cue'); node.append(el('span', 'is-off', coarse.matches ? 'Tap to try it' : 'Click to try it'), el('span', 'is-on', 'Done')); node.setAttribute('aria-hidden', 'true'); return node; };
     const cues = [cue(), cue()]; cues[1].classList.add('is-below');
     document.querySelector('.try-chrome').append(cues[0]); stage.append(cues[1]);
     cues.forEach(node => {
@@ -364,7 +381,8 @@
       if (Math.hypot(event.clientX - was.x, event.clientY - was.y) > 10 || Math.abs(scrollY - was.top) > 4 || event.timeStamp - was.at > 600) return;
       take(); stage.classList.add('is-live'); tried();
     });
-    stage.addEventListener('wheel', () => { take(); tried(); }, { passive: true });
+    // Until it is clicked or tapped, the wheel moves the page, not the sample, so the page never seems stuck under the pointer.
+    stage.addEventListener('wheel', () => { if (stage.classList.contains('is-live')) { take(); tried(); } }, { passive: true });
     document.addEventListener('pointerdown', event => { if (!stage.contains(event.target)) stage.classList.remove('is-live'); });
     if (!pause.isConnected) document.querySelector('#try-hint')?.after(pause);
     document.querySelector('.try-bar .hero-actions')?.append(forAuto);

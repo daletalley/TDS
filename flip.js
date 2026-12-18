@@ -264,7 +264,26 @@
   }
 
   // ---- Scroll, pointer, frames
-  const FASTEST = .5, TAIL = .95;
+  // At most one app every three and a half seconds or so, however fast the page moves, so a first-time visitor can see each paper become its app.
+  const FASTEST = .28, TAIL = .5;
+  // The opening, before the first app, takes a shorter stretch of scrolling than each app does.
+  const INTRO = .6, LENGTH = INTRO + PAGES - 1 + TAIL;
+  const story = part => { const x = part * LENGTH; return x < INTRO ? x / INTRO : x - INTRO + 1; };
+  const share = at => (at < 1 ? at * INTRO : at - 1 + INTRO) / LENGTH;
+  // What each app replaced, said in a caption while the paper turns into it.
+  const titles = steps.map(step => step.querySelector('h3, h2')?.textContent.trim() || '');
+  const was = steps.map(step => step.querySelector('.flip-was s')?.textContent.trim() || '');
+  const captionNode = section.querySelector('.flip-caption'), whereNode = section.querySelector('.flip-where');
+  let captioned = -1, passing = false;
+  const caption = index => {
+    if (index === captioned || !captionNode) return;
+    captioned = index;
+    const from = was[index], name = document.createElement('b'); name.textContent = titles[index];
+    captionNode.replaceChildren(from ? `${/[_.]/.test(from) ? from : from[0].toUpperCase() + from.slice(1)} →` : '', name);
+  };
+  // Back from an app, or reloaded part way down, the story is already where the visitor left it instead of starting over.
+  let back = /back_forward|reload/.test(performance.getEntriesByType?.('navigation')[0]?.type || '') ? performance.now() : -1e4;
+  addEventListener('pageshow', event => { if (event.persisted) { back = performance.now(); now = -1; } });
   // Each page's color is written once, in the stylesheet.
   const washes = steps.map(step => { section.dataset.step = step.dataset.page; const hex = parseInt(getComputedStyle(section).getPropertyValue('--bg').trim().slice(1), 16); return [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(part => part / 255).concat(1); });
   section.dataset.step = 'mess';
@@ -280,9 +299,9 @@
     if (fits !== shape) { shape = fits; if (ready) { scatter(); if (loaded) load(); } }
     dirty = true;
   }
-  const track = () => { const rect = section.getBoundingClientRect(); return clamp(-rect.top / (rect.height - innerHeight)) * (PAGES + TAIL); };
+  const track = () => { const rect = section.getBoundingClientRect(); return story(clamp(-rect.top / (rect.height - innerHeight))); };
   // Stop scrolling part way through a turn and it finishes by itself, whichever way is nearer.
-  const rest = where => { const page = Math.floor(where), part = where - page; if (where < .22 || page >= PAGES) return where; if (page < 1) return where > .6 ? 1 : .2; return part < .42 ? where : part > .71 ? page + 1 : page + .42; };
+  const rest = where => { const page = Math.floor(where), part = where - page; if (where < .22 || page >= PAGES) return where; if (page < 1) return where > .4 ? 1 : .2; return part < .42 ? where : part > .71 ? page + 1 : page + .42; };
   function announce(step) {
     if (step === shown) return;
     shown = step;
@@ -291,23 +310,28 @@
     dots.forEach((node, index) => { if (index + 1 === step) node.setAttribute('aria-current', 'true'); else node.removeAttribute('aria-current'); });
     section.dataset.step = steps[step].dataset.page;
     frame.style.visibility = step ? '' : 'hidden';
+    if (whereNode) whereNode.textContent = step ? `${step} of ${PAGES} · ${titles[step]}` : '';
     frame.href = steps[step].querySelector('a')?.href || '#contact'; frame.target = steps[step].querySelector('a')?.target || ''; frame.rel = 'noopener';
   }
   function draw(stamp) {
     running = near ? requestAnimationFrame(draw) : 0;
     const passed = Math.min(50, stamp - before || 16); before = stamp;
-    const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = scrolled / (PAGES + TAIL);
+    const scrolled = track(); idle = Math.abs(scrolled - last) > .0004 ? 0 : idle + passed; last = scrolled; progress = share(scrolled);
     const goal = idle > 140 ? rest(scrolled) : scrolled;
     // However fast the page moves, the story plays at a pace that can be watched: it follows the scroll closely,
-    // but at an easy pace a first-time visitor can follow, about one app every two seconds at most, speeding up and slowing down smoothly. The stage stays pinned
-    // while it catches up. Arriving from above, it always starts at the beginning.
-    if (now < 0) { now = fromAbove ? Math.min(goal, .1) : goal; pace = 0; }
+    // but at an easy pace a first-time visitor can follow, speeding up and slowing down smoothly. The stage stays pinned
+    // while it catches up. Arriving from above, it always starts at the beginning; coming back to it, it is already there.
+    if (now < 0) {
+      const returning = performance.now() - back < 2500;
+      now = fromAbove && !returning ? Math.min(goal, .1) : goal; pace = 0;
+      if (returning) { section.classList.add('is-back'); requestAnimationFrame(() => requestAnimationFrame(() => section.classList.remove('is-back'))); }
+    }
     // A jump from the Apps menu, a link or the keyboard starts just before the chosen app, so only its own arrival plays.
-    if (leap !== null) { now = Math.min(leap, goal); pace = 0; leap = null; }
+    if (leap !== null) { now = Math.min(leap, goal); pace = 0; leap = null; hurry = stamp + 2600; }
     // Someone moving through with the keyboard gets there quickly, so the focused link is never hidden for long.
     // As the end of the pinned stretch comes near, the story speeds up enough to always reach the last app before the section leaves.
     const room = clamp((section.getBoundingClientRect().bottom - innerHeight) / innerHeight, 0, 1.5);
-    const fastest = (stamp < hurry ? FASTEST * 3.4 : FASTEST) * (1 + (1.5 - room) * 4);
+    const fastest = (stamp < hurry ? FASTEST * 2 : FASTEST) * (1 + (1.5 - room) * 4);
     const want = Math.max(-fastest, Math.min(fastest, (goal - now) / (idle > 140 ? .4 : .22)));
     pace += (want - pace) * (1 - Math.exp(-passed / 160));
     const step = pace * passed / 1000;
@@ -315,6 +339,9 @@
     pointer.on += (pointer.want - pointer.on) * (1 - Math.exp(-passed / 200)); const mx = pointer.px, my = pointer.py;
     const follow = 1 - Math.exp(-passed / 90); pointer.px += (pointer.x - pointer.px) * follow; pointer.py += (pointer.y - pointer.py) * follow; pointer.vx = clamp(pointer.px - mx, -60, 60); pointer.vy = clamp(pointer.py - my, -60, 60);
     const gather = clamp((now - .22) / .78), page = clamp(Math.floor(now), 1, PAGES), turn = page < PAGES ? clamp((now - page - .42) / .58) : 0;
+    caption(now < 1 ? 1 : turn > 0 ? page + 1 : page);
+    // An app only passing by on the way to another cannot be clicked by mistake.
+    if (passing !== Math.abs(goal - now) > .5) { passing = !passing; frame.style.pointerEvents = passing ? 'none' : ''; }
     section.classList.toggle('is-gathering', now > .3);
     announce(now < .62 ? 0 : clamp(Math.round(now - .22 + .0001), 1, PAGES));
     section.classList.toggle('is-turning', (now > .6 && gather < .8) || (turn > .06 && turn < .74));
@@ -402,7 +429,7 @@
     if (!running) { now = -1; running = requestAnimationFrame(draw); }
   }, { rootMargin: '-12px 0px' });
   const sizer = new ResizeObserver(measure);
-  const goTo = (index, behavior) => { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top + (index + 1.15) / (PAGES + TAIL) * (rect.height - innerHeight), behavior }); };
+  const goTo = (index, behavior) => { const rect = section.getBoundingClientRect(); scrollTo({ top: scrollY + rect.top + share(index + 1.15) * (rect.height - innerHeight), behavior }); };
   dots.forEach((dot, index) => dot.addEventListener('click', event => { event.preventDefault(); leap = index ? index + .42 : .3; goTo(index, 'instant'); }));
   // The Apps menu in the top bar: the story plays from the papers to the app that was picked.
   const pick = name => { const index = steps.findIndex(step => step.dataset.page === name); return name === 'all' ? -1 : index - 1; };
