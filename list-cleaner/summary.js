@@ -28,6 +28,17 @@ export function describeFixes({ list, result }) {
     return { name, on, text: SENTENCES[name](on ? result.counts[name] : first.counts[name], result.types), before, after };
   });
 }
+/** Fixes that only became possible after an answer (a date order, a copy found once a cell was fixed), so the fixes step never showed them. */
+export function describeLater({ list, result }) {
+  return STAGES.filter(name => list.fixes[name] && !(list.first.counts[name] > 0) && result.counts[name] > 0).map(name => SENTENCES[name](result.counts[name], result.types));
+}
+
+/** How many rows went in and came out, when that changed. */
+export function describeRows({ list, result }) {
+  const out = result.rows.length;
+  const went = list.source.rows.length;
+  return went <= out ? '' : `${count(went, 'row')} went in and ${out.toLocaleString()} came out. ${went - out === 1 ? 'The one taken out is' : `The ${went - out} taken out are`} in “See the whole list”`;
+}
 export const countFixes = result => Object.values(result.counts).reduce((sum, number) => sum + number, 0);
 
 /** What the person decided, and what was left alone. */

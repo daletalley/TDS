@@ -33,7 +33,7 @@ function toOrderStage() {
     h('div', { class: 'line-words' }, h('span', { class: 'part-name' }, item.name), h('span', { class: 'quiet', ...moves(`${item.id}-${text === '0' ? 'skipped' : item.quantity}`, 'fade') }, text === '0' ? 'Not ordering' : `${countOf(item.quantity, item.unit)} left`)),
     stepper({ value: text, label: `Order ${item.name}`, key: `order-${item.id}`, onset: value => { view.setAmount(item.id, value); refresh(); } }));
   return [
-    h('p', { class: 'quiet', ...moves('advice', 'fade') }, 'Call or message your suppliers, then mark these as ordered.'),
+    h('p', { class: 'quiet', ...moves('advice', 'fade') }, 'The number beside each part is how many to order. Change any of them, order from your suppliers, then mark them as ordered.'),
     suppliers.map(supplier => {
       const entries = list.filter(({ item }) => item.supplier === supplier);
       return h('section', { class: 'card', 'aria-label': supplier, ...lasts(`card-${supplier}`) },

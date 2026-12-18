@@ -100,7 +100,8 @@ input[type=file]:active::file-selector-button { background: var(--paper-deep); }
   .text-button:active, summary:active { translate: 0 1px; transition-duration: var(--feel-press); }
   .back, .home-arrow { transition: color var(--feel-hover) var(--feel-ease), background-color var(--feel-hover) var(--feel-ease), outline-color var(--feel-hover) var(--feel-ease), outline-offset var(--feel-settle) var(--feel-ease); }
   .back > span, .home-arrow svg, .logo img { transition: translate var(--feel-settle) var(--feel-spring), scale var(--feel-settle) var(--feel-spring), rotate var(--feel-settle) var(--feel-spring); }
-  .back:active > span, .home-arrow:active svg { translate: -5px 0; transition-duration: var(--feel-press); }
+  .back:active > span { translate: -5px 0; transition-duration: var(--feel-press); }
+  .home-arrow:active svg { translate: 0 1px; scale: .92; transition-duration: var(--feel-press); }
   .logo:active img { scale: .9; transition-duration: var(--feel-press); }
   .logo:hover img { rotate: -6deg; }
 

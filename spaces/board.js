@@ -61,7 +61,7 @@ export function createBoard({ stage, actions, isDark }) {
     const list = h('ul', { class: 'board' }, well);
     const empty = h('div', { class: 'blank', hidden: true });
     const element = h('section', { class: 'panel offstage', 'data-space': folder.id, tabindex: '-1' }, h('div', { class: 'panel-inner' }, empty, list,
-      h('p', { class: 'panel-foot' }, h('span', { class: 'sample', hidden: true }, h('span', { class: 'sample-text' }), h('button', { type: 'button', class: 'text-button', key: `clear-${folder.id}`, onclick: () => actions.clearSample() }, 'Remove all samples')), h('span', {}, 'Saved on this device.'), h('a', { class: 'byline', href: '../#work' }, 'By Talley Digital Studio'))));
+      h('p', { class: 'panel-foot' }, h('span', { class: 'sample', hidden: true }, h('span', { class: 'sample-text' }), h('button', { type: 'button', class: 'text-button', key: `clear-${folder.id}`, onclick: () => actions.clearSample() }, 'Remove all samples')), h('span', {}, 'Saved on this device.'), h('button', { type: 'button', class: 'text-button', 'data-install': '', hidden: !window.TDSShell?.canInstall() }, 'Install app'), h('a', { class: 'byline', href: '../?interest=software#contact' }, 'Want one built for you?'), h('a', { class: 'byline', href: '../#app-spaces' }, 'By Talley Digital Studio'))));
     stage.append(element);
     return {
       element, list, well, empty, tiles: new Map(), leaving: new Map(), folder,
@@ -100,6 +100,7 @@ export function createBoard({ stage, actions, isDark }) {
     const { element } = entry;
     const body = element.firstElementChild;
     const writing = element.contains(document.activeElement) && document.activeElement.matches('.note, .rename');
+    if (writing && tile.kind === 'note') document.activeElement.syncFrom?.(tile.text);
     if (entry.content !== content && !writing) {
       if (!entry.content || !patchBody(body, tile, entry.drawn, actions)) redraw(body, tile);
       entry.content = content;

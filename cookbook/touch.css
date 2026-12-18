@@ -93,7 +93,7 @@
   .button:not(:disabled):hover { box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent); }
   .button.quiet:not(:disabled):hover, .more[open] > summary:hover { box-shadow: none; }
   .icon-button:not(:disabled, [aria-disabled=true]):hover { scale: 1.06; }
-  .home-arrow:hover { translate: -3px 0; }
+  .home-arrow:hover { translate: 0 -2px; }
   .logo:hover img { rotate: -8deg; }
   .add-meal:not(:disabled):hover { background-color: color-mix(in srgb, var(--brand) 5%, transparent); }
   .more-items button:hover, .found-list button:hover, .pick button:hover { box-shadow: inset 3px 0 0 var(--brand); }

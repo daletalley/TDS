@@ -18,7 +18,7 @@ body { color-scheme: light; }
   /* One page width: the bar, every screen and the footer share the same left and right edges. */
   --page: 1320px; --gutter: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
   --edge-x: max(var(--gutter), (100% - var(--page)) / 2);
-  --text-s: 16px; --text-m: 18px; --text-l: 22px; --text-xl: 30px; --text-head: 40px; --text-hero: 88px;
+  --text-s: 1rem; --text-m: 1.125rem; --text-l: 1.375rem; --text-xl: 1.875rem; --text-head: 2.5rem; --text-hero: 5.5rem;
   --shadow-s: 0 1px 1px rgb(74 52 28 / .06), 0 2px 6px -1px rgb(74 52 28 / .08);
   --shadow: 0 1px 1px rgb(74 52 28 / .05), 0 4px 10px -2px rgb(74 52 28 / .07), 0 18px 36px -18px rgb(74 52 28 / .16);
   --shadow-l: 0 2px 4px rgb(74 52 28 / .06), 0 16px 32px -8px rgb(74 52 28 / .18), 0 40px 80px -30px rgb(74 52 28 / .3);
@@ -126,7 +126,7 @@ details[open] summary { margin-bottom: 10px; }
 
 /* ---- Minus, a number, plus: two keys set in a sunken housing ---- */
 .stepper { display: grid; grid-template-columns: 48px minmax(56px, 72px) 48px; align-items: center; flex: none; padding: 4px; border-radius: 999px; background: var(--sunk); box-shadow: var(--well); }
-.stepper button, .count-by-one button { display: grid; place-items: center; width: 100%; min-height: 48px; padding: 0 0 2px; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--raised); font: 500 26px/1 var(--display); touch-action: manipulation; }
+.stepper button, .count-by-one button { display: grid; place-items: center; width: 100%; min-height: 48px; padding: 0 0 2px; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--raised); font: 500 1.625rem/1 var(--display); touch-action: manipulation; }
 .stepper button:hover, .count-by-one button:hover { background: #fff; color: var(--accent); }
 .stepper input { min-height: 48px !important; padding: 0 2px !important; border: 0 !important; border-radius: 10px !important; background: none !important; box-shadow: none !important; font: 700 var(--text-l)/1 var(--display); text-align: center; font-variant-numeric: tabular-nums; }
 .stepper input:focus-visible { outline: 3px solid var(--accent); outline-offset: -1px; }
@@ -183,6 +183,7 @@ details[open] summary { margin-bottom: 10px; }
 .toast { position: fixed; inset: auto auto calc(20px + env(safe-area-inset-bottom)) 50%; translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); align-items: center; gap: 14px; min-height: 56px; margin: 0; padding: 6px 6px 6px 20px; border: 0; border-radius: 18px; background: #2b2219; color: #fbf6ec; font-weight: 600; box-shadow: 0 10px 30px -8px rgb(36 28 20 / .55), 0 2px 6px rgb(36 28 20 / .2); }
 .toast.high { inset: calc(88px + env(safe-area-inset-top)) auto auto 50%; }
 .toast:popover-open { display: flex; }
+.toast > :first-child { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .toast button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: rgb(255 255 255 / .1); color: #c3ccff; font-weight: 700; }
 .toast :focus-visible { outline-color: #c3ccff; }
 
@@ -207,10 +208,12 @@ details[open] summary { margin-bottom: 10px; }
 
 /* ---- Phones: the places move to the bottom, under the thumb ---- */
 @media (max-width: 700px) {
-  :root { --text-head: 32px; --text-hero: 72px; --text-xl: 26px; --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  :root { --text-head: 2rem; --text-hero: 4.5rem; --text-xl: 1.625rem; --gutter: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); }
   body { padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom)); }
+  /* A control reached with Tab scrolls clear of the tab bar instead of hiding behind it. */
+  html { scroll-padding-bottom: calc(var(--nav) + env(safe-area-inset-bottom) + 16px); }
   .bar { min-height: 64px; gap: 12px; }
-  .logo { font-size: 20px; }
+  .logo { font-size: 1.25rem; }
   .logo img { width: 32px; height: 32px; }
   #more { padding: 0 16px; }
   #nav { position: fixed; z-index: 6; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right)); border-radius: 0; background: rgb(255 253 248 / .9); -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); box-shadow: 0 -1px 0 rgb(74 52 28 / .1), 0 -8px 24px -12px rgb(74 52 28 / .18); }
@@ -234,10 +237,12 @@ details[open] summary { margin-bottom: 10px; }
   .dialog-foot .button:not(.push), .dialog-foot .primary { flex: 1 0 auto; }
 }
 @media (max-width: 420px) { .form-grid, .dialog-body.form-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 380px) { .logo span { font-size: 18px; } .bar { gap: 8px; } }
+@media (max-width: 380px) { .logo span { font-size: 1.125rem; } .bar { gap: 8px; } }
 
 /* Short screens, such as a phone on its side or 200% zoom on a laptop: the bar scrolls away to leave room for the work. */
-@media (max-height: 500px) { .bar { position: relative; } }
+/* Tab never leaves focus under the sticky header. */
+html { scroll-padding-top: 88px; }
+@media (max-height: 500px) { .bar { position: relative; } html { scroll-padding-top: 0; } }
 /* Large text on a small phone: the name gives way before anything is pushed off the screen. */
 .logo { min-width: 0; }
 .logo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -245,3 +250,6 @@ details[open] summary { margin-bottom: 10px; }
 .button { white-space: normal; text-wrap: balance; }
 .card header { flex-wrap: wrap; }
 .card header > :first-child { min-width: 0; }
+
+/* Moving between the studio site and its apps is one soft cross-fade, the same in both directions. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }

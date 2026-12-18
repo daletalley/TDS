@@ -30,13 +30,13 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
       const live = await page.locator('#tools').evaluate(node => node.classList.contains('is-live'));
       if (reducedMotion === 'reduce') {
         assert.equal(live, false, 'No motion, no storm');
-        assert.equal(await page.locator('.flip-still:visible').count(), 5, 'The apps are a plain list instead');
-        assert.equal(await page.locator('.flip-open:visible').count(), 6);
+        assert.equal(await page.locator('.flip-still:visible').count(), 6, 'The apps are a plain list instead');
+        assert.equal(await page.locator('.flip-open:visible').count(), 7);
       } else {
         assert.equal(live, true);
         // Every app has its turn, and only the one on show can be clicked.
-        for (const [index, name] of ['TDS Inventory', 'TDS Spaces', 'TDS List Cleaner', 'TDS Cookbook', 'Cellwise', 'Yours is next'].entries()) {
-          await page.evaluate(step => { const node = document.querySelector('#tools'), box = node.getBoundingClientRect(); scrollTo({ top: scrollY + box.top + (step + 1.15) / 6.55 * (box.height - innerHeight), behavior: 'instant' }); }, index);
+        for (const [index, name] of ['TDS Inventory', 'TDS Spaces', 'TDS List Cleaner', 'TDS Cookbook', 'Cellwise', 'Gumption', 'Yours is next'].entries()) {
+          await page.evaluate(step => { const node = document.querySelector('#tools'), box = node.getBoundingClientRect(); scrollTo({ top: scrollY + box.top + (step + 1.15) / 7.55 * (box.height - innerHeight), behavior: 'instant' }); }, index);
           await page.waitForFunction(words => document.querySelector('.flip-step.is-on')?.innerText.includes(words), name);
           await page.waitForFunction(() => [...document.querySelectorAll('.flip-step')].filter(node => getComputedStyle(node).opacity !== '0').length === 1);
           await page.waitForTimeout(1100);

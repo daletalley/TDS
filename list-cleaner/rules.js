@@ -1,5 +1,5 @@
 /** Works out what each column holds, and how to read it. Anything in doubt is plain text, which is never changed. */
-import { EMAIL, ask, askEmail, askPhone, digits, isForeignPhone, readPhone } from './patterns.js';
+import { EMAIL, ask, askEmail, emailSlip, askPhone, digits, isForeignPhone, readPhone } from './patterns.js';
 import { findOrder, findStyle, isDateLike, settleDate } from './dates.js';
 import { readState } from './states.js';
 import { isDateCode, isMask } from './formats.js';
@@ -85,7 +85,7 @@ export function mayHoldAmounts(name) {
 export function settle(value, rule) {
   if (!value.trim() || rule.type === 'text') return { value };
   const unsettled = question => ({ value, question });
-  if (rule.type === 'email') return EMAIL.test(value.trim()) ? { value: value.toLowerCase() } : unsettled(askEmail(value));
+  if (rule.type === 'email') return EMAIL.test(value.trim()) && !emailSlip(value) ? { value: value.toLowerCase() } : unsettled(askEmail(value));
   if (rule.type === 'phone') { const phone = readPhone(value); return phone ? { value: phone } : isForeignPhone(value) ? { value } : unsettled(askPhone(value)); }
   if (rule.type === 'date') return settleDate(value, rule);
   if (rule.type === 'state') { const state = readState(value); return state ? { value: state } : unsettled(ask('states weren’t recognized', 'Which state is this?')); }

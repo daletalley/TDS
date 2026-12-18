@@ -3,21 +3,22 @@
 (function () {
   const plans = {
     1: { title: "Full body stretch", why: "Low battery? Just show up. Easy moves only, and you can stop after two minutes.",
-         moves: [["Doorway chest stretch", "20 sec"], ["Cross-body shoulder stretch", "15 sec each side"], ["Knee-to-chest", "20 sec each side"], ["Child's pose", "30 sec"]] },
+         moves: [["Doorway chest stretch", "20 sec"], ["Cross-body shoulder stretch", "15 sec each side"], ["Knee-to-chest", "20 sec each side"], ["Child’s pose", "30 sec"]] },
     2: { title: "Full body strength", why: "Easy does it. Short, gentle, done.",
          moves: [["Warm-up: march & arm circles", "1:00"], ["Wall push-up", "2 × 8 reps"], ["Glute bridge", "2 × 10 reps"], ["Bird dog", "2 × 6 reps"]] },
     3: { title: "Lower body strength", why: "A solid, steady session to build some strength.",
          moves: [["Warm-up: march & arm circles", "1:00"], ["Sit-to-stand", "2 × 10 reps"], ["Glute bridge", "2 × 12 reps"], ["Calf raise", "2 × 15 reps"], ["Dead bug", "2 × 8 reps"]] },
-    4: { title: "Full body cardio", why: "Feeling good. Let's get your heart going.",
+    4: { title: "Full body cardio", why: "Feeling good. Let’s get your heart going.",
          moves: [["Warm-up: march & arm circles", "1:00"], ["Step jacks", "3 × 30 sec"], ["Shadow boxing", "3 × 45 sec"], ["Squat to reach", "3 × 30 sec"], ["Standing knee drives", "3 × 30 sec each side"]] },
-    5: { title: "Upper body strength", why: "You're fired up. Let's build some strength!",
+    5: { title: "Upper body strength", why: "You’re fired up. Let’s build some strength!",
          moves: [["Warm-up: march & arm circles", "1:00"], ["Incline push-up", "3 × 9 reps"], ["Y-T raise", "3 × 9 reps"], ["Chair dip", "3 × 9 reps"], ["Plank", "3 × 30 sec"]] }
   };
   const btns = document.querySelectorAll(".energy button");
   const card = document.querySelector(".plan");
   function show(e, animate) {
     const p = plans[e];
-    btns.forEach(b => b.setAttribute("aria-checked", String(b.dataset.e === String(e))));
+    // One tab stop for the whole group, on the chosen level; arrow keys move within it.
+    btns.forEach(b => { const on = b.dataset.e === String(e); b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; });
     const render = () => {
       document.getElementById("plan-title").textContent = p.title;
       document.getElementById("plan-why").textContent = p.why;
@@ -36,7 +37,7 @@
   // Arrow keys move between energy levels, like a native radio group.
   document.querySelector(".energy").addEventListener("keydown", ev => {
     const i = [...btns].findIndex(b => b.getAttribute("aria-checked") === "true");
-    const d = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+    const d = ev.key === "ArrowRight" || ev.key === "ArrowDown" ? 1 : ev.key === "ArrowLeft" || ev.key === "ArrowUp" ? -1 : 0;
     if (!d) return;
     const n = Math.max(0, Math.min(4, i + d));
     show(btns[n].dataset.e, true); btns[n].focus(); ev.preventDefault();
@@ -71,6 +72,7 @@
     // Like the app: a sore joint means skipping the muscles around it.
     const area = { knee: "legs", ankle: "legs", hip: "legs", leg: "legs", wrist: "arms", arm: "arms", shoulder: "shoulders", neck: "shoulders", back: "back", "lower back": "back" };
     if (soreWord) out.push(["Skipping " + (area[soreWord.replace(/s$/, "")] || soreWord), "warn"]);
+    if (!out.length && t.trim().length > 2) out.push(["Try a time, a body part or how you feel", "hint"]);
     const key = JSON.stringify(out);
     if (key === tags.dataset.key) return;
     tags.dataset.key = key;

@@ -19,7 +19,7 @@
 .needs-fan .bin:nth-child(3) { rotate: 10deg; translate: 0 3px; z-index: 2; }
 .needs-fan[data-size="1"] .bin { rotate: -5deg; }
 .needs-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
-.needs-count { font: 700 48px/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.needs-count { font: 700 3rem/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .needs-words { font: 700 var(--text-l)/1.15 var(--display); letter-spacing: -.01em; }
 .needs-go { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgb(255 255 255 / .16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
 .needs-go .glyph { width: 24px; height: 24px; stroke-width: 2.4; }
@@ -44,10 +44,10 @@
 .part-text { display: grid; gap: 6px; min-width: 0; }
 .part-text .quiet { overflow-wrap: anywhere; }
 .part-level { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.count-by-one { flex: none; display: grid; grid-template-columns: 44px 54px 44px; align-items: center; padding: 3px; border-radius: 999px; background: var(--sunk); box-shadow: var(--well); }
-.count-by-one button { width: 44px; min-height: 44px; height: 44px; font-size: 24px; }
+.count-by-one { flex: none; display: grid; grid-template-columns: 44px minmax(54px, auto) 44px; align-items: center; padding: 3px; border-radius: 999px; background: var(--sunk); box-shadow: var(--well); }
+.count-by-one button { width: 44px; min-height: 44px; height: 44px; font-size: 1.5rem; }
 .count-by-one .more { color: var(--accent); }
-.figure { display: block; font: 700 26px/1 var(--display); text-align: center; letter-spacing: -.02em; font-variant-numeric: tabular-nums; transition: scale .32s var(--ease-spring); }
+.figure { display: block; font: 700 1.625rem/1 var(--display); text-align: center; letter-spacing: -.02em; font-variant-numeric: tabular-nums; transition: scale .32s var(--ease-spring); }
 .figure.low { color: var(--low-text); } .figure.out { color: var(--out-text); }
 
 @media (min-width: 1200px) {
@@ -60,7 +60,7 @@
   .needs-fan .bin { width: 72px; height: 72px; border-radius: 20px; }
   .needs-fan .bin + .bin { margin-left: -18px; }
   .needs-text { display: grid; gap: 6px; }
-  .needs-count { font-size: 84px; letter-spacing: -.045em; line-height: .9; }
+  .needs-count { font-size: 5.25rem; letter-spacing: -.045em; line-height: .9; }
   .needs.calm { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; align-items: center; min-height: 112px; padding: 22px; }
   .bin-key { display: flex; }
 }
@@ -209,17 +209,19 @@ table { width: 100%; border-collapse: collapse; }
 .label-sheets { display: grid; justify-content: center; gap: 28px; }
 @media screen { .label-paper { zoom: var(--label-fit, 1); } }
 .label-paper { width: 8.5in; height: 11in; padding: .5in .1875in; display: grid; grid-template: repeat(10, 1in) / repeat(3, 2.625in); column-gap: .125in; box-shadow: 0 1px 1px rgb(74 52 28 / .08), 0 16px 40px -16px rgb(74 52 28 / .3); }
-.bin-label { min-width: 0; display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; gap: 3px 8px; padding: .08in .12in .05in; border-radius: 6px; outline: 1px dashed #d8cfbf; outline-offset: -2px; overflow: hidden; font-size: 11px; line-height: 1.2; }
-.bin-label strong { grid-column: 1 / -1; font: 700 19px/1.05 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bin-label { min-width: 0; display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) auto; gap: 3px 8px; padding: .08in .12in .05in; border-radius: 6px; outline: 1px dashed #d8cfbf; outline-offset: -2px; overflow: hidden; font-size: 0.6875rem; line-height: 1.2; }
+.bin-label strong { grid-column: 1 / -1; font: 700 1.1875rem/1.05 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bin-label .barcode, .bin-label > :nth-child(2) { grid-column: 1 / -1; height: 100%; min-height: 0; }
 
 /* ================= Phones ================= */
 @media (max-width: 700px) {
   .sample { margin: -4px 0 -8px; }
+  /* On a phone the tag already says it: the tag and the way out sit on one line. */
+  .sample > span:not(.sample-tag) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .needs { gap: 14px; min-height: 96px; padding: 14px 14px 14px 16px; }
   .needs-fan .bin { width: 48px; height: 48px; border-radius: 14px; }
   .needs-fan .bin + .bin { margin-left: -20px; }
-  .needs-count { font-size: 40px; }
+  .needs-count { font-size: 2.5rem; }
   .needs-words { font-size: var(--text-m); }
   .needs-go { width: 44px; height: 44px; }
   .shelf-lists { gap: 18px; }
@@ -260,9 +262,26 @@ table { width: 100%; border-collapse: collapse; }
 @media (max-width: 374px) {
   .part-row .bin { width: 42px; height: 42px; border-radius: 13px; }
   .part-link { gap: 10px; padding-left: 6px; }
-  .count-by-one { grid-template-columns: 44px 42px 44px; }
-  .figure { font-size: 24px; }
-  .part-name { font-size: 17px; }
+  .figure { font-size: 1.5rem; }
+  .count-by-one { grid-template-columns: 44px minmax(42px, auto) 44px; }
+  .part-name { font-size: 1.0625rem; }
   .needs-fan .bin:nth-child(n+3) { display: none; }
   .hero-top { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Windows high contrast: the current stage keeps a visible frame when its plate colour is dropped. */
+@media (forced-colors: active) {
+  .stages a[aria-current] { border: 2px solid Highlight; }
+  .stages a[aria-current] .tally { border: 1px solid CanvasText; }
+  #nav { background: Canvas; }
+  .count-by-one button { border: 1px solid ButtonText; border-radius: 50%; }
+  /* The bins are a picture of how full the shelf is: keep their colours. */
+  .bin, .key-bin, .fill { forced-color-adjust: none; }
+  #nav a[aria-current] { color: Highlight; text-decoration: underline 3px; text-underline-offset: 6px; }
+  #nav a[aria-current] .nav-glyph { color: Highlight; }
+}
+
+/* A big count still fits between its buttons: the digits get smaller, and the middle grows a little. */
+.figure { white-space: nowrap; padding-inline: 2px; }
+.figure[style*="--digits: 4"], .figure[style*="--digits: 5"] { font-size: 1.3125rem; }
+.figure[style*="--digits: 6"], .figure[style*="--digits: 7"] { font-size: 0.9375rem; letter-spacing: -.03em; }

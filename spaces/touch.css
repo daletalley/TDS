@@ -128,7 +128,7 @@
     #add:hover .icon, #new-space:hover .icon, .first .button:hover .icon, .blank .button:hover .icon { rotate: 90deg; }
     #space-menu:hover .icon { rotate: -14deg; translate: 0 -1px; }
     .find:hover .icon { scale: 1.12; rotate: -8deg; }
-    .home-arrow:hover svg { translate: -3px 0; }
+    .home-arrow:hover svg { translate: 0 -2px; }
     .logo:hover img { scale: 1.06; rotate: -6deg; }
     .tab:not([aria-current]):hover { translate: 0 -2px; }
 

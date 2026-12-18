@@ -29,7 +29,13 @@ export function listenForKeys({ getData, change, undo, redo, launcher, reveal, w
       adjustTile(tileId, sideways ? data => spaces.stepTile(data, tileId, step) : data => spaces.stepSize(data, tileId, -step), sideways ? 'moved' : 'resized');
       return;
     }
-    if (step && sideways && !event.shiftKey) { event.preventDefault(); goTo(world.target + step); return; }
+    if (step && sideways && !event.shiftKey) {
+      event.preventDefault();
+      goTo(world.target + step);
+      // Focus was on a tile in the space just left: give it to the new space's tab so the place isn't lost.
+      requestAnimationFrame(() => { const here = document.activeElement; if (here === document.body || here?.closest('[inert]')) document.querySelector('.tab[aria-current]')?.focus({ preventScroll: true }); });
+      return;
+    }
     if (getData().settings.keys === false) return;
     if (!event.repeat && event.key.length === 1 && /[\p{L}\p{N}]/u.test(event.key)) { event.preventDefault(); launcher.show(event.key); }
   });

@@ -32,7 +32,7 @@ export function openEditor(recipe, found) {
   const id = recipe?.id ?? crypto.randomUUID();
   const place = recipe?.id ?? 'new';
   let leave = () => {};
-  const { element } = openDialog({ label: recipe ? 'Edit recipe' : 'Add a recipe', className: 'editor', build: ({ close }) => {
+  const { element } = openDialog({ label: recipe ? 'Edit recipe' : 'Add a recipe', className: 'editor', backCloses: true, build: ({ close }) => {
     const title = h('strong', {});
     const cover = h('div', { class: 'live-cover', 'aria-hidden': 'true' }, title);
     const counter = h('p', { class: 'counter' });

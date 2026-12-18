@@ -143,11 +143,17 @@ export const sameWords = (a, b) => a.trim().replace(/\s+/g, ' ').toLowerCase() =
  * Suggest which row's value to keep in one column. `pick` is 'a', 'b', 'both',
  * or null when nothing shows which one is right and a person has to choose.
  */
+/** Two ways of writing one phone number. */
+const dialed = value => digits(value).replace(/^1(?=\d{10}$)/, '');
+export const samePhone = (a, b, rule) => rule?.type === 'phone' && dialed(a).length >= 7 && dialed(a) === dialed(b);
+
 export function suggestValue(a, b, rule) {
   if (a === b) return { pick: 'a' };
   if (!a.trim() || !b.trim()) return { pick: a.trim() ? 'a' : 'b' };
   // SMITH and Smith are the same answer. Keep the one with real capitals.
   if (sameWords(a, b)) return { pick: a === a.toUpperCase() || a === a.toLowerCase() ? 'b' : 'a' };
+  // 5551234567 and (555) 123-4567 are one number. Keep the one written out.
+  if (samePhone(a, b, rule)) return { pick: /\D/.test(b.trim()) && !/\D/.test(a.trim()) ? 'b' : 'a' };
   const broken = [a, b].map(value => Boolean(settle(value, rule).question));
   if (broken[0] !== broken[1]) return { pick: broken[0] ? 'b' : 'a' };
   if (rule.type === 'date' && !rule.birth && settle(a, rule).date && settle(b, rule).date) return { pick: settle(a, rule).date >= settle(b, rule).date ? 'a' : 'b' };

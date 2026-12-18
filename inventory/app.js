@@ -1,5 +1,6 @@
 /** Starts the app, picks the screen for the address, and handles the keys that work everywhere. */
-import { h, render } from '../app-kit/ui.js';
+import { h, render, toast } from '../app-kit/ui.js';
+import { itemForm } from './ui/forms.js';
 import { toOrder } from './domain.js';
 import { clearOldMessage, onRefresh, store, view } from './ui/session.js';
 import { undo } from './ui/changes.js';
@@ -130,3 +131,9 @@ for (const name of ['focusin', 'click']) document.addEventListener(name, event =
 onRefresh(paint);
 store.subscribe(paint);
 store.load();
+
+// A part someone was adding when they left is still waiting for them.
+try {
+  const started = JSON.parse(sessionStorage.getItem('tds:inventory:new-part-draft'))?.name?.trim();
+  if (started) setTimeout(() => toast(`You started adding “${started}”.`, { label: 'Finish it', run: () => itemForm() }), 600);
+} catch { /* Nothing kept. */ }

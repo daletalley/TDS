@@ -212,7 +212,19 @@ export function leave(element, hide) {
 }
 
 /** Native dialog: the browser handles the focus trap and Escape. `build` runs again on refresh(). */
-export function openDialog({ label, className = '', build }) {
+// Sheets that take the whole screen on a phone hold one history entry between them, so swipe-back closes the sheet instead of leaving the app.
+let holding = 0;
+function holdHistory(dialog) {
+  if (!holding && history.state?.sheet !== true) history.pushState({ ...history.state, sheet: true }, '');
+  holding += 1;
+  dialog.addEventListener('close', () => {
+    holding -= 1;
+    // One sheet handing over to the next keeps the entry.
+    setTimeout(() => { if (!holding && history.state?.sheet === true) history.back(); });
+  }, { once: true });
+}
+
+export function openDialog({ label, className = '', build, backCloses = false }) {
   const opener = document.activeElement !== document.body ? document.activeElement : pressed?.element;
   const dialog = h('dialog', { class: `dialog ${className}`.trim(), 'aria-label': label });
   const close = () => dialog.close();
@@ -238,6 +250,7 @@ export function openDialog({ label, className = '', build }) {
   // One window straight after another shares the dimmed page behind them.
   if (handing) { handing.cancel(); dialog.classList.add('follows'); }
   dialog.showModal();
+  if (backCloses) holdHistory(dialog);
   if (pressed && performance.now() - pressed.at < 1000) aim(dialog, pressed.box);
   return { close, refresh, element: dialog };
 }

@@ -130,7 +130,8 @@ function show(step, filter, direction = 0) {
   answers = [];
   screen = SCREENS[next](app, filter);
   document.body.dataset.step = next;
-  turnPage({ main, exits, from, to: screen.root, direction: same ? 0 : direction, draw() { screen.update({ arriving: true }); focusTop(); } });
+  // The first screen of a visit leaves focus at the top of the page, as every app does; later steps move it to their heading.
+  turnPage({ main, exits, from, to: screen.root, direction: same ? 0 : direction, draw() { screen.update({ arriving: true }); if (from) focusTop(); } });
 }
 
 session.subscribe(() => { open = questions = null; if (session.list && view.step !== 'ask') draw(); });
@@ -150,6 +151,14 @@ addEventListener('popstate', event => {
   app.leave(() => app.go('add', { replace: true }));
 });
 addEventListener('beforeunload', event => { if (session.unsaved) event.preventDefault(); });
+// iPhone Safari never shows the browser's leave warning, so a tap on a link that leaves the page asks here first.
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('a[href]');
+  if (!link || !session.unsaved || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.target === '_blank' || link.hasAttribute('download') || link.getAttribute('href').startsWith('#')) return;
+  event.preventDefault();
+  app.leave(() => { location.href = link.href; });
+});
 
 document.addEventListener('paste', event => {
   if (view.step !== 'add' || event.target.closest?.('input, textarea')) return;

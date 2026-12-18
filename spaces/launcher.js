@@ -16,7 +16,7 @@ export function createLauncher({ getData, isDark, opened, goTo, add }) {
     let query = typed;
     let active = 0;
     let results = [];
-    const box = h('input', { type: 'text', class: 'launch-input', role: 'combobox', 'aria-label': 'Search every space, or paste a web address', 'aria-controls': 'launch-results', 'aria-expanded': 'true', 'aria-autocomplete': 'list', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Search, or paste a web address', value: typed });
+    const box = h('input', { type: 'text', class: 'launch-input', role: 'combobox', 'aria-label': 'Search every space, or paste a web address', 'aria-controls': 'launch-results', 'aria-expanded': 'true', 'aria-autocomplete': 'list', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'Search, or paste a link', value: typed });
     const list = h('div', { id: 'launch-results', role: 'listbox', 'aria-label': 'Results' });
     // The chosen row is marked by one shape that glides from row to row.
     const pill = h('div', { class: 'launch-pill', role: 'presentation' });

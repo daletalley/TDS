@@ -176,15 +176,30 @@ function cellCard(app, question, answer) {
   const about = result.all[cells[0].row].cells.map((cell, index) => [list.source.columns[index], cell, index]).filter(([, cell, index]) => cell.trim() && index !== column).slice(0, 3);
   const input = h(value.includes('\n') ? 'textarea' : 'input', { key: 'answer', id: 'answer', autocomplete: 'off', spellcheck: 'false', value: problem.choices[0] ?? value });
   const shown = input.value;
+  const same = h('p', { class: 'same-note', id: 'same-note', role: 'status' });
+  input.setAttribute('aria-describedby', 'same-note');
+  input.addEventListener('input', () => { if (same.textContent) { same.textContent = ''; input.removeAttribute('aria-invalid'); } });
   return [
     heading(problem.text),
     h('p', { class: 'typed' }, 'Your list says ', h('b', { class: 'data' }, value)),
-    cells.length === 1 ? h('dl', { class: 'about' }, h('div', {}, h('dt', {}, 'Row'), h('dd', {}, rowNumber(list.source, cells[0].row).toLocaleString())), about.map(([label, cell]) => h('div', {}, h('dt', {}, label), h('dd', {}, cell))))
-      : h('p', {}, `It’s in ${cells.length.toLocaleString()} rows. Your answer changes all of them.`),
     problem.choices.length > 1
       ? [h('div', { class: 'buttons choices' }, problem.choices.map((choice, index) => button(inWords(choice), () => save(choice), { kind: 'choice', key: `choice-${index}` }))), h('div', { class: 'buttons' }, leaveIt(app, [question], answer))]
-      : h('form', { onsubmit: event => { event.preventDefault(); save(input.value === shown && !problem.choices.length ? value : input.value); } },
-        h('label', { for: 'answer' }, problem.choices.length ? `${name}, with our best guess` : name), input,
-        h('div', { class: 'buttons' }, h('button', { type: 'submit', class: 'button primary', 'data-key': 'save' }, 'Save'), leaveIt(app, [question], answer)))
+      : h('form', { onsubmit: event => {
+        event.preventDefault();
+        // Saving it unchanged would look like a fix while the same value goes into the download.
+        if (!problem.choices.length && input.value.trim() === value.trim()) {
+          same.textContent = 'That’s still what your list says. Change it, or choose “Leave it as it is”.';
+          input.setAttribute('aria-invalid', 'true');
+          // Keep the question in sight above the note, not scrolled away.
+          input.focus({ preventScroll: true });
+          same.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        save(input.value === shown && !problem.choices.length ? value : input.value);
+      } },
+        h('label', { for: 'answer' }, problem.choices.length ? `${name}, with our best guess` : name), input, same,
+        h('div', { class: 'buttons' }, h('button', { type: 'submit', class: 'button primary', 'data-key': 'save' }, 'Save'), leaveIt(app, [question], answer))),
+    cells.length === 1 ? h('dl', { class: 'about' }, h('div', {}, h('dt', {}, 'Row'), h('dd', {}, rowNumber(list.source, cells[0].row).toLocaleString())), about.map(([label, cell]) => h('div', {}, h('dt', {}, label), h('dd', {}, cell))))
+      : h('p', {}, `It’s in ${cells.length.toLocaleString()} rows. Your answer changes all of them.`)
   ];
 }

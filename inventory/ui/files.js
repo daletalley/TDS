@@ -56,7 +56,9 @@ export const restoreDialog = () => fileDialog({
   read: text => {
     let saved;
     try { saved = JSON.parse(text); } catch { saved = null; }
-    if (!Array.isArray(saved?.items)) throw new Error('This is not an Inventory backup. Choose the one you saved here. Its name starts with “inventory-backup”.');
+    // Every part in a real backup has a name; anything else would replace the shop with junk.
+    const parts = Array.isArray(saved?.items) && saved.items.every(item => item && typeof item === 'object' && typeof item.name === 'string' && item.name.trim());
+    if (!parts) throw new Error('This is not an Inventory backup. Choose the one you saved here. Its name starts with “inventory-backup”.');
     const workspace = stock.restoreWorkspace(saved);
     return { summary: plural(workspace.items.length, 'part'), message: 'Backup loaded.', update: () => workspace };
   }

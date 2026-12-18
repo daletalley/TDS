@@ -32,7 +32,10 @@ export function focusFirstField(dialog) {
 }
 
 /** A dialog around one form. `save` gets the typed values; field errors are shown beside their fields. */
-function formDialog({ title, detail, fields, submit, save, remove }) {
+function formDialog({ title, detail, fields, submit, save, remove, draft }) {
+  // A new part's typing is kept for this tab, so a reload or a swipe back and return doesn't lose it.
+  const kept = draft && (() => { try { return JSON.parse(sessionStorage.getItem(draft)); } catch { return null; } })();
+  const forget = () => { if (draft) try { sessionStorage.removeItem(draft); } catch { /* Nothing kept. */ } };
   const dialog = openDialog({
     label: title,
     build: ({ close }) => [h('form', {
@@ -40,9 +43,10 @@ function formDialog({ title, detail, fields, submit, save, remove }) {
       onsubmit: async event => {
         event.preventDefault();
         const form = event.currentTarget;
-        try { await save(Object.fromEntries(new FormData(form)), close); }
+        try { await save(Object.fromEntries(new FormData(form)), () => { forget(); close(); }); }
         catch (error) { showErrors(form, error); }
-      }
+      },
+      ...(draft && { oninput: event => { try { sessionStorage.setItem(draft, JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)))); } catch { /* Not kept. */ } } })
     },
     dialogHeader(title, detail, close),
     h('div', { class: 'dialog-body form-grid' }, fields),
@@ -51,8 +55,15 @@ function formDialog({ title, detail, fields, submit, save, remove }) {
         const { form } = event.currentTarget;
         try { await remove.run(close); } catch (error) { showErrors(form, error); }
       }, { kind: 'quiet danger push', key: 'delete' }),
-      button('Cancel', close), h('button', { class: 'button primary', type: 'submit' }, submit)))]
+      button('Cancel', () => { forget(); close(); }), h('button', { class: 'button primary', type: 'submit' }, submit)))]
   });
+  // On iPhone, swiping back closes the sheet rather than leaving the app.
+  if (draft) {
+    history.pushState({ sheet: draft }, '');
+    dialog.element.addEventListener('close', () => { if (history.state?.sheet === draft) history.back(); });
+  }
+  if (kept) for (const [name, value] of Object.entries(kept)) { const input = dialog.element.querySelector(`form [name="${CSS.escape(name)}"]`); if (input && value && !input.value) input.value = value; }
+  if (kept && Object.entries(kept).some(([name, value]) => value && ['sku', 'cost', 'unit', 'category'].includes(name))) dialog.element.querySelector('details')?.setAttribute('open', '');
   focusFirstField(dialog);
 }
 
@@ -81,6 +92,7 @@ export function itemForm(item, { name = '' } = {}) {
         field('unit', 'Counted in', item?.unit === 'each' ? '' : item?.unit, { placeholder: 'box, jug, set' }), field('category', 'Category', item?.category, { options: used('category') })))
     ],
     save: (input, close) => change(workspace => stock.saveItem(workspace, { ...input, sku: input.sku.trim() || (item?.autoSku && item.sku) || stock.suggestSku(workspace), autoSku: !input.sku.trim() }, item?.id), item ? `${input.name} saved.` : `${input.name} added.`, { onSaved: close }),
+    draft: !item && 'tds:inventory:new-part-draft',
     remove: item && { label: 'Delete part', run: close => change(workspace => stock.removeItem(workspace, item.id), `${item.name} deleted.`, { onSaved: () => { close(); location.hash = '#/parts'; } }) }
   });
 }

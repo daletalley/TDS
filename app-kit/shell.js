@@ -77,7 +77,14 @@
     if (event.target instanceof HTMLScriptElement) broke('A file did not load');
     else if (event.error) broke(event.error);
   }, true);
-  addEventListener('unhandledrejection', event => broke(event.reason));
+  addEventListener('unhandledrejection', event => {
+    if (harmless.test(`${event.reason?.name} ${event.reason?.message ?? event.reason}`)) event.preventDefault();
+    broke(event.reason);
+  });
+  // A page-to-page transition the browser gives up on (quick back and forward) is not an error.
+  const settle = event => event.viewTransition && ['ready', 'finished', 'updateCallbackDone'].forEach(step => event.viewTransition[step]?.catch(() => {}));
+  addEventListener('pagereveal', settle);
+  addEventListener('pageswap', settle);
 
   // ---- Installing
   let offer = null;

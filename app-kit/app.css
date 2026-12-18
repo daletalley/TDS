@@ -115,6 +115,7 @@ dialog { color: var(--ink); }
 .toast:popover-open { display: flex; }
 .toast button { min-height: 28px; padding: 0 4px; border: 0; background: none; color: #a6e3c9; font-weight: 650; }
 .toast :focus-visible { outline-color: #fff; }
+.toast > span:first-child { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* Windows grow from --from, the button that asked for them, and fold back with --leave. ui.js sets the first and plays the second. */
 @media (prefers-reduced-motion: no-preference) {
@@ -157,3 +158,6 @@ dialog { color: var(--ink); }
   .link::after { content: ""; position: absolute; inset: -13px -6px; }
   input[type=checkbox] { width: 24px; height: 24px; }
 }
+
+/* Moving between the studio site and its apps is one soft cross-fade, the same in both directions. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }

@@ -41,13 +41,17 @@ export function recipeView(recipe) {
     picture(recipe, narrow.matches ? 'banner' : 'page', { class: 'plate', 'data-art': recipe.id, 'data-picture': `plate ${recipe.id}` }),
     h('div', { class: 'page' },
       h('header', { class: 'recipe-head' },
+        h('a', { class: 'to-recipes', href: '#', key: 'to-recipes' }, glyph('back'), 'All recipes'),
         h('p', { class: 'kicker', 'data-arrive': true }, [!saved && 'From the recipe library', recipe.category, ...recipe.tags].filter(Boolean).join(', ')),
         h('h1', { 'data-arrive': true, 'data-ink': recipe.title, style: { '--fit': recipe.title.length < 22 ? 1 : recipe.title.length < 40 ? .82 : recipe.title.length < 80 ? .64 : .48 } }, titleText(recipe.title)),
         facts(recipe, factor, setFactor),
         h('div', { class: 'actions', 'data-arrive': true },
           h('a', { class: 'button primary', href: `#cook/${recipe.id}`, key: 'cook' }, underway ? `Continue from step ${kitchen.cooking.step + 1}` : 'Start cooking'),
           saved ? null : actionButton('save', 'Save recipe', save, { key: 'save', keep: 'save', class: 'button save' }),
-          actionButton('basket', ['Add to ', h('span', { class: 'long' }, 'shopping '), 'list'], () => changeKeeping(recipe, shopping, list => addRecipes(list, [{ recipeId: recipe.id, factor }]), 'Added to the shopping list.'), { key: 'shop', keep: 'shop' }),
+          // Once it's on the list the button says so and leads there, so a second press can't quietly double the amounts.
+          shopping.data?.recipes?.some(entry => entry.recipeId === recipe.id)
+            ? h('a', { class: 'button on-list', href: '#shopping', key: 'shop-on' }, glyph('check'), 'On the list')
+            : actionButton('basket', ['Add to ', h('span', { class: 'long' }, 'shopping '), 'list'], () => changeKeeping(recipe, shopping, list => addRecipes(list, [{ recipeId: recipe.id, factor }]), 'Added to the shopping list.'), { key: 'shop', keep: 'shop' }),
           saved && actionButton('pencil', 'Edit', () => openEditor(recipe), { key: 'edit', 'aria-label': 'Edit recipe' }),
           moreMenu([['Plan for a day', () => planDialog(recipe), 'plan'], ['Print', () => window.print(), 'print']]))),
       h('section', { 'aria-labelledby': 'ingredients-title', 'data-move': 'ingredients', 'data-arrive': true },

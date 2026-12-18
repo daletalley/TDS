@@ -108,7 +108,7 @@ export function openCook(root, recipe) {
           factor !== 1 && stepHasAmounts(text) && h('p', { class: 'caution', 'data-move': `caution-${step}` }, ORIGINAL_SIZE)),
         panel()),
       h('button', { type: 'button', class: 'scroll-on', key: 'scroll-on', keep: 'scroll-on', hidden: true, onclick: () => scroller().scrollBy({ top: scroller().clientHeight * .8, behavior: 'smooth' }) }, glyph('down'), 'More below'),
-      h('p', { class: 'sr-only', role: 'status' }, `Step ${step + 1} of ${recipe.steps.length}`),
+      h('p', { class: 'sr-only', role: 'status', key: 'step-said', keep: 'step-said' }, `Step ${step + 1} of ${recipe.steps.length}: ${text}`),
       timerStrip(timer => (timer.recipeId === recipe.id ? go(timer.step) : openTimer(timer))),
       h('footer', { class: 'cook-foot' },
         button('Back', () => go(step - 1, step === 1 ? 'next' : 'back'), { key: 'back', keep: 'back', disabled: step === 0 }),

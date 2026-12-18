@@ -21,7 +21,21 @@ export function readPhone(value) {
  */
 export const ask = (many, text, ...choices) => ({ many, text, choices });
 
+// Slips of the finger in the few domains most lists are full of. Only certain ones: .cm and .co are real countries.
+const DOMAIN_SLIPS = { gmial: 'gmail', gmai: 'gmail', gamil: 'gmail', gmal: 'gmail', gnail: 'gmail', yahooo: 'yahoo', yaho: 'yahoo', yhoo: 'yahoo', hotmial: 'hotmail', hotmal: 'hotmail', homail: 'hotmail', outlok: 'outlook', iclod: 'icloud', icoud: 'icloud' };
+const ENDING_SLIPS = { con: 'com', cmo: 'com', ocm: 'com', vom: 'com', xom: 'com', comm: 'com', nte: 'net', ogr: 'org' };
+/** The address it was surely meant to be, or null when nothing looks mistyped. */
+export function emailSlip(value) {
+  const match = value.trim().toLowerCase().match(/^([^\s@]+)@([^\s@.]+)((?:\.[^\s@.]+)*)\.([^\s@.]+)$/);
+  if (!match) return null;
+  const [, user, name, middle, ending] = match;
+  const fixed = `${user}@${DOMAIN_SLIPS[name] ?? name}${middle}.${ENDING_SLIPS[ending] ?? ending}`;
+  return fixed === value.trim().toLowerCase() ? null : fixed;
+}
+
 export function askEmail(value) {
+  const slip = emailSlip(value);
+  if (slip) return ask('emails look mistyped', 'This email looks mistyped.', slip);
   const tidied = value.trim().replace(/@{2,}/, '@').replace(/\s/g, '');
   return ask('emails look wrong', 'This email looks wrong.', ...(tidied !== value && EMAIL.test(tidied) ? [tidied] : []));
 }

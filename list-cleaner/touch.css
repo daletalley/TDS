@@ -23,7 +23,8 @@
 
 /* Arrows lean the way they go. */
 .button .glyph, .button .icon, .home-arrow svg, .arrow { transition: translate var(--settle) var(--snap); }
-.home-arrow:active svg, .button.back:active .glyph { translate: -4px 0; transition-duration: var(--press); }
+.home-arrow:active svg { translate: 0 1px; scale: .92; transition-duration: var(--press); }
+.button.back:active .glyph { translate: -4px 0; transition-duration: var(--press); }
 .logo img { transition: rotate var(--settle) var(--snap), scale var(--settle) var(--snap); }
 .logo:active img { scale: .9; transition-duration: var(--press); }
 
@@ -54,7 +55,8 @@ textarea, input:not([type=checkbox], [type=radio], [type=file]) {
 @media (hover: hover) and (pointer: fine) {
   [data-key=download]:hover .icon { translate: 0 2px; }
   .button.primary:hover .glyph:last-child:not(:first-child) { translate: 3px 0; }
-  .button.back:hover .glyph, .home-arrow:hover svg { translate: -3px 0; }
+  .button.back:hover .glyph { translate: -3px 0; }
+  .home-arrow:hover svg { translate: 0 -2px; }
   .logo:hover img { rotate: -6deg; }
   .switch:hover::after, .switch-box:hover .switch::after { box-shadow: 0 2px 6px rgb(0 0 0 / .28); }
   .fix-open:hover .fix-text { text-decoration-color: var(--marker-strong); }

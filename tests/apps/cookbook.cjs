@@ -360,7 +360,7 @@ async function swiping(page) {
 async function shoppingAndWeek(page) {
   await start(page);
   await open(page, '#shopping');
-  await page.getByText('Nothing on it yet.').waitFor();
+  await page.getByText('Your list is empty').waitFor();
   await open(page, '#week');
   assert.equal(await page.locator('.days > li').count(), 7);
   const day = await page.locator('.days > li[aria-current] .add-meal').getAttribute('data-key');
@@ -503,7 +503,7 @@ async function oldData(page) {
   assert.match(await page.locator('.page').innerText(), /A little love[^]*Hers\./);
   assert.deepEqual(await page.evaluate(() => window.TDSStorage.get('tds:cookbook:recipes:v1')), old, 'Loading does not rewrite it');
   await open(page, '#shopping');
-  await page.getByText('Nothing on it yet.').waitFor();
+  await page.getByText('Your list is empty').waitFor();
 }
 
 async function refusedSave(page) {

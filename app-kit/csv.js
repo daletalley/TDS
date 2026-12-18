@@ -31,6 +31,9 @@ export function parseDelimited(text, delimiter = ',') {
 // Spreadsheets run cells that start like a formula. Plain numbers and phone numbers are left alone.
 const looksLikeFormula = text => /^[=@\t\r]/.test(text) || (/^[+-]/.test(text) && !/^[+-][\d\s().,-]+$/.test(text));
 
+/** Undo toCsv's guard, so a file this app wrote reads back as the same values. */
+export const unguard = text => typeof text === 'string' && text.startsWith("'") && looksLikeFormula(text.slice(1)) ? text.slice(1) : text;
+
 export function toCsv(rows, delimiter = ',') {
   return rows.map(row => row.map(value => {
     let text = String(value ?? '');

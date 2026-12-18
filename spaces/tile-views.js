@@ -36,9 +36,15 @@ function linkView(tile, { opened }) {
   const domain = spaces.domainOf(tile.url);
   const email = spaces.isEmail(tile.url);
   return [mark(tile), h('div', { class: 'caption' },
-    h('a', { class: 'tile-title', href: tile.url, target: email ? null : '_blank', rel: 'noopener noreferrer', draggable: 'false', key: `open-${tile.id}`, onclick: () => opened(tile.id) }, tile.title),
+    h('a', { class: !/\s/.test(tile.title) && tile.title.length <= 18 ? 'tile-title whole' : 'tile-title', style: longest(tile.title) > 7 ? { '--chars': String(longest(tile.title)) } : null, href: tile.url, target: email ? null : '_blank', rel: 'noopener noreferrer', draggable: 'false', key: `open-${tile.id}`, onclick: () => opened(tile.id) }, breakable(tile.title)),
     h('p', { class: 'tile-meta' }, tile.notes || (email ? `Email ${domain}` : domain)))];
 }
+
+/** A web address used as a name may wrap after its dots, so “acmesupply.com” reads as “acmesupply.” then “com”, never cut off. */
+// A short address like squareup.com stays whole and shrinks to fit; only a long one may break after a dot.
+const breakable = title => (/\s/.test(title) || title.length <= 18 ? title : title.split(/(?<=\.)/).flatMap((part, index) => (index ? [h('wbr'), part] : [part])));
+/** How many letters the longest unbreakable piece of a one-word name has, so a small tile can size it to fit. */
+const longest = title => (/\s/.test(title) ? null : title.length <= 18 ? title.length : Math.max(...title.split(/(?<=\.)/).map(part => part.length)));
 
 function noteView(tile, { saveNote, say }) {
   const area = h('textarea', { class: 'note', 'aria-label': 'Note', key: `note-${tile.id}`, maxlength: spaces.NOTE_LIMIT, placeholder: 'Write something', value: tile.text });
@@ -53,6 +59,14 @@ function noteView(tile, { saveNote, say }) {
     if (!await saveNote(tile.id, text, stretch)) { saved.splice(saved.lastIndexOf(text), 1); return; }
     saved.splice(0, saved.lastIndexOf(text));
     if (area.value === text) dropDraft(tile.id);
+  };
+  // Another tab saved this note while it is open here: take its text, unless there is typing here not yet saved.
+  area.syncFrom = text => {
+    if (text === area.value || saved.length > 1 || area.value !== saved[0]) return;
+    const [start, end] = [area.selectionStart, area.selectionEnd];
+    area.value = text;
+    saved.splice(0, saved.length, text);
+    area.setSelectionRange(Math.min(start, text.length), Math.min(end, text.length));
   };
   area.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(save, 600); });
   area.addEventListener('blur', save);
@@ -162,13 +176,15 @@ function listView(tile, { toggleItem, addItem }) {
 export function nameField(element, tile, { save, pasted }) {
   const title = element.querySelector('.tile-title');
   if (!title) return;
-  const field = h('input', { class: 'rename', type: 'text', 'aria-label': `Name for ${tile.title}`, maxlength: 120, value: tile.title, enterkeyhint: 'done' });
+  const field = h('input', { class: 'rename', type: 'text', 'aria-label': `Name for ${tile.title}`, maxlength: 120, value: tile.title, enterkeyhint: 'done', placeholder: 'Name this tile' });
+  const hint = h('span', { class: 'rename-hint', 'aria-hidden': 'true' }, 'Tile name');
   let finished = false;
   const finish = keep => {
     if (finished) return;
     finished = true;
     const name = field.value.trim();
     field.remove();
+    hint.remove();
     title.hidden = false;
     play(title, { opacity: [0, 1], transform: ['translateX(6px)', 'none'] }, { duration: 260 });
     if (keep && name && name !== tile.title) save(tile.id, name);
@@ -189,7 +205,7 @@ export function nameField(element, tile, { save, pasted }) {
     pasted(source);
   });
   title.hidden = true;
-  title.before(field);
+  title.before(hint, field);
   field.focus({ preventScroll: true });
   field.select();
   play(field, { clipPath: ['inset(0 70% 0 0 round 10px)', 'inset(0 0 0 0 round 10px)'], opacity: [.2, 1] }, { duration: 300 });

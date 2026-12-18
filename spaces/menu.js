@@ -61,6 +61,13 @@ function openMenu(anchor, label, build) {
     if (returnFocus) [...document.querySelectorAll('[data-key]')].find(node => node.dataset.key === anchorKey)?.focus({ preventScroll: true });
   });
   element.addEventListener('keydown', event => {
+    // Tab stays inside, as in the app's dialogs, so the open menu never sits over the page with focus elsewhere.
+    if (event.key === 'Tab') {
+      const stops = [...element.querySelectorAll('button:not(:disabled), input:not(:disabled), select, a[href]')].filter(item => !item.closest('[inert]') && item.getClientRects().length);
+      const edge = event.shiftKey ? stops[0] : stops.at(-1);
+      if (stops.length && document.activeElement === edge) { event.preventDefault(); (event.shiftKey ? stops.at(-1) : stops[0]).focus(); }
+      return;
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     const items = [...element.querySelectorAll('button:not(:disabled)')].filter(item => !item.closest('[inert]'));
@@ -129,7 +136,7 @@ export function tileMenu(anchor, tileId, { getData, change, sizeIsFixed, edit, t
     const title = spaces.titleOf(tile);
     const data = getData();
     const toggle = name => () => { opened = opened === name ? null : name; unfold(opened); };
-    return [h('div', { class: 'menu-rows' },
+    return [h('p', { class: 'menu-title', 'aria-hidden': 'true' }, title), h('div', { class: 'menu-rows' },
       row('Edit', () => { close(); edit(tile, folder); }, { icon: 'edit', key: 'edit' }),
       data.folders.length > 1 && drawer('Move to', 'move', opened === 'move', toggle('move'),
         choices('Spaces', data.folders.filter(entry => entry.id !== folder.id).map(entry => choice(entry.name, null, async () => {

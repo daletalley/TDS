@@ -3,7 +3,7 @@ import { h, button, download } from '../app-kit/ui.js';
 import { BYTE_ORDER_MARK, FORMATS, changeLog, guardedValues, uniqueNames, writeTable } from './engine.js';
 import { WORKBOOK_TYPE, typedRows, writeWorkbook } from './workbook.js';
 import { appear, followNumber, glide, handOver, play, roll, stroke, tally } from './motion.js';
-import { describeDecisions, describeFixes, describeGuarded } from './summary.js';
+import { describeDecisions, describeFixes, describeGuarded, describeLater, describeRows } from './summary.js';
 import { glyph, withGlyph } from './art.js';
 
 export function doneScreen(app) {
@@ -57,7 +57,7 @@ export function doneScreen(app) {
     if (view.shown.clean === undefined) roll(number, 0, { turns: 1, duration: 480, delay: 60 }); else roll(number, view.shown.clean);
   }
   function drawChanges() {
-    const made = [...describeFixes(session).filter(fix => fix.on).map(fix => fix.text), ...describeDecisions(session, app.open(true).length)];
+    const made = [describeRows(session), ...describeFixes(session).filter(fix => fix.on).map(fix => fix.text), ...describeLater(session), ...describeDecisions(session, app.open(true).length)].filter(Boolean);
     // A list that needed nothing has no heading over an empty list.
     heading.hidden = changes.hidden = summary.hidden = !made.length;
     if (made.join('\n') === [...changes.children].map(line => line.textContent).join('\n')) return;

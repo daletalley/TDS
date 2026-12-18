@@ -7,7 +7,7 @@
   --ease: cubic-bezier(.2, .9, .3, 1); --settle: cubic-bezier(.3, 1.3, .6, 1);
   font-family: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: var(--text);
   /* The only six sizes of type, each at least a quarter bigger than the one below. */
-  --text-small: 12.800px; --text: 16px; --text-lead: 20px; --text-title: 25px; --text-big: 32px; --text-huge: 46px;
+  --text-small: .8rem; --text: 1rem; --text-lead: 1.25rem; --text-title: 1.5625rem; --text-big: 2rem; --text-huge: 2.875rem;
 }
 @supports (transition-timing-function: linear(0, 1)) { :root { --settle: linear(0, .049, .166, .313, .466, .608, .731, .831, .907, .962, .998, 1.021, 1.032, 1.036, 1.034, 1.029, 1.023, 1.017, 1.012, 1.007, 1.004, 1.002, 1, 1); } }
 :root.dark, :root.dark body { color-scheme: dark; }
@@ -23,7 +23,7 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .top { display: grid; grid-template-columns: 1fr minmax(260px, 440px) 1fr; align-items: center; gap: 20px; width: 100%; max-width: var(--board); margin-inline: auto; padding: 20px var(--side) 0; }
 .logo { justify-self: start; padding: 0; min-height: 44px; min-width: 44px; font-size: var(--text); }
-.logo img { padding: 4px; width: 34px; height: 34px; border-radius: 11px; background: #fffaf1; }
+.logo img { padding: 0; width: 34px; height: 34px; border-radius: 9px; }
 .top-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .byline { font-size: var(--text); font-weight: 600; white-space: nowrap; text-underline-offset: 3px; text-decoration: none; }
 .byline:hover { text-decoration: underline; }
@@ -57,6 +57,7 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 .edge { position: absolute; inset: 0 auto 0 0; z-index: 4; width: 30px; opacity: 0; pointer-events: none; background: linear-gradient(to right, rgb(255 250 241 / .6), transparent); } .edge.right { inset: 0 0 0 auto; transform: scaleX(-1); }
 .edge.near { opacity: 1; }
 #new-space { flex: none; background: none; }
+#new-space .short { display: none; font: inherit; }
 #new-space:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
 #space-menu { flex: none; margin-left: auto; }
 .tray { display: none; }
@@ -73,7 +74,9 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 .stage::after { content: ""; position: absolute; inset: 0; z-index: 5; border: 4px solid; border-radius: 24px; opacity: 0; scale: 1.015; pointer-events: none; }
 .stage.receiving::after { opacity: 1; scale: 1; }
 .panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: auto; padding-top: 20px; font-size: var(--text); }
-.panel-foot .byline { margin-left: auto; opacity: .86; }
+.panel-foot .byline { opacity: .86; text-decoration: underline; text-decoration-thickness: 1px; }
+.panel-foot .byline:first-of-type { margin-left: auto; }
+@media (max-width: 800px) { .panel-foot .byline:first-of-type { margin-left: 0; } }
 .panel-foot .byline:hover { opacity: 1; }
 .text-button { padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .scene { position: absolute; right: -6vmin; bottom: -14vmin; width: 92vmin; height: 92vmin; fill: rgb(0 0 0 / .07); }
@@ -106,17 +109,20 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 @media (max-width: 800px) {
   .blank h2, .first h2 { font-size: var(--text-big); }
   :root { --side: 16px; --radius: 22px; }
-  .shell { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 0; }
+  .shell { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 0; position: relative; overflow: clip; }
+  /* The tray waits just below the bottom edge; clipping keeps it from adding a sliver of page scroll that would lift the header. */
   .top, .top-end, .heading { display: contents; }
   .logo { grid-area: 1 / 1; margin: 8px 0 0 var(--side); font-size: var(--text); white-space: nowrap; }
   .logo img { width: 30px; height: 30px; border-radius: 10px; }
   #new-space { grid-area: 1 / 2; } #settings { grid-area: 1 / 3; margin-right: 6px; background: none; }
   #new-space, #settings { min-height: 44px; margin-top: 8px; padding: 0 10px; font-size: var(--text); }
-  .strip { grid-area: 2 / 1 / 3 / 3; margin: 4px 0 10px; padding-left: 8px; gap: 8px; }
+  .strip { grid-area: 2 / 1 / 3 / 3; margin: 4px 0 10px; padding-left: 8px; gap: 8px; padding-right: 24px; mask-image: linear-gradient(to left, transparent 6px, #000 84px); }
+  /* A name cut by the edge fades out, so it reads as more to scroll to rather than a clipped word. */
   #space-menu { grid-area: 2 / 3; align-self: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0 var(--side) 6px 2px; padding: 0; font-size: var(--text); }
   #space-menu > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stage { grid-area: 3 / 1 / 4 / -1; }
-  .hint { position: static; grid-area: 4 / 1 / 5 / -1; justify-content: space-between; margin: 10px var(--side) 0; }
+  .hint { position: relative; inset: auto; z-index: 3; grid-area: 3 / 1 / 4 / -1; align-self: end; justify-content: space-between; margin: 0 var(--side) 6px; }
+  /* The hint floats over the bottom of the board, so the tiles keep the whole height down to the search bar. */
   /* Search and Add sit under the thumb. While a tile is carried, the spaces take their place. */
   .find, #add, .tray { grid-area: 5 / 1 / 6 / -1; }
   .find { margin: 10px 124px calc(10px + env(safe-area-inset-bottom)) var(--side); min-height: 50px; border-radius: 25px; }
@@ -149,7 +155,8 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 }
 /* Very narrow, as on a phone with text at twice its size: New space keeps only its plus, and its name for screen readers. */
 @media (max-width: 300px) { .brand-row .home-arrow { display: none; } #new-space span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } #new-space, #settings { padding-inline: 8px; } }
-@media (max-width: 370px) { .logo { font-size: 0; } .tab-name { font-size: var(--text-title); max-width: 40vw; } .tray-space { padding: 0 2px; font-size: var(--text-small); } }
+/* On the narrowest phones the app keeps its name; New space keeps its plus and a spoken name. */
+@media (max-width: 370px) { #new-space span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } #new-space { padding-inline: 12px; } .tab-name { font-size: var(--text-title); max-width: 40vw; } .tray-space { padding: 0 2px; font-size: var(--text-small); } }
 @media (prefers-reduced-motion: no-preference) {
   .tray { translate: 0 24px; transition: opacity .16s var(--ease), translate .3s var(--ease), visibility .16s var(--ease); }
   .edge { transition: opacity .3s var(--ease); }
@@ -172,6 +179,7 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 .brand-row { display: inline-flex; align-items: center; min-width: 0; }
 .home-arrow { display: grid; place-items: center; flex: none; position: relative; z-index: 1; width: 44px; height: 44px; margin: 0 -6px 0 -14px; color: inherit; opacity: .75; }
 .home-arrow:hover, .home-arrow:focus-visible { opacity: 1; }
+.home-arrow:focus-visible { outline-offset: -3px; }
 .brand-row { justify-self: start; }
 @media (max-width: 800px) { .brand-row { grid-area: 1 / 1; margin: 8px 0 0 var(--side); } .brand-row .logo { margin: 0; } .home-arrow { margin-right: -12px; } }
 
@@ -196,3 +204,16 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 }
 /* The first-visit hint sits where the studio's name is; the name steps aside until it is dismissed. */
 @media (min-width: 801px) { .shell:has(.hint:not([hidden])) .panel-foot .byline { visibility: hidden; } }
+
+/* Once the last tile has gone, the empty state takes its place in the flow, so the footer sits under it instead of over it. */
+.panel-inner:not(:has(.leaving)) > .blank { position: static; }
+
+/* Narrow phones: the button still says what it makes, so it isn't mistaken for the Add button below. */
+@media (max-width: 370px) { #new-space .short { display: inline; } #new-space, #settings { padding-inline: 5px; gap: 3px; font-size: 15px; } #settings { margin-right: 8px; } .home-arrow { width: 44px; margin: 0 0 0 -14px; } .brand-row .logo { gap: 4px; font-size: 15px; letter-spacing: -.01em; } .logo img { width: 28px; height: 28px; border-radius: 7px; } .strip { padding-right: 32px; } }
+@media (max-width: 300px) { #new-space .short { display: none; } }
+/* Phones: space names a size smaller, so three fit before the edge fades the next one. */
+@media (max-width: 800px) { .tab-name { font-size: 24px; } .tab { padding-inline: 7px; } .strip { mask-image: linear-gradient(to left, transparent 4px, #000 44px); } }
+@media (max-width: 370px) { .tab-name { font-size: 21px; } }
+/* With larger text the name gives way to the buttons beside it instead of running under them. */
+.brand-row, .brand-row .logo { min-width: 0; max-width: 100%; }
+.logo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

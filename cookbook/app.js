@@ -3,7 +3,8 @@ import { backupDialog } from '../app-kit/backup.js';
 import { mergeBackup, packBackup, readBackup } from './backup.js';
 import { combine } from './shopping.js';
 import { kitchen } from './kitchen.js';
-import { loadDrafts } from './drafts.js';
+import { draftOf, loadDrafts } from './drafts.js';
+import { openEditor } from './views/editor.js';
 import { deleted, recipes, shopping, plan, anyRecipe, changeAll } from './state.js';
 import { couldNotOpen, isLibrary, keepOffline, openLibrary } from './library.js';
 import { arrive, clearGoing, remember, settle, still } from './motion.js';
@@ -38,7 +39,7 @@ function readAddress() {
 
 function drawNav(page) {
   const waiting = combine(shopping.data, recipes.data).flatMap(group => group.items).filter(item => !item.checked).length;
-  render(nav, Object.entries(VIEWS).map(([name, [label]]) => h('a', { href: `#${name}`, key: `nav-${name}`, keep: `nav-${name}`, 'aria-current': page === name && 'page' }, label, name === 'shopping' && waiting > 0 && h('span', { class: 'count', 'data-move': 'waiting', 'data-enter': 'pop' }, h('span', { class: 'sr-only' }, ', '), rolling('waiting', waiting, String(waiting)), h('span', { class: 'sr-only' }, ' to buy')))));
+  render(nav, Object.entries(VIEWS).map(([name, [label]]) => h('a', { href: `#${name}`, key: `nav-${name}`, keep: `nav-${name}`, 'aria-current': page === name ? 'page' : !name && ['recipe', 'cook', 'opening'].includes(page) && 'true' }, label, name === 'shopping' && waiting > 0 && h('span', { class: 'count', 'data-move': 'waiting', 'data-enter': 'pop' }, h('span', { class: 'sr-only' }, ', '), rolling('waiting', waiting, String(waiting)), h('span', { class: 'sr-only' }, ' to buy')))));
 }
 /** Away from cook mode, running timers and your place in a recipe stay at the foot of the page. */
 function drawDock(page) {
@@ -133,7 +134,11 @@ document.querySelector('#backup').addEventListener('click', () => backupDialog({
       const merged = mergeBackup({ recipes: recipes.data, plan: plan.data, shopping: shopping.data }, backup);
       return changeAll([[recipes, () => merged.recipes], [plan, () => merged.plan], [shopping, () => merged.shopping]], 'Backup restored.');
     };
-    return { summary: `This backup has ${new Intl.ListFormat('en').format(holds)}. Recipes with the same title are replaced. Everything else you have stays.`, apply };
+    // Say by name which of this device's recipes the backup's copy will replace, so nothing goes quietly.
+    const titles = new Set(backup.recipes.map(recipe => recipe.title.toLowerCase()));
+    const replaced = recipes.data.filter(recipe => titles.has(recipe.title.toLowerCase())).map(recipe => `“${recipe.title}”`);
+    const swap = replaced.length ? ` It replaces ${replaced.length > 3 ? `${replaced.slice(0, 3).join(', ')} and ${plural(replaced.length - 3, 'more recipe')}` : new Intl.ListFormat('en').format(replaced)} here with the backup’s copy.` : '';
+    return { summary: `This backup has ${new Intl.ListFormat('en').format(holds)}.${swap} Everything else you have stays.`, apply };
   }
 }));
 document.addEventListener('click', closeMenus);
@@ -148,6 +153,9 @@ history.scrollRestoration = 'manual';
 window.scrollTo(0, history.state?.top ?? 0);
 arrive(main, { served: true });
 keepOffline();
+// A recipe someone was typing when they left is still waiting for them, as in Inventory.
+const started = draftOf('new');
+if (started) setTimeout(() => toast(started.title ? `You started “${started.title}” and haven’t saved it.` : 'You started a recipe and haven’t saved it.', { label: 'Finish it', run: () => openEditor() }), 600);
 window.addEventListener('hashchange', navigate);
 // Going back returns to the same place in the contents, so the dish has somewhere to land.
 const keepPlace = () => history.replaceState({ top: window.scrollY }, '');

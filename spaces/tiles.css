@@ -99,7 +99,8 @@
 /* Naming a link that was just pasted */
 .shell .rename { position: relative; z-index: 3; width: calc(100% + 16px); min-height: 40px; margin: 0 -8px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--ink); color: var(--face); font-size: var(--text); font-weight: 650; }
 .shell .rename:focus { outline: 0; }
-.rename::selection { background: color-mix(in srgb, var(--face) 35%, transparent); }
+.rename::selection { background: var(--face); color: var(--ink); }
+.shell .rename-hint { position: relative; z-index: 3; display: inline-block; margin: 0 0 4px -8px; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: var(--face); font-size: 12px; font-weight: 650; line-height: 1.3; }
 [data-size=wide] .list-head { display: flex; align-items: baseline; gap: 10px; }
 
 /* Clock */
@@ -153,3 +154,17 @@
 @media (max-width: 631px) and (hover: hover) and (pointer: fine) { .shell .note, .list-head { padding-right: 34px; } }
 
 @media (min-width: 346px) and (max-width: 389px) { .tile { --small-mark: 34px; } [data-size=wide][data-kind=link] .tile-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.2; } }
+
+/* Windows high contrast: colours go, so every tile, sheet and control keeps a real edge. */
+@media (forced-colors: active) {
+  .tile, .toast, .hint, .shell-note, .dialog, .menu, .find, .round, #add, .tray-space { border: 1px solid CanvasText; }
+  .tab[aria-current] .tab-name { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+}
+
+/* Titles never outgrow their tile, and break between words, not inside them. */
+:is([data-kind=link], [data-kind=clock]) .tile-title { font-size: min(calc(var(--text) + var(--grow) * 1px), max(var(--text), 13cqi)); }
+[data-size=small][data-kind=link] .tile-title { overflow-wrap: break-word; word-break: normal; }
+/* A one-word name such as a web address wraps after its dots, and each piece shrinks to fit a small tile rather than breaking mid-word. */
+[data-kind=link] .tile-title.whole[style*="--chars"], [data-size=small][data-kind=link] .tile-title[style*="--chars"] { font-size: max(11px, min(var(--text), calc((100cqi - 38px) / (var(--chars) * .64)))); }
+/* A short address never breaks inside: it shrinks, and only if it still can't fit is it cut with an ellipsis. */
+[data-kind=link] .tile-title.whole { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }

@@ -1,5 +1,5 @@
 /** Getting data in and out: CSV files, and workspaces saved by earlier versions of the app. */
-import { parseDelimited, toCsv } from '../../app-kit/csv.js';
+import { parseDelimited, toCsv, unguard } from '../../app-kit/csv.js';
 import { ValidationError, clean } from './values.js';
 import { emptyWorkspace, recordMovement, saveItem, validateItem } from './items.js';
 import { bayOf, claimBin, parseBin } from './layout.js';
@@ -18,7 +18,7 @@ export function importItems(workspace, text) {
   if (!columns.includes('name') || !columns.includes('sku')) throw new ValidationError({ file: 'The file needs “name” and “sku” columns.' });
   const result = { workspace, added: 0, updated: 0, skipped: [] };
   rows.forEach((row, index) => {
-    const input = Object.fromEntries(columns.map((name, column) => [name, row[column]]).filter(([name]) => CSV_FIELDS.includes(name)));
+    const input = Object.fromEntries(columns.map((name, column) => [name, unguard(row[column])]).filter(([name]) => CSV_FIELDS.includes(name)));
     const existing = result.workspace.items.find(item => item.sku === clean(input.sku, 40).toUpperCase());
     try {
       const { quantity } = validateItem(result.workspace, { ...existing, ...input }, existing?.id);

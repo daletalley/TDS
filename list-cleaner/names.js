@@ -42,6 +42,29 @@ function fixWord(word, { kind, business, position, last, lower }) {
   return capitalize(word);
 }
 
+const oneCase = word => /^\p{L}$/u.test(word) ? word === word.toLowerCase() : isOneCase(word);
+/**
+ * A person's name typed partly in one case, like "john SMITH": each word typed all in one case is fixed on its own,
+ * and words already written with care (Smith, McDonald, DeShawn, Mary-Kate) are kept exactly as typed.
+ */
+function mixedName(value, lower, typed) {
+  // "jOHN" is Caps Lock left on: one small letter, then capitals. Turn it round, then read the name as usual.
+  const unlocked = value.replace(/(?<!\S)\p{Ll}\p{Lu}{2,}(?!\S)/gu, word => word[0].toUpperCase() + word.slice(1).toLowerCase());
+  if (unlocked !== value) return mixedName(unlocked, lower, typed);
+  const words = value.split(/(\s+)/);
+  const real = words.filter(word => word.trim());
+  if (!real.some(oneCase)) return /\p{Ll}\p{Lu}{2}/u.test(value) ? typed : { value };
+  // A word that starts small and then shouts, like "jOHN", has no telling which part was meant.
+  if (real.some(word => !oneCase(word) && /^\P{Lu}*\p{Ll}/u.test(word))) return typed;
+  let position = -1;
+  const fixed = words.map(word => {
+    if (!word.trim()) return word;
+    position += 1;
+    return oneCase(word) ? fixWord(word, { kind: 'name', business: false, position, last: position === real.length - 1, lower }) : word;
+  });
+  return fixed.includes(null) ? typed : { value: fixed.join('') };
+}
+
 /** The particles this list writes in lowercase, as in "Anna van der Berg". Without an example there is no telling. */
 export function findParticles(values) {
   const found = new Set();
@@ -57,7 +80,7 @@ export function findParticles(values) {
  */
 export function fixCapitals(value, kind, lower = new Set()) {
   const typed = { value, question: { text: 'These capitals may be wrong.', quiet: true } };
-  if (!isOneCase(value)) return kind === 'name' && /\p{Ll}\p{Lu}{2}/u.test(value) ? typed : { value };
+  if (!isOneCase(value)) return kind === 'name' ? mixedName(value, lower, typed) : { value };
   const words = value.split(/(\s+)/);
   const real = words.filter(word => word.trim());
   const spelled = real.find(word => SPELLINGS.has(lettersOf(word)) && !/['’]/.test(word));

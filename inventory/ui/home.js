@@ -22,7 +22,7 @@ function partRow(item) {
         (status !== 'ok' || coming > 0) && h('span', { class: 'part-level' }, statusWord(item), coming > 0 && h('span', { class: 'coming', ...moves(`coming-${item.id}-${coming}`, 'fade') }, `${coming} coming`)))),
     h('div', { class: 'count-by-one', keep: `count-${item.id}` },
       h('button', { type: 'button', class: 'less', key: `less-${item.id}`, keep: `less-${item.id}`, 'aria-label': `Use one: ${item.name}`, ...usable(item.quantity > 0, () => tapStock(item.id, -1)) }, '−'),
-      h('strong', { class: `figure ${status}`, 'aria-label': `${countOf(item.quantity, item.unit)} left`, ...flies(`count-${item.id}`), ...rolls(`left-${item.id}`) }, item.quantity),
+      h('strong', { class: `figure ${status}`, style: { '--digits': String(String(item.quantity).length) }, 'aria-label': `${countOf(item.quantity, item.unit)} left`, ...flies(`count-${item.id}`), ...rolls(`left-${item.id}`) }, item.quantity),
       h('button', { type: 'button', class: 'more', key: `more-${item.id}`, keep: `more-${item.id}`, 'aria-label': `Add one: ${item.name}`, onclick: () => tapStock(item.id, 1) }, '+')));
 }
 

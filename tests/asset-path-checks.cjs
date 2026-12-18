@@ -61,7 +61,7 @@ async function serve(prefix) {
           await page.locator('#demo-run').click();
           await page.waitForFunction(() => document.querySelector('#workflow-demo').dataset.state === 'completed');
         }
-        const home = page.locator(name === 'home' ? 'a[href="./"]' : 'a[href="../"], a[href="../#work"]').locator('visible=true').first();
+        const home = page.locator(name === 'home' ? 'a[href="./"]' : 'a[href="../"], a[href="../#work"], a[href^="../#app-"]').locator('visible=true').first();
         await home.click();
         await page.waitForURL(url => url.origin + url.pathname === base);
         results.push({ mode, page: relative, passed: true });

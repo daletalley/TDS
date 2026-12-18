@@ -36,6 +36,7 @@ export function validateItem(workspace, input, itemId) {
     const text = String(input[name] ?? '').replace(/[$,\s]/g, '');
     const value = text === '' ? 0 : Number(text);
     if (!Number.isFinite(value) || value < 0 || (whole && !Number.isInteger(value))) errors[name] = whole ? 'Enter a whole number, zero or more.' : 'Enter an amount, zero or more.';
+    else if (value > 9999999) errors[name] = whole ? 'Enter a number up to 9,999,999.' : 'Enter an amount up to 9,999,999.';
     return value;
   };
   item.minimum = number('minimum', true);

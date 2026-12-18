@@ -1,5 +1,5 @@
 /** Everything that could not be settled, as a short list of plain questions in the order worth asking them. */
-import { pairKey, sameWords, suggestValue } from './lookalikes.js';
+import { pairKey, samePhone, sameWords, suggestValue } from './lookalikes.js';
 import { withMerge } from './session.js';
 
 /** More than this many of one kind are asked about as a group first. */
@@ -59,6 +59,6 @@ export function leaveAsTyped(list, items) {
 /** Every column of two rows: both values, whether they say the same thing, and which one to keep. A null pick needs a person. */
 export const compareRows = ({ list, result }, { a, b }) => list.source.columns.map((name, column) => {
   const values = { a: result.all[a].cells[column], b: result.all[b].cells[column] };
-  return { name, column, ...values, same: sameWords(values.a, values.b), ...suggestValue(values.a, values.b, result.rules[column]) };
+  return { name, column, ...values, same: sameWords(values.a, values.b) || samePhone(values.a, values.b, result.rules[column]), ...suggestValue(values.a, values.b, result.rules[column]) };
 });
 export const combine = ({ list, result }, { a, b }, values) => withMerge(list, result, b, a, values.map((value, column) => ({ row: a, column, value })));

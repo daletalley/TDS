@@ -149,7 +149,7 @@
     [220, 150, '#fff3e2', d => d.card('CHILI (mom’s)', ['beans, 2 cans', 'chili powder, some', 'ask Aunt Jo'])], [220, 130, '#ffffff', d => d.contact()], [150, 150, '#ffb36b', d => d.hand(['which tab', 'was it??'], 40)], [150, 150, '#8fe3ff', d => d.hand(['VLOOKUP', '= ???'], 40)]
   ];
   /** The papers each app replaces, in page order. The first app gathers up all of them. */
-  const JOBS = [[0, 2, 14, 22], [7, 13, 21, 11], [16, 17, 20, 4], [18, 23, 7, 6], [19, 3, 8, 9]];
+  const JOBS = [[0, 2, 14, 22], [7, 13, 21, 11], [16, 17, 20, 4], [18, 23, 7, 6], [19, 3, 8, 9], [1, 5, 10, 15]];
   // Big enough to stay crisp when a paper passes close by, small enough to sit lightly in a phone's memory.
   const CELL = innerWidth < 700 ? 320 : 448;
   function drawPapers() {
@@ -218,7 +218,7 @@
     const wanted = shape;
     drawYours();
     await Promise.all(steps.slice(1, -1).map(async (step, index) => {
-      const image = new Image(); image.src = `assets/flip/${step.dataset.page}-${wanted}.jpg?v=20261216g`;
+      const image = new Image(); image.src = `assets/flip/${step.dataset.page}-${wanted}.jpg?v=20261218a`;
       try { await image.decode(); if (wanted === shape) { upload(pages[index], image); dirty = true; } } catch { /* The dark tile stays, and the words and link still work. */ }
     }));
   }

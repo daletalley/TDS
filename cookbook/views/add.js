@@ -19,7 +19,7 @@ const isRecipe = text => /\S\s*\n\s*\S/.test(text) || text.length > 90;
  */
 export function openAdd({ query = '' } = {}) {
   let working = new AbortController();
-  const { element } = openDialog({ label: 'Add a recipe', className: 'add', build: ({ close }) => {
+  const { element } = openDialog({ label: 'Add a recipe', className: 'add', backCloses: true, build: ({ close }) => {
     const out = h('div', { class: 'add-out' });
     const status = h('p', { class: 'add-status', role: 'status' });
     const go = button('Search', () => start(), { kind: 'primary', key: 'paste-read' });
@@ -127,11 +127,12 @@ export function openAdd({ query = '' } = {}) {
         draft && h('p', { class: 'draft-note', role: 'status' }, h('span', {}, draft.title ? `You started “${draft.title}” and haven’t saved it.` : 'You started a recipe and haven’t saved it.'), linkButton('Finish it', () => swap(() => openEditor()), 'finish-draft')),
         h('div', { class: 'add-box' }, h('label', { for: 'paste' }, 'What do you want to make?'), h('div', { class: 'add-row' }, box, go),
           h('p', { class: 'muted', id: 'add-hint' }, 'Type a dish to look it up, or paste a link or a whole recipe.')),
+        // What a search finds sits right under the box it came from, above the other ways to add.
+        status, out,
         h('div', { class: 'add-ways', role: 'group', 'aria-label': 'Other ways to add a recipe' }, camera,
           h('p', { class: 'add-or', 'aria-hidden': 'true' }, 'or'),
           actionButton('camera', 'Photo or screenshot', () => camera.click(), { key: 'photo' }),
-          actionButton('pencil', 'Type it in myself', () => swap(() => openEditor()), { key: 'by-hand' })),
-        status, out)
+          actionButton('pencil', 'Type it in myself', () => swap(() => openEditor()), { key: 'by-hand' })))
     ];
   } });
   element.addEventListener('close', () => working.abort());

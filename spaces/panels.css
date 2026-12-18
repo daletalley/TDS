@@ -50,7 +50,7 @@ textarea.address { field-sizing: content; min-height: 46px; max-height: 8em; res
 .launcher { width: min(640px, calc(100vw - 32px)); margin-top: 12vh; border-radius: 30px; overflow: hidden; }
 .launcher[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .launch-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 24px; } .launch-head .icon { width: 24px; height: 24px; }
-.launcher .launch-input { flex: 1; min-height: 60px; padding: 0; border: 0 !important; background: none; font-size: var(--text-title); font-weight: 600; letter-spacing: -.02em; } .launcher .launch-input:focus { outline: 0; }
+.launcher .launch-input { flex: 1; min-height: 60px; padding: 0; border: 0 !important; background: none; font-size: var(--text-title); font-weight: 600; letter-spacing: -.02em; min-width: 0; text-overflow: ellipsis; } .launcher .launch-input:focus { outline: 0; }
 .launch-input::placeholder { color: var(--muted); opacity: 1; }
 .launch-close { min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: none; color: var(--muted); font-size: var(--text); font-weight: 650; }
 #launch-results { position: relative; padding: 0 10px; overflow: hidden auto; }

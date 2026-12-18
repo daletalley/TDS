@@ -44,11 +44,11 @@ const USE = {
       for (const { src, sizes } of manifest.icons) assert.equal(fs.readFileSync(path.join(root, app, src)).readUInt32BE(16), parseInt(sizes, 10), `${src} is the size it says`);
 
       await page.goto(base);
-      const arrow = page.getByRole('link', { name: 'Back to Talley Digital Studio' });
+      const arrow = page.getByRole('link', { name: 'Talley Digital Studio home' });
       assert.equal(new URL(await arrow.evaluate(link => link.href)).pathname, '/');
       await page.evaluate(() => { const offer = new Event('beforeinstallprompt', { cancelable: true }); offer.prompt = () => { window.asked = true; }; offer.userChoice = Promise.resolve({}); dispatchEvent(offer); });
       if (app === 'spaces') await key(page, 'settings').click();
-      await page.getByRole('button', { name: 'Install app' }).click();
+      await (app === 'spaces' ? page.getByRole('dialog', { name: 'Settings' }) : page).getByRole('button', { name: 'Install app' }).click();
       assert.equal(await page.evaluate(() => window.asked), true, 'Install asks the browser');
 
       // The files are kept once the page has settled.

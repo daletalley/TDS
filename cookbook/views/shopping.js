@@ -42,7 +42,7 @@ export function shoppingView() {
   const extraForm = h('form', { class: 'extra', 'data-move': 'extra', onsubmit: add }, h('label', { class: 'field' }, h('span', {}, empty ? 'Or jot something down' : 'Anything else?'), h('input', { name: 'extra', type: 'text', value: view.extra, oninput: event => { view.extra = event.target.value; }, key: 'extra', keep: 'extra', maxlength: 80, autocomplete: 'off', enterkeyhint: 'done', placeholder: 'Coffee' })), h('button', { class: 'button primary', type: 'submit', key: 'add-extra', keep: 'add-extra' }, 'Add'));
   return [h('div', { class: 'sheet shopping' },
     h('header', { class: 'sheet-head' },
-      h('div', {}, h('h1', { 'data-arrive': true }, 'Shopping list'), h('p', { role: 'status' }, items.length ? [rolling('got', got, String(got)), ` of ${plural(items.length, 'item')} in the basket`] : 'Nothing on it yet.')),
+      h('div', {}, h('h1', { 'data-arrive': true }, 'Shopping list'), h('p', { role: 'status' }, items.length ? [rolling('got', got, String(got)), ` of ${plural(items.length, 'item')} in the basket`] : '')),
       items.length > 0 && h('div', { class: 'actions', 'data-move': 'list-actions', 'data-enter': 'fade' },
         moreMenu([['Copy as text', () => copyText(listText(groups), 'Shopping list copied.'), 'copy'], ['Print', () => window.print(), 'print'], ['Clear list', () => change(shopping, emptyList, 'List cleared.'), 'clear']]))),
     empty ? h('div', { class: 'shopping-body nothing' },

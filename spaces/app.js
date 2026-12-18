@@ -340,7 +340,7 @@ stage.append(h('div', { class: 'first' }, h('div', { class: 'blocks' }), h('h2',
 find('find').append(icon('search'), h('span', { class: 'find-label' }, 'Search or paste a web address'), h('kbd', { 'aria-hidden': 'true' }, /Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'));
 find('add').append(icon('plus'), h('span', {}, 'Add'));
 find('settings').append('Settings');
-find('new-space').append(icon('plus'), h('span', {}, 'New space'));
+find('new-space').append(icon('plus'), h('span', {}, 'New space'), h('b', { class: 'short', 'aria-hidden': 'true' }, 'Space'));
 find('new-space').addEventListener('click', () => dialogs.folder());
 find('space-menu').append(icon('edit'), h('span', {}, 'Edit', h('span', { class: 'wide-only' }, ' space')));
 find('find').addEventListener('click', () => launcher.show());
