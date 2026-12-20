@@ -427,7 +427,7 @@
   // ---- Lines are ruled and words settle as they come into view. Everything is readable before that.
   if (!still.matches) {
     const arrive = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.remove('is-coming'); arrive.unobserve(entry.target); } }), { rootMargin: '0px 0px -4% 0px' });
-    document.querySelectorAll('.try-index li, .write h2, .write-plan, .letter, .letter-lines p, .letter-send, .write-else, .footer-inner, .footer-meta').forEach(node => {
+    document.querySelectorAll('.write h2, .write-plan, .letter, .letter-lines p, .letter-send, .write-else, .footer-inner, .footer-meta').forEach(node => {
       if (node.getBoundingClientRect().top < innerHeight) return;
       node.classList.add('is-coming'); arrive.observe(node);
     });

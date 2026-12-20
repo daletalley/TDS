@@ -302,7 +302,7 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
 /* ==== The spine: one paper surface (the visitor's room colour) and one stage (ink), joined by a single control language. ==== */
 /* Hero: a little shorter, so the work sheet's lip shows at the bottom of the first screen on a phone. */
 .try { padding-bottom: var(--gap-m); }
-.try-next { margin-top: var(--gap-m); }
+
 .try-line { max-width: 34ch; margin: 0 0 var(--gap-s); font-size: var(--t5); line-height: 1.45; font-weight: 500; text-wrap: pretty; }
 .try-index ol { margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
 .try-index li { border-bottom: 1px solid rgb(21 23 29 / .16); transition: translate .9s var(--tds-ease); }
@@ -450,8 +450,6 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
 }
 /* The hero, tightened so the client sites (and the paper after them) come sooner. */
 @media (min-width: 900px) {
-  .try-next { display: grid; grid-template-columns: minmax(0,.62fr) minmax(0,1.38fr); align-items: start; gap: var(--gap-m); }
-  .try-line { margin: 0; padding-top: 14px; }
   .try-index a { grid-template-columns: 2.4em minmax(0,.9fr) minmax(0,1.2fr) auto; padding-block: clamp(12px,1.4vw,20px); }
 }
 @media (min-width: 621px) { .try-stage { max-width: max(420px, calc((100svh - 250px) * 1.702 / .93)); } }
@@ -461,4 +459,4 @@ html:has(.letter.is-sent) { scroll-behavior: smooth; }
   .try-index a { padding-block: 11px; }
   .try-index strong { font-size: 24px; }
 }
-@media (max-width: 620px) { .try { padding-bottom: 32px; } .try-next { margin-top: 30px; } }
+@media (max-width: 620px) { .try { padding-bottom: 56px; } }
