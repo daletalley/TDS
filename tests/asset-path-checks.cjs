@@ -56,7 +56,7 @@ async function serve(prefix) {
         if (name === 'home') {
           await page.locator('main img').evaluateAll(images => images.forEach(image => { image.loading = 'eager'; }));
           await page.waitForFunction(() => [...document.images].every(image => image.complete && image.naturalWidth > 0));
-          assert.equal(await page.locator('#work .site-card').count() > 0, true);
+          assert.equal(await page.locator('#work .work').count(), 3, 'three client sites');
         } else if (name === 'automate') {
           await page.locator('#demo-run').click();
           await page.waitForFunction(() => document.querySelector('#workflow-demo').dataset.state === 'completed');

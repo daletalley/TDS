@@ -41,13 +41,16 @@
       fields.forEach(field => {
         const blank = field.required && !field.value.trim();
         // An address needs a dot after the @ (joe@gmail is a typo, not an address Dale can answer).
-        const loose = !blank && field.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(field.value.trim());
+        const value = field.value.trim(), isEmail = /^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(value);
+        // "Email or phone" takes either: an address, or a number with at least seven digits.
+        const loose = !blank && (field.hasAttribute('data-reach') ? !(isEmail || (!value.includes('@') && value.replace(/\D/g, '').length >= 7)) : field.type === 'email' && !isEmail);
         // Each field says what it needs in the letter's own voice (its data-error), not the browser's.
         const needed = field.dataset.error || 'Please fill this in.';
-        field.setCustomValidity(blank ? needed : loose ? 'Enter a valid email address.' : '');
+        const looseReason = field.hasAttribute('data-reach') ? 'Enter an email address or a phone number.' : 'Enter a valid email address.';
+        field.setCustomValidity(blank ? needed : loose ? looseReason : '');
         if (field.checkValidity()) { clearError(field); return; }
         if (!firstInvalid) firstInvalid = field;
-        const reason = field.type === 'email' && field.value ? 'Enter a valid email address.' : needed;
+        const reason = loose ? looseReason : needed;
         // A message that's already showing stays put instead of arriving again.
         if (document.getElementById(`${field.id}-error`)?.textContent === reason) return;
         clearError(field);
@@ -101,6 +104,8 @@
             // Plain form data needs no permission check from the browser first, so there is one less thing to fail.
             const body = new FormData();
             const message = { access_key: form.dataset.key, subject: subjectFor(payload), from_name: 'Talley Digital Studio website', ...payload, interest: interests[values.interest] || values.interest };
+            // Web3Forms treats "email" as the reply-to address, so a phone number travels as "phone" instead.
+            if (message.email && !String(message.email).includes('@')) { message.phone = message.email; delete message.email; }
             for (const [name, value] of Object.entries(message)) body.append(name, value);
             request = { headers: { Accept: 'application/json' }, body };
           }
@@ -146,7 +151,7 @@
       const panel = document.createElement('div');
       panel.className = 'contact-sent';
       panel.innerHTML = '<span class="sent-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h3 tabindex="-1">Message sent</h3><p data-sent-to></p><p>Need to talk sooner? Call <a href="tel:+19139404441">913-940-4441</a>.</p><button class="button button-secondary" type="button">Send another message</button>';
-      panel.querySelector('[data-sent-to]').textContent = `Thanks, ${name.trim().split(/\s+/)[0]}. Your message is on its way to Dale, who will reply to ${email.trim()}.`;
+      panel.querySelector('[data-sent-to]').textContent = `Thanks, ${name.trim().split(/\s+/)[0]}. Your message is on its way. Dale will get back to you at ${email.trim()}.`;
       panel.querySelector('button').addEventListener('click', () => {
         panel.remove();
         form.classList.remove('is-sent');
@@ -167,7 +172,7 @@
     function showDraft(values, payload) {
       const subject = subjectFor(payload);
       const lines = [
-        `Name: ${values.name}`, values.business ? `Business: ${values.business}` : undefined, `Email: ${values.email}`,
+        `Name: ${values.name}`, values.business ? `Business: ${values.business}` : undefined, `Reply to: ${values.email}`,
         values.interest ? `Project interest: ${interests[values.interest] || values.interest}` : undefined,
         values.tools ? `Current tools: ${values.tools}` : undefined, '', values.message, '', `Source: ${payload.source}`
       ].filter(line => line !== undefined);

@@ -1,0 +1,279 @@
+/* ==========================================================================
+   Talley Digital Studio: the one design system (PLAN sections 4 to 6).
+   Used by the homepage and every marketing subpage. The apps keep their own.
+
+   Breakpoints, defined once. Media queries in every stylesheet use only these
+   numbers, and site.js reads the same values from the custom properties below.
+     phone         under 600
+     medium        600 to 1023   (iPad portrait, small laptop)
+     large         1024 to 1365  (iPad landscape, laptop)
+     xlarge        1366 and up
+     short         height 500 or less (a phone on its side): no pinned scenes
+   ========================================================================== */
+
+:root {
+  --bp-medium: 600px;
+  --bp-large: 1024px;
+  --bp-xlarge: 1366px;
+  --bp-short: 500px;
+
+  /* colour: paper, ink and one house colour */
+  --paper: #f4f1ea;
+  --paper-deep: #e9e5db;
+  --field: #fffdf8;
+  --ink: #141311;
+  --ink-2: #57534b;            /* 7.0:1 on paper */
+  --rule: rgba(20, 19, 17, .14);
+  --stage: #15171d;
+  --stage-ink: #f4f1ea;
+  --stage-2: #a3a39d;          /* 7.4:1 on stage */
+  --house: #c63b22;            /* Kansas City brick red, used sparingly */
+  --house-ink: #fbf3ea;
+
+  /* type: one family, six sizes, in rem so Larger Text works */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Display", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Display sizes also respect screen height, so a phone on its side still shows the whole headline,
+     and screen width, so with Larger Text the longest word ("businesses.", "Squarespace.") still fits on a phone.
+     At normal text sizes the width cap never binds. */
+  --t1: min(clamp(3rem, 1.5rem + 6.4vw, 9rem), max(2.5rem, calc(var(--vh) * 14)), calc((100vw - 2 * var(--gutter)) / 5.6));
+  --t2: min(clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem), max(2rem, calc(var(--vh) * 11)), calc((100vw - 2 * var(--gutter)) / 6.4));
+  --t3: min(clamp(1.75rem, 1.25rem + 1.9vw, 2.75rem), calc((100vw - 2 * var(--gutter)) / 5.6));
+  --t4: clamp(1.25rem, 1.1rem + .6vw, 1.625rem);
+  --t5: 1.125rem;
+  --t6: .9375rem;
+
+  /* space and grid */
+  --gutter: 20px;
+  --gap: 12px;
+  --section: 72px;
+  --max: 1440px;
+  --bar-h: 56px;
+  --bar-top: 8px;
+
+  /* surfaces */
+  --radius: 16px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 1px rgba(20,19,17,.05), 0 4px 10px -2px rgba(20,19,17,.06), 0 28px 56px -20px rgba(20,19,17,.30);
+
+  /* motion: four timings, one curve */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --t-press: 120ms;
+  --t-hover: 200ms;
+  --t-menu: 300ms;
+  --t-reveal: 480ms;
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  /* A screen height that never moves with Safari's address bar. site.js pins it in px; 1svh is the fallback. */
+  --vh: var(--svh, 1svh);
+}
+@media (min-width: 600px)  { :root { --gutter: 40px; --gap: 20px; --section: 96px; --bar-h: 64px; --bar-top: 12px; --t5: 1.1875rem; } }
+@media (min-width: 1024px) { :root { --gutter: 56px; --gap: 24px; --section: 120px; --bar-top: 16px; --t5: 1.25rem; } }
+@media (min-width: 1366px) { :root { --gutter: 72px; } }
+
+/* iPhone and iPad text size (Settings > Display > Text Size) moves every rem on the page. */
+@supports (font: -apple-system-body) {
+  @media (pointer: coarse) { html { font: -apple-system-body; } }
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- one button, one text link ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  min-height: 48px; padding: 0 1.375rem; border: 0; border-radius: var(--radius-sm);
+  background: var(--ink); color: var(--paper);
+  font: 600 1.0625rem/1 var(--sans); letter-spacing: -.015em; white-space: nowrap; text-decoration: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t-press) var(--ease), background-color var(--t-hover) var(--ease);
+}
+@media (hover: hover) { .btn:hover { background: #2c2a26; } }
+.btn:active { transform: scale(.97); }
+.btn:disabled { cursor: default; opacity: .55; transform: none; }
+.btn:focus-visible, .link:focus-visible { outline: 3px solid var(--house); outline-offset: 3px; }
+.link {
+  display: inline-flex; align-items: center; gap: .35em; min-height: 44px;
+  color: inherit; font-weight: 600; letter-spacing: -.015em; text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.link u {
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .28em;
+  text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+  transition: text-decoration-color var(--t-hover) var(--ease);
+}
+@media (hover: hover) { .link:hover u { text-decoration-color: currentColor; } }
+.arrow { display: inline-block; font-weight: 500; text-decoration: none; }
+
+/* ==========================================================================
+   Topbar: a solid frosted bar. It never changes colour and never animates
+   its size; it only slides away on the way down and back on the way up.
+   ========================================================================== */
+.tds-scrim { /* keeps the clock readable on a Home Screen page when the bar is away */
+  position: fixed; z-index: 60; inset: 0 0 auto; height: var(--safe-t); pointer-events: none;
+  background: rgba(244, 241, 234, .92);
+}
+.tds-bar {
+  position: fixed; z-index: 50; left: 0; right: 0; top: calc(var(--bar-top) + var(--safe-t));
+  pointer-events: none; font-family: var(--sans); color: var(--ink);
+  transition: transform var(--t-hover) var(--ease);
+}
+.tds-bar.is-away { transform: translateY(calc(-100% - var(--bar-top) - var(--safe-t) - 8px)); }
+.tds-bar__in {
+  pointer-events: auto; position: relative;
+  max-width: calc(var(--max) - 2 * var(--gutter) + 24px); margin-inline: auto;
+  margin-left: max(calc(var(--gutter) - 12px + var(--safe-l)), calc((100% - var(--max)) / 2 + var(--gutter) - 12px));
+  margin-right: max(calc(var(--gutter) - 12px + var(--safe-r)), calc((100% - var(--max)) / 2 + var(--gutter) - 12px));
+  min-height: var(--bar-h); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
+  padding: 4px 4px 4px 12px; border-radius: 16px;
+  background: rgba(244, 241, 234, .86);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgba(20,19,17,.07), 0 6px 24px -12px rgba(20,19,17,.25);
+}
+@media (min-width: 600px) { .tds-bar__in { padding: 0 8px 0 12px; } }
+@media (prefers-reduced-transparency: reduce) { .tds-bar__in { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tds-bar__in { background: rgba(244, 241, 234, .97); } }
+
+.tds-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; padding-right: 4px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.tds-brand b { font: 800 1.25rem/1 var(--display); letter-spacing: -.05em; }
+.tds-brand span { display: none; font-size: .9375rem; color: var(--ink-2); letter-spacing: -.01em; white-space: nowrap; }
+@media (min-width: 600px) { .tds-brand span { display: inline; } }
+
+.tds-nav { display: none; }
+.tds-nav a { color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.tds-nav__more { display: none; }
+@media (min-width: 1024px) { html .tds-nav .tds-nav__more { display: none; } }
+.tds-bar__end { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.tds-call, .tds-menu {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 0; background: none;
+  color: var(--ink); font: 500 1rem/1 var(--sans); letter-spacing: -.012em; text-decoration: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tds-call svg { display: none; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.tds-menu { display: none; }
+.js .tds-menu { display: inline-flex; }
+.tds-bar .btn { min-height: 44px; padding: 0 1em; font-size: 1rem; }
+/* With enlarged text the bar controls grow only as far as the screen allows, so the bar never clips. */
+.tds-bar :is(.btn, .tds-call, .tds-menu) { font-size: min(1rem, max(16px, 4.6vw)); }
+/* Phones: Call, Menu and Get a quote share the bar. On the narrowest, Call is a phone icon (its name stays "Call 913-940-4441"). */
+@media (max-width: 599px) { .tds-call, .tds-menu { padding: 0 10px; } .tds-bar .btn { padding: 0 .875em; } }
+@media (max-width: 339px) {
+  .tds-call { justify-content: center; min-width: 44px; padding: 0; }
+  .tds-call svg { display: block; }
+  .tds-call span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (min-width: 600px) { .tds-bar .btn { min-height: 48px; padding: 0 1.25rem; } }
+:is(.tds-brand, .tds-nav a, .tds-call, .tds-menu):focus-visible { outline: 3px solid var(--house); outline-offset: 2px; border-radius: 8px; }
+
+/* Without JavaScript, phones and iPads get the links on a second row instead of a menu. */
+html:not(.js) .tds-nav { display: flex; flex-wrap: wrap; order: 3; width: 100%; margin: 0 -4px; }
+html:not(.js) .tds-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-weight: 500; }
+
+@media (min-width: 1024px) {
+  .tds-bar__in { flex-wrap: nowrap; }
+  html .tds-nav { display: flex; order: 0; width: auto; margin: 0 auto; gap: 4px; }
+  .tds-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 1rem; font-weight: 500; letter-spacing: -.012em; }
+  .tds-nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .35em; }
+  .tds-bar__end { margin-left: 0; }
+  .js .tds-menu { display: none; }
+}
+
+/* The phone and iPad menu: a sheet that drops out of the bar. */
+@media (max-width: 1023px) {
+  .js .tds-nav {
+    display: flex; flex-direction: column;
+    position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+    padding: 8px; border-radius: 16px; background: var(--paper);
+    box-shadow: inset 0 0 0 1px rgba(20,19,17,.07), 0 24px 48px -16px rgba(20,19,17,.35);
+    visibility: hidden; opacity: 0; transform: translateY(-6px);
+    transition: opacity var(--t-menu) var(--ease), transform var(--t-menu) var(--ease), visibility 0s linear var(--t-menu);
+    max-height: calc(var(--vh) * 100 - var(--bar-h) - var(--bar-top) - var(--safe-t) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .js.menu-open .tds-nav { visibility: visible; opacity: 1; transform: none; transition: opacity var(--t-menu) var(--ease), transform var(--t-menu) var(--ease), visibility 0s; }
+  @media (prefers-reduced-motion: reduce) { .js .tds-nav, .js.menu-open .tds-nav { transition: none; transform: none; } }
+  .js .tds-nav a { display: flex; align-items: center; min-height: 52px; padding: 0 12px; border-radius: 10px; font: 700 1.625rem/1.1 var(--display); letter-spacing: -.03em; }
+  .js .tds-nav .tds-nav__more { display: flex; min-height: 48px; font: 500 1.0625rem/1.2 var(--sans); letter-spacing: -.012em; color: var(--ink-2); }
+  .js .tds-nav .tds-nav__more:first-of-type { margin-top: 10px; border-top: 1px solid var(--rule); border-radius: 0 0 10px 10px; padding-top: 6px; min-height: 54px; }
+  @media (hover: hover) { .js .tds-nav a:hover { background: var(--paper-deep); } }
+}
+
+/* ==========================================================================
+   Footer: light, calm, with Snake living in the corner.
+   ========================================================================== */
+.tds-foot {
+  position: relative; isolation: isolate; overflow: hidden;
+  border-top: 1px solid var(--rule); background: var(--paper); color: var(--ink);
+  font-family: var(--sans); letter-spacing: -.011em;
+  padding-top: 56px; padding-bottom: calc(32px + var(--safe-b));
+}
+.tds-foot a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.tds-foot a:focus-visible, .tds-foot button:focus-visible { outline: 3px solid var(--house); outline-offset: 2px; border-radius: 6px; }
+.tds-foot__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 32px; width: 100%; max-width: var(--max); margin-inline: auto; padding-left: calc(var(--gutter) + var(--safe-l)); padding-right: calc(var(--gutter) + var(--safe-r)); }
+.tds-foot__brand { grid-column: 1 / -1; }
+.tds-foot__brand b { font: 800 1.5rem/1 var(--display); letter-spacing: -.05em; }
+.tds-foot__brand p { margin: 12px 0 0; max-width: 26ch; color: var(--ink-2); font-size: var(--t6); line-height: 1.45; }
+.tds-foot__col { grid-column: span 6; display: flex; flex-direction: column; font-size: var(--t6); }
+.tds-foot__col a, .tds-foot__col span { min-height: 44px; display: flex; align-items: center; }
+.tds-foot__col span { color: var(--ink-2); }
+@media (hover: hover) { .tds-foot__col a:hover { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1.5px; } }
+.tds-foot__base {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px;
+  padding-top: 16px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: var(--t6);
+}
+.tds-foot__base a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .3em; }
+.tds-foot__base .snake-open {
+  display: inline-flex; align-items: center; gap: .45em; min-height: 44px; padding: 0; border: 0; background: none;
+  color: var(--ink); font: 600 var(--t6)/1 var(--sans); letter-spacing: -.012em; cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .3em; text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+}
+.tds-foot__base .snake-open svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tds-foot .hero-ambient { right: 0; bottom: 0; width: min(440px, 100%); height: 200px; }
+.tds-foot .snake-field { opacity: .18; }
+@media (min-width: 600px) {
+  .tds-foot__col { grid-column: span 4; }
+}
+@media (min-width: 1024px) {
+  .tds-foot { padding-top: 72px; }
+  .tds-foot__brand { grid-column: 1 / span 5; }
+  .tds-foot__col { grid-column: span 2; }
+  .tds-foot__col:nth-of-type(1) { grid-column: 7 / span 2; }
+}
+
+/* ==========================================================================
+   Contact form messages (contact.js), shared by the homepage and /automate/.
+   ========================================================================== */
+.form-status { margin: 12px 0 0; font-size: 1rem; line-height: 1.4; color: var(--ink); }
+.form-status:empty { display: none; }
+.form-status[data-kind="error"], .field-error { color: #a3261a; }
+.field-error { display: block; margin-top: 6px; font-size: .9375rem; font-weight: 500; }
+.spinner { width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tds-spin .7s linear infinite; }
+@keyframes tds-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+
+/* ==========================================================================
+   Subpages: their content stays; their buttons become the one button.
+   ========================================================================== */
+body:not(.home) .button {
+  min-height: 48px; padding: 0 1.375rem; border-radius: var(--radius-sm); border: 1px solid transparent;
+  font: 600 1.0625rem/1 var(--sans); letter-spacing: -.015em; box-shadow: none; text-shadow: none;
+  transition: scale 420ms var(--spring), background-color var(--t-hover) var(--ease);
+}
+body:not(.home) .button-primary, body:not(.home) .button-primary:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); background-image: none; }
+@media (hover: hover) { body:not(.home) .button-primary:hover { background: #2c2a26; } }
+body:not(.home) .button-secondary { background: transparent; color: var(--ink); border-color: rgba(20,19,17,.4); }
+body:not(.home) .button:active:not(:disabled) { scale: .96; transform: none; transition-duration: var(--t-press); }
+:root { --spring: linear(0, .006, .025 2.8%, .101 6.1%, .539 18.9%, .721 25.3%, .849 31.5%, .937 38.1%, .968 41.8%, .991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1); }
+body:not(.home) .skip-link { z-index: 70; }
+/* one-time reveal, shared */
+.reveal { transition: opacity var(--t-reveal) var(--ease), transform var(--t-reveal) var(--ease); }
+.reveal.is-waiting { opacity: 0; transform: translateY(24px); }
+@media (prefers-reduced-motion: reduce) { .reveal.is-waiting { transform: none; } }
+/* the bar floats; the subpages keep their first section clear of it */
+body:not(.home) { padding-top: calc(var(--bar-top) + var(--bar-h) + var(--safe-t) + 8px); }
+
+/* Subpages keep the display sizes they were designed with (style.css), height-capped the same way. */
+body:not(.home) {
+  --t1: min(13vw, clamp(3.125rem, 8vw, 7.5rem), max(2.5rem, calc(var(--vh) * 14)));
+  --t2: min(10.4vw, clamp(2.375rem, 5.4vw, 5.25rem), max(2rem, calc(var(--vh) * 11)));
+}

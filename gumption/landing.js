@@ -3,17 +3,12 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Sections rise in as they scroll into view.
-  const reveals = document.querySelectorAll(".reveal");
+  const reveals = document.querySelectorAll(".g-reveal");
   if (reduce || !("IntersectionObserver" in window)) reveals.forEach(el => el.classList.add("in"));
   else {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
     reveals.forEach(el => io.observe(el));
   }
-
-  // The header gets a glass background once the page moves.
-  const nav = document.querySelector(".nav");
-  const onScroll = () => nav.classList.toggle("stuck", scrollY > 8);
-  addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   // The hero phone leans toward the pointer.
   const tilt = document.querySelector(".tilt");

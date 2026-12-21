@@ -36,10 +36,11 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 
 .skip { position: absolute; left: 12px; top: -60px; z-index: 10; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; }
 .skip:focus { top: 12px; }
+/* The app's own pages: a bar at the top of the page content, under the one site header. */
 .nav {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 18px 24px;
+  margin: 0 0 8px;
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--rule);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -52,12 +53,13 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .home-arrow svg { transition: translate .25s cubic-bezier(.2,.8,.2,1); }
 .home-arrow:hover svg { translate: 0 -2px; }
 @media (display-mode: standalone) { .home-arrow { display: none; } }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); font-weight: 600; }
 .brand:hover { text-decoration: none; }
 .brand img { width: 32px; height: 32px; border-radius: 8px; }
 .nav-links { display: flex; gap: 20px; font-size: 0.9375rem; }
 .nav-links a { color: var(--secondary); }
 .nav-links a[aria-current="page"] { color: var(--text); font-weight: 600; }
+.brand[aria-current="page"] { cursor: default; }
 
 main { max-width: 720px; margin: 0 auto; padding: 16px 24px 64px; }
 h1 { font-size: min(2.5rem, 13vw); overflow-wrap: anywhere; line-height: 1.1; letter-spacing: -0.02em; margin: 24px 0 8px; }
@@ -104,7 +106,7 @@ summary::after { content: "+"; color: var(--accent); font-weight: 400; font-size
 details[open] summary::after { content: "–"; }
 details p, details ul { margin-top: 10px; color: var(--secondary); }
 
-footer {
+footer:not(.tds-foot) {
   max-width: 720px;
   margin: 0 auto;
   padding: 24px;
@@ -115,8 +117,8 @@ footer {
   flex-wrap: wrap;
   gap: 8px 20px;
 }
-footer a { color: var(--secondary); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
-footer .studio { color: var(--text); }
+footer:not(.tds-foot) a { color: var(--secondary); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+footer:not(.tds-foot) .studio { color: var(--text); }
 
 /* Try-it demo */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -184,12 +186,12 @@ footer .studio { color: var(--text); }
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 @media (forced-colors: active) { .soon-dot { background: CanvasText; } }
 /* The smallest phones: the name and the links share one row without touching. */
-@media (max-width: 360px) { .nav { padding-inline: 16px; gap: 12px; } .nav-links { gap: 14px; } .brand { gap: 8px; } .brand img { width: 28px; height: 28px; } }
+@media (max-width: 360px) { .nav { gap: 12px; } .nav-links { gap: 14px; } .brand { gap: 8px; } .brand img { width: 28px; height: 28px; } }
 /* Small tag text keeps 4.5:1 on its tint. */
 @media (prefers-color-scheme: light) { .tag:not(.warn):not(.hint) { color: #a3360a; } }
 .lede { text-wrap: balance; }
 /* iPhone: the header and footer links are full-size tap targets. */
-.nav-links a, footer a { display: inline-block; padding-block: 11px; margin-block: -11px; }
+.nav-links a, footer:not(.tds-foot) a { display: inline-block; padding-block: 11px; margin-block: -11px; }
 /* The long support address wraps instead of pushing the page sideways at large text sizes. */
 a[href^="mailto:"] { overflow-wrap: anywhere; }
 /* Small phones: the five energy levels stay one Empty-to-Great row, and the badge stays one line. */

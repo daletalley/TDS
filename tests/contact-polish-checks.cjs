@@ -38,7 +38,10 @@ async function contactCheck(page, route, width) {
     await form.locator('[name="business"]').fill('Fictional & Co');
     await form.locator('[name="tools"]').fill('Example calendar + email');
   } else {
-    await form.locator('[name="interest"]').selectOption('website');
+    // The homepage asks less: the "Get a quote" button says it's about a website, and the business name is optional.
+    await page.locator('.hero a.btn[data-interest="website"]').click();
+    assert.equal(await form.locator('[name="interest"]').inputValue(), 'website');
+    await form.locator('[name="business"]').fill('Fictional & Co');
   }
   await email.fill('not-an-email');
   const originalMessage = 'A website & a follow-up.\nKeep + signs, a question mark? and <sample> literal.';
@@ -48,6 +51,11 @@ async function contactCheck(page, route, width) {
   assert.equal(await email.getAttribute('aria-invalid'), 'true');
   assert.match(await status.innerText(), /highlighted fields/i);
 
+  if (!automation) {
+    // One field takes an email or a phone number.
+    await email.fill('(913) 555-0100');
+    assert.equal(await email.evaluate(element => element.checkValidity()), true, 'A phone number is a fine way to be reached');
+  }
   await email.fill('morgan@example.com');
   assert.equal(await email.getAttribute('aria-invalid'), null);
   await keyboardSubmit(page, form);
@@ -76,7 +84,7 @@ async function contactCheck(page, route, width) {
   const body = mailto.searchParams.get('body');
   assert(body.includes(originalMessage));
   assert(body.includes('Name: Morgan O’Neil & Co'));
-  assert(body.includes('Email: morgan@example.com'));
+  assert(body.includes('Reply to: morgan@example.com'));
   assert(body.includes(automation ? 'Source: /automate' : 'Source: /'));
   if (automation) {
     assert(body.includes('Business: Fictional & Co'));
@@ -99,10 +107,10 @@ async function contactCheck(page, route, width) {
   assert(new URL(await openEmail.getAttribute('href')).searchParams.get('body').includes(' Revised.'));
   assert.equal(await heading.evaluate(element => element === document.activeElement), true);
   if (!automation) {
-    await form.locator('[name="interest"]').selectOption('software');
-    assert.equal(await draft.isVisible(), false, 'Changing service also invalidates the snapshot.');
+    await form.locator('[name="business"]').fill('Fictional Garage');
+    assert.equal(await draft.isVisible(), false, 'Changing the business also invalidates the snapshot.');
     await keyboardSubmit(page, form);
-    assert(new URL(await openEmail.getAttribute('href')).searchParams.get('body').includes('Project interest: Custom software'));
+    assert(new URL(await openEmail.getAttribute('href')).searchParams.get('body').includes('Business: Fictional Garage'));
   }
   console.log(`PASS ${automation ? 'Automation' : 'Home'} ${width}px: validation, result focus/action, exact mailto, and edit invalidation.`);
 }
@@ -182,7 +190,7 @@ async function hoverCheck(page, route, selector) {
     const motionPage = await motionContext.newPage();
     motionPage.on('pageerror', error => errors.push(error.message));
     for (const [route, selector] of [
-      ['/', '.hero-actions .button-primary'],
+      ['/', '.hero .actions .btn'],
       ['/automate/', '.hero-actions .button-primary']
     ]) await hoverCheck(motionPage, route, selector);
     await motionContext.close();

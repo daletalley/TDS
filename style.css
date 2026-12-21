@@ -1,12 +1,12 @@
 /* The only text sizes on the website, largest to smallest. */
 :root {
-  /* The two largest sizes also answer to the screen's height, so a phone on its side still sees more than one headline. */
-  --t1: min(13vw,clamp(50px,8vw,120px),max(40px,14svh));
-  --t2: min(10.4vw,clamp(38px,5.4vw,84px),max(32px,11svh));
-  --t3: clamp(24px,3.2vw,46px);
-  --t4: clamp(20px,2vw,28px);
-  --t5: 18px;
-  --t6: 14px;
+  /* The two largest sizes also answer to the screen's height, so a phone on its side still sees more than one headline. In rem, so Larger Text works. */
+  --t1: min(13vw,clamp(3.125rem,8vw,7.5rem),max(2.5rem,14svh));
+  --t2: min(10.4vw,clamp(2.375rem,5.4vw,5.25rem),max(2rem,11svh));
+  --t3: clamp(1.5rem,3.2vw,2.875rem);
+  --t4: clamp(1.25rem,2vw,1.75rem);
+  --t5: 1.125rem;
+  --t6: .875rem;
 }
 /* Marketing layouts. All visual values come from shared.css. */
 .container { width: min(var(--tds-content),calc(100% - var(--tds-gutter) * 2)); margin-inline: auto; }

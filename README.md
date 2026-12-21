@@ -77,6 +77,7 @@ PLAYWRIGHT_MODULE=/path/to/node_modules/playwright node tests/browser-checks.cjs
 | `browser-checks.cjs` | Every page at six widths, links, old addresses, contact form, automation example |
 | `asset-path-checks.cjs` | The site at a root address and in a subfolder |
 | `experience-checks.cjs` | Keyboard menu, 200% text, and JavaScript turned off |
+| `home-checks.cjs` | Homepage sections, the paper scene with and without motion, the form, at five screen sizes |
 | `motion-checks.cjs` | Navigation hiding and reduced motion |
 | `contact-polish-checks.cjs` | Contact form focus and email drafts |
 
@@ -86,4 +87,6 @@ Optional settings: `TDS_PREVIEW_URL`, `TDS_BROWSER`, `TDS_BROWSER_PATH`, `TDS_OU
 
 ## Homepage
 
-`home.css` and `home.js` run only on the homepage. `home.js` draws the sample website for whatever name is typed (five designs in `LOOKS`, the words that pick one in `GUESS`) and nothing else. `flip.js` is the falling paperwork that turns into the apps: pictures come from `assets/flip` (a wide and a tall one for each app), and the order comes from the `.flip-step` blocks in `index.html`. The typed name is only copied into the contact note. Check it with `node tests/home-checks.cjs`.
+`site.css` and `site.js` are shared by every marketing page: the design tokens (type sizes in rem, colours, spacing, motion timings, breakpoints 600/1024/1366 and short screens up to 500px tall), the top bar and menu, the footer, the one button style and the one-time reveals. `site.js` reads the breakpoints from the CSS, so they are defined once.
+
+`home.css` and `home.js` run only on the homepage. The paper scene in Apps (`.scene`) is pinned for about 1.4 screens: browsers with scroll-driven animations run it on the page scroll, others get `home.js` setting the same animations' time from the scroll position. It never moves on its own, and with reduced motion or a short screen it is simply the landed row of app icons. Where each scrap rests in the pile is `PILE` in `home.js`; the scrap pictures are `assets/flip/scraps-sprite.webp`, and the client and app screenshots are in `assets/work` and `assets/flip`. Check it with `node tests/home-checks.cjs`.
