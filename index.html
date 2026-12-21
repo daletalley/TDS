@@ -27,7 +27,7 @@
   <script>document.documentElement.classList.add('js');document.documentElement.style.setProperty('--svh',innerHeight/100+'px');</script>
   <link rel="preload" as="image" href="assets/work/dale-d-900.webp" imagesrcset="assets/work/dale-d-900.webp 900w, assets/work/dale-d.webp 1800w" imagesizes="(min-width: 1024px) 64vw, (min-width: 600px) 860px, 460px">
   <link rel="stylesheet" href="site.css?v=20261221u">
-  <link rel="stylesheet" href="home.css?v=20261221x">
+  <link rel="stylesheet" href="home.css?v=20261221s1">
   <link rel="stylesheet" href="snake.css?v=20261221s">
   <script src="site.js?v=20261221s" defer></script>
   <script src="home.js?v=20261221u" defer></script>
@@ -131,7 +131,57 @@
           <li><a class="offer__row" href="automate/"><h2 class="t2">Automation</h2><p class="t4">Replies and follow-ups that send themselves.</p><span class="go" aria-hidden="true">→</span></a></li>
           <li><a class="offer__row" href="#apps"><h2 class="t2">Custom apps</h2><p class="t4">Small tools that replace the paper.</p><span class="go" aria-hidden="true">↓</span></a></li>
         </ul>
-        <p class="offer__terms t4"><b>You approve the price before I start.</b> Half to book, half at launch.</p>
+        <p class="eyebrow" id="how-title">How it works</p>
+        <ol class="steps" aria-labelledby="how-title">
+          <li class="step step--one reveal">
+            <span class="step__num" aria-hidden="true">1</span>
+            <h3 class="step__name">Tell me what you need</h3>
+            <p>Call or write. If you already have a site, send me the address.</p>
+          </li>
+          <li class="step step--two reveal">
+            <span class="step__num" aria-hidden="true">2</span>
+            <h3 class="step__name">Get a written price</h3>
+            <p>You approve it before any work starts. Half books the work.</p>
+          </li>
+          <li class="step step--three reveal">
+            <span class="step__num" aria-hidden="true">3</span>
+            <h3 class="step__name">Go live</h3>
+            <p>I show you how to use it. The other half is due at launch.</p>
+          </li>
+        </ol>
+
+        <div class="plan" aria-labelledby="plan-title">
+          <div class="plan__card reveal">
+            <p class="plan__tag">Most asked for</p>
+            <h3 class="plan__name" id="plan-title">Website refresh</h3>
+            <p class="plan__price"><small>from</small> $950</p>
+            <ul class="plan__list">
+              <li>Updated design that works on phones</li>
+              <li>Clear call, directions, and contact buttons</li>
+              <li>Price agreed before work starts</li>
+              <li>Half to book, half at launch</li>
+            </ul>
+            <div class="plan__go">
+              <a class="btn btn--light" href="#contact">Get a quote</a>
+              <a class="link" href="tel:+19139404441"><u>Or call 913-940-4441</u></a>
+            </div>
+          </div>
+          <div class="plan__side">
+            <a class="plan__tile reveal" href="kansas-city-web-design/">
+              <h3>New website</h3>
+              <p>Priced by how many pages you need and what the site has to do.</p>
+              <span class="go" aria-hidden="true">→</span>
+            </a>
+            <a class="plan__tile reveal" href="automate/">
+              <h3>Automation</h3>
+              <p>Setup is quoted for your workflow. Ongoing help is optional.</p>
+              <span class="go" aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+        <ul class="chips" aria-label="Things I make">
+          <li>Small-business sites</li><li>Site refreshes</li><li>Squarespace</li><li>Click to call</li><li>Hours and directions</li><li>Auto shop sites</li><li>Auto-replies</li><li>Follow-up reminders</li><li>Inventory</li><li>Customer list cleanup</li><li>Custom apps</li>
+        </ul>
       </div>
     </section>
 
@@ -205,6 +255,30 @@
           <p class="t4 muted">There’s no agency in the middle, so the person you call is the person doing the work.</p>
           <a class="about__phone" href="tel:+19139404441">913-940-4441</a>
         </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap grid">
+        <div class="faq__main">
+          <h2 class="t2" id="faq-title">Common questions</h2>
+          <div class="faq-list">
+            <details><summary>How much does a website cost?</summary><p>A refresh of a small site starts at $950. A new site depends on how many pages you need and what it has to do. You get a written price before any work starts.</p></details>
+            <details><summary>How do I pay?</summary><p>Half to book the work, half when the site launches.</p></details>
+            <details><summary>I already have a website. Can you fix it?</summary><p>Usually. Send me the address and I’ll tell you whether a refresh will do or it needs a new site.</p></details>
+            <details><summary>Do I have to use a certain website builder?</summary><p>No. I can write a site from scratch or work in a builder like Squarespace. We pick what suits how you’ll use it.</p></details>
+            <details><summary>What do you need from me?</summary><p>Your hours, your services, and some photos of your place and your work. Phone photos are fine to start.</p></details>
+            <details><summary>Do you only work in Kansas City?</summary><p>No. I’m in the Kansas City area, and the work can be done by phone and email wherever you are.</p></details>
+            <details><summary>Does automation mean AI?</summary><p>No. Most workflows are simple rules and templates, built on the tools you already use.</p></details>
+            <details><summary>What happens after it’s live?</summary><p>I show you how to use it. If something needs fixing, you call me, the person who built it. Ongoing help is available if you want it.</p></details>
+          </div>
+        </div>
+        <aside class="faq__call reveal" aria-label="Call Dale">
+          <p class="faq__call-k">Rather talk?</p>
+          <p class="faq__call-h">I answer my own phone.</p>
+          <a class="btn btn--light" href="tel:+19139404441">Call 913-940-4441</a>
+          <a class="link" href="#contact"><u>Or get a quote in writing</u> <span class="arrow" aria-hidden="true">↓</span></a>
+        </aside>
       </div>
     </section>
 

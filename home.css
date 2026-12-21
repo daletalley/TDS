@@ -345,6 +345,97 @@ button, input, textarea { font: inherit; color: inherit; }
   .app--cellwise .app__shot picture { aspect-ratio: 16 / 8.2; }
 }
 
+/* ---------- how it works, the plan, and what I make ---------- */
+.eyebrow { margin-top: clamp(56px, 8vw, 104px); font: 600 .8125rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+.steps { list-style: none; padding: 0; margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.step {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 11rem; padding: 24px; border-radius: var(--radius);
+  background: var(--paper-deep); color: var(--ink);
+}
+.step__num { position: absolute; top: 8px; right: 18px; font: 800 clamp(4.5rem, 3rem + 6vw, 9.5rem)/1 var(--display); letter-spacing: -.06em; opacity: .16; }
+.step__name { font: 700 var(--t3)/1.02 var(--display); letter-spacing: -.035em; max-width: 11ch; }
+.step p { margin-top: 10px; max-width: 30ch; font-size: var(--t5); line-height: 1.4; color: var(--ink-2); }
+.step--one { background: var(--house); color: var(--house-ink); }
+.step--one p { color: color-mix(in srgb, var(--house-ink) 88%, transparent); }
+.step--two { background: var(--stage); color: var(--stage-ink); }
+.step--two p { color: var(--stage-2); }
+.step--two .step__num, .step--one .step__num { opacity: .2; }
+@media (min-width: 600px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .step { min-height: 19rem; } }
+@media (min-width: 600px) and (max-width: 1023px) { .step { padding: 20px; } .step__name { font-size: min(var(--t3), 1.75rem); } }
+
+.plan { margin-top: var(--gap); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.plan .btn, .faq__call .btn { white-space: normal; text-align: center; line-height: 1.15; padding-block: .6em; max-width: 100%; }
+.plan__card {
+  position: relative; overflow: hidden; padding: 28px 24px 24px; border-radius: var(--radius);
+  background: radial-gradient(120% 80% at 100% 0%, rgba(198,59,34,.55), transparent 60%), var(--stage);
+  color: var(--stage-ink); box-shadow: var(--shadow);
+}
+.plan__tag { display: inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(244,241,234,.12); font: 600 .8125rem/1 var(--sans); letter-spacing: .04em; }
+.plan__name { margin-top: 20px; font: 700 var(--t3)/1 var(--display); letter-spacing: -.035em; }
+.plan__price { margin-top: 6px; font: 800 min(var(--t1), 22vw)/.95 var(--display); letter-spacing: -.055em; }
+.plan__price small { font: 500 var(--t5)/1 var(--sans); letter-spacing: -.01em; color: var(--stage-2); vertical-align: .9em; margin-right: .2em; }
+.plan__list { list-style: none; padding: 20px 0 0; margin-top: 22px; border-top: 1px dashed rgba(244,241,234,.28); display: grid; gap: 10px; }
+.plan__list li { position: relative; padding-left: 30px; font-size: var(--t5); line-height: 1.35; }
+.plan__list li::before { content: ""; position: absolute; left: 2px; top: .3em; width: 16px; height: 9px; border: solid var(--stage-ink); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); opacity: .9; }
+.plan__go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 28px; }
+.btn--light { background: var(--stage-ink); color: var(--ink); }
+@media (hover: hover) { .btn--light:hover { background: #fff; } }
+.plan__go .link { color: var(--stage-ink); }
+.plan__side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+.plan__tile {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 11rem;
+  padding: 24px 64px 24px 24px; border-radius: var(--radius); border: 1px solid var(--rule); background: var(--field);
+  transition: border-color var(--t-hover) var(--ease);
+}
+.plan__tile h3 { font: 700 var(--t3)/1 var(--display); letter-spacing: -.035em; }
+.plan__tile p { margin-top: 10px; max-width: 32ch; font-size: var(--t5); line-height: 1.4; color: var(--ink-2); }
+.plan__tile .go { position: absolute; top: 20px; right: 22px; font: 400 2rem/1 var(--sans); transition: transform var(--t-hover) var(--ease); }
+@media (hover: hover) { .plan__tile:hover { border-color: var(--ink); } .plan__tile:hover .go { transform: translateX(6px); } }
+.plan__tile:focus-visible { outline: 3px solid var(--house); outline-offset: 3px; }
+@media (min-width: 1024px) {
+  .plan { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .plan__card { padding: 40px 40px 36px; }
+  .plan__list { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+}
+@media (min-width: 600px) and (max-width: 1023px) { .plan__side { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.chips { list-style: none; padding: 0; margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--field); font-size: .9375rem; font-weight: 500; letter-spacing: -.01em; color: var(--ink-2); }
+
+/* ---------- common questions, with a call card beside them ---------- */
+.faq { border-top: 1px solid var(--rule); }
+.faq .grid { row-gap: 40px; align-items: start; }
+.faq__main, .faq__call { grid-column: 1 / -1; }
+.faq .faq-list { margin-top: 28px; border-top: 1px solid var(--rule); }
+.faq .faq-list details { border-bottom: 1px solid var(--rule); }
+.faq .faq-list summary {
+  position: relative; display: flex; align-items: center; min-height: 64px; padding: 18px 48px 18px 0;
+  list-style: none; cursor: pointer; font: 600 var(--t5)/1.35 var(--sans); letter-spacing: -.015em;
+  -webkit-tap-highlight-color: transparent;
+}
+.faq .faq-list summary::-webkit-details-marker { display: none; }
+.faq .faq-list summary::before, .faq .faq-list summary::after {
+  content: ""; position: absolute; right: 8px; top: 50%; width: 18px; height: 2px; margin-top: -1px; background: currentColor;
+  transition: transform var(--t-hover) var(--ease);
+}
+.faq .faq-list summary::after { transform: rotate(90deg); }
+.faq .faq-list details[open] summary::after { transform: rotate(0deg); }
+.faq .faq-list summary:focus-visible { outline: 3px solid var(--house); outline-offset: 2px; border-radius: 6px; }
+@media (hover: hover) { .faq .faq-list summary:hover { color: var(--house); } }
+.faq .faq-list details p { max-width: 56ch; padding: 0 48px 24px 0; font-size: var(--t5); line-height: 1.5; color: var(--ink-2); }
+.faq__call {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 28px 24px; border-radius: var(--radius);
+  background: radial-gradient(120% 90% at 0% 100%, rgba(198,59,34,.5), transparent 62%), var(--stage); color: var(--stage-ink);
+}
+.faq__call-k { font: 600 .8125rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--stage-2); }
+.faq__call-h { font: 700 var(--t3)/1.02 var(--display); letter-spacing: -.035em; max-width: 12ch; margin-bottom: 8px; }
+.faq__call .link { color: var(--stage-ink); }
+@media (min-width: 1024px) {
+  .faq__main { grid-column: 1 / span 7; }
+  .faq__call { grid-column: 9 / -1; position: sticky; top: calc(var(--bar-h) + var(--bar-top) + 24px); padding: 36px 32px; }
+}
+
 /* ==========================================================================
    About Dale
    ========================================================================== */
