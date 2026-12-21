@@ -19,7 +19,7 @@
 .town-copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: min(calc(100svh - var(--head)),820px); padding-block: 40px 64px; pointer-events: none; }
 .town-copy > * { pointer-events: auto; }
 .town h1 { max-width: 6.2em; margin: 0 0 24px; font-size: var(--t1); line-height: .96; font-weight: 700; letter-spacing: -.05em; }
-.town h1 span { display: block; margin-top: .3em; max-width: none; font-size: var(--t3); line-height: 1; letter-spacing: -.03em; }
+.town h1 span { display: block; margin-top: .3em; max-width: none; font-size: min(var(--t3), .8em); line-height: 1; letter-spacing: -.03em; }
 .town-copy p { max-width: 26em; margin-bottom: 28px; font-size: var(--t5); line-height: 1.45; font-weight: 500; }
 .town-map { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 60% 20%; }
 .town-lean { position: absolute; left: 71.5%; top: 57%; width: 0; height: 0; transform-style: preserve-3d; transition: transform 1.2s var(--slow); }

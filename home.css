@@ -285,7 +285,7 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 
 /* the apps */
-.apps__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); padding-bottom: calc(var(--section) + var(--sheet)); }
+.apps__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--gap); padding-bottom: calc(var(--section) + var(--sheet)); }
 .app {
   position: relative; overflow: hidden; border-radius: var(--radius);
   background: var(--a-bg); color: var(--a-ink);

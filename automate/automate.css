@@ -54,11 +54,11 @@
 @keyframes chug { from { transform: translateX(-1.5px) scale(1.012,.985); } to { transform: translateX(1.5px) scale(.992,1.02); } }
 @keyframes kick { 0% { transform: scale(1.05,.86); } 35% { transform: scale(.98,1.05); } 65% { transform: scale(1.008,.985); } 100% { transform: none; } }
 .run-box svg * { transform-box: view-box; }
-.part-pencil { animation: jot 6s 1s ease-in-out infinite; } .part-dots circle { animation: wait 4.800s 2s ease-in-out infinite; } .part-dots circle:nth-child(2) { animation-delay: 2.18s; } .part-dots circle:nth-child(3) { animation-delay: 2.36s; }
-.part-phone { transform-origin: 24px 24px; animation: buzz 8s 4s linear infinite; } .part-minute { transform-origin: 24px 24px; animation: around 40s linear infinite; } .part-hour { transform-origin: 24px 24px; rotate: 90deg; animation: around 480s linear infinite; }
+.part-pencil { animation: jot 6s 1s ease-in-out 3; } .part-dots circle { animation: wait 4.800s 2s ease-in-out 3; } .part-dots circle:nth-child(2) { animation-delay: 2.18s; } .part-dots circle:nth-child(3) { animation-delay: 2.36s; }
+.part-phone { transform-origin: 24px 24px; animation: buzz 8s 4s linear 2; } .part-minute { transform-origin: 24px 24px; animation: around 40s linear 1; } .part-hour { transform-origin: 24px 24px; rotate: 90deg; animation: around 480s linear 1; }
 @keyframes jot { 0%,55%,100% { transform: none; } 62% { transform: translate(-3px,1px); } 69% { transform: translate(1px,-1px); } 76% { transform: translate(-2px,2px); } 84% { transform: translate(2px,0); } }
 @keyframes wait { 0%,24%,100% { transform: none; } 10% { transform: translateY(-4px); } } @keyframes buzz { 0%,7%,100% { transform: none; } 1%,3%,5% { transform: rotate(-5deg); } 2%,4%,6% { transform: rotate(5deg); } } @keyframes around { to { transform: rotate(360deg); } }
-[data-state=idle] .run-ball:not(.is-held) > span { animation: rock 3.6s ease-in-out infinite; } @keyframes rock { 0%,100% { rotate: -9deg; } 50% { rotate: 9deg; } }
+[data-state=idle] .run-ball:not(.is-held) > span { animation: rock 3.6s ease-in-out 3; } @keyframes rock { 0%,100% { rotate: -9deg; } 50% { rotate: 9deg; } }
 
 .run-end { grid-area: end; position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-height: 250px; padding-bottom: 84px; }
 .run-end strong { font-size: var(--t1); line-height: .95; letter-spacing: -.05em; transform-origin: 0 100%; transition: transform .7s var(--spring),opacity .2s; } .run-end p { min-height: 2.7em; margin: 6px 0 0; max-width: 25ch; font-size: var(--t5); line-height: 1.35; font-weight: 500; text-wrap: balance; }
@@ -98,7 +98,7 @@
 
 /* The note to Dale */
 .automation-page #workflow-contact { scroll-margin-top: -24px; } .ask { padding: clamp(80px,10vw,140px) 0; background: #ffc53d; }
-.ask-sheet { position: relative; margin-top: clamp(64px,7vw,92px); } .ask-ball { position: absolute; top: -42px; right: 12%; width: 42px; height: 42px; border-radius: 50%; animation: amble 16s ease-in-out infinite alternate; } .ask-ball::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(90deg,#fff1de 16%,transparent 0 84%,#fff1de 0),var(--hot); animation: turn 16s ease-in-out infinite alternate; } .ask-ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 26%,rgb(255 255 255 / .5),transparent 34%),radial-gradient(circle at 40% 34%,transparent 52%,rgb(90 10 0 / .34)); }
+.ask-sheet { position: relative; margin-top: clamp(64px,7vw,92px); } .ask-ball { position: absolute; top: -42px; right: 12%; width: 42px; height: 42px; border-radius: 50%; animation: amble 16s ease-in-out 2 alternate; } .ask-ball::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(90deg,#fff1de 16%,transparent 0 84%,#fff1de 0),var(--hot); animation: turn 16s ease-in-out 2 alternate; } .ask-ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 26%,rgb(255 255 255 / .5),transparent 34%),radial-gradient(circle at 40% 34%,transparent 52%,rgb(90 10 0 / .34)); }
 @keyframes amble { from { transform: translateX(22px); } to { transform: translateX(-110px); } } @keyframes turn { from { transform: rotate(60deg); } to { transform: rotate(-300deg); } }
 .ask-letter { position: relative; padding: clamp(24px,5vw,72px); border-radius: 28px; background: #fff; box-shadow: 0 40px 90px -40px rgb(60 40 0 / .5); }
 .ask-lines { font-size: var(--t3); line-height: 1.3; font-weight: 600; letter-spacing: -.03em; } .ask-lines p { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3em .4em; margin: 0 0 .62em; } .ask-lines .ask-message { display: block; }

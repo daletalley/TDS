@@ -38,7 +38,7 @@
      At normal text sizes the width cap never binds. */
   --t1: min(clamp(3rem, 1.5rem + 6.4vw, 9rem), max(2.5rem, calc(var(--vh) * 14)), calc((100vw - 2 * var(--gutter)) / 5.6));
   --t2: min(clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem), max(2rem, calc(var(--vh) * 11)), calc((100vw - 2 * var(--gutter)) / 6.4));
-  --t3: clamp(1.75rem, 1.25rem + 1.9vw, 2.75rem);
+  --t3: min(clamp(1.75rem, 1.25rem + 1.9vw, 2.75rem), calc((100vw - 2 * var(--gutter)) / 5.6));
   --t4: clamp(1.25rem, 1.1rem + .6vw, 1.625rem);
   --t5: 1.125rem;
   --t6: .9375rem;
