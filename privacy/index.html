@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#bcdcf7">
   <title>Privacy · Talley Digital Studio</title>
+  <script>document.documentElement.classList.add('js');document.documentElement.style.setProperty('--svh',innerHeight/100+'px');</script>
   <meta name="description" content="What this site and its apps do with your information.">
   <link rel="canonical" href="https://talleydigitalstudio.com/privacy/">
   <meta property="og:type" content="website">
@@ -26,10 +27,26 @@
   <link rel="stylesheet" href="../shared.css?v=20261216r">
   <link rel="stylesheet" href="../style.css?v=20261218v1">
   <link rel="stylesheet" href="../pages.css?v=20261217r1">
+  <link rel="stylesheet" href="../site.css?v=20261221r">
+  <script src="../site.js?v=20261221r" defer></script>
 </head>
 <body class="page page-privacy">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="topbar"><a class="brand" href="../" aria-label="TDS, Talley Digital Studio home"><strong>TDS</strong><span>Talley Digital<br>Studio</span></a></header>
+  <div class="tds-scrim" aria-hidden="true"></div>
+  <header class="tds-bar" data-bar>
+    <div class="tds-bar__in">
+      <a class="tds-brand" href="../" aria-label="TDS, Talley Digital Studio home"><b>TDS</b><span>Talley Digital Studio</span></a>
+      <nav class="tds-nav" id="nav" aria-label="Primary">
+        <a href="../#work">Work</a><a href="../#services">Services</a><a href="../#apps">Apps</a><a href="../#about">About</a>
+        <a class="tds-nav__more" href="../kansas-city-web-design/">Kansas City web design</a><a class="tds-nav__more" href="../automate/">Automation</a><a class="tds-nav__more" href="tel:+19139404441">Call 913-940-4441</a>
+      </nav>
+      <div class="tds-bar__end">
+        <a class="tds-call" href="tel:+19139404441">Call</a>
+        <button class="tds-menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+        <a class="btn" href="../#contact">Get a quote</a>
+      </div>
+    </div>
+  </header>
   <main class="policy" id="main">
     <header class="container policy-head">
       <h1>Privacy</h1>
@@ -65,9 +82,14 @@
       </section>
     </div></div>
   </main>
-  <footer class="site-footer">
-    <div class="container footer-inner"><div class="footer-identity"><a class="brand" href="../" aria-label="TDS, Talley Digital Studio home"><strong>TDS</strong></a><p>Talley Digital Studio<br>Websites, software, and automation.</p></div><nav class="footer-links" aria-label="Footer navigation"><a href="../#services">Services</a><a href="../#work">Work</a><a href="../automate/">Automation</a><a href="../kansas-city-web-design/">Kansas City web design</a><a href="../auto-shop-websites/">Auto shop websites</a><a href="../#contact">Contact</a></nav></div>
-    <div class="container footer-meta"><p>© 2026 Talley Digital Studio · <a href="./" aria-current="page">Privacy</a></p><div class="footer-contact"><a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a><a href="tel:+19139404441">913-940-4441</a></div></div>
+  <footer class="tds-foot">
+    <div class="tds-foot__grid">
+      <div class="tds-foot__brand"><b>TDS</b><p>Talley Digital Studio. Websites, software and automation for Kansas City and nearby.</p></div>
+      <nav class="tds-foot__col" aria-label="Homepage"><a href="../#work">Work</a><a href="../#services">Services</a><a href="../#apps">Apps</a><a href="../#about">About</a></nav>
+      <nav class="tds-foot__col" aria-label="More"><a href="../kansas-city-web-design/">Kansas City web design</a><a href="../automate/">Automation</a><a href="../auto-shop-websites/">Auto shop websites</a></nav>
+      <div class="tds-foot__col"><a href="tel:+19139404441">913-940-4441</a><a href="mailto:dale@talleydigitalstudio.com">Email</a><span>Kansas City and nearby</span></div>
+      <div class="tds-foot__base"><span>© 2026 Talley Digital Studio · <a href="../privacy/">Privacy</a></span></div>
+    </div>
   </footer>
 </body>
 </html>

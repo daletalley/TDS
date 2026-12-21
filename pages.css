@@ -191,3 +191,11 @@
 @media print { .is-waiting, .price-sum.is-waiting span { opacity: 1 !important; transform: none !important; } }
 @media (forced-colors: active) { .go-link { border: 2px solid; } }
 .lost .lost-else { margin: 28px 0 0; font-size: var(--t5); } .lost-else a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+
+/* Rebuild device fixes. iPad portrait: each answer is as tall as it needs, not a screen of empty colour. */
+@media (min-width: 600px) and (max-width: 899px) { .shop-step[data-answer] { min-height: 0; padding-block: 72px; } .shop-stage { padding-block: 24px 0; } }
+/* A phone on its side sees the whole phone mock. */
+@media (max-height: 500px) { .shop .phone { width: min(30vw, 150px); } .shop-step { min-height: 0; padding-block: 48px; } }
+/* 404: the headline reads as one sentence on every size. */
+.lost h1 > span { display: inline; } .lost-word { transform: none; transition: none; animation: none; }
+.page h2, .page h1 { text-wrap: balance; }

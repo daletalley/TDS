@@ -41,13 +41,16 @@
       fields.forEach(field => {
         const blank = field.required && !field.value.trim();
         // An address needs a dot after the @ (joe@gmail is a typo, not an address Dale can answer).
-        const loose = !blank && field.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(field.value.trim());
+        const value = field.value.trim(), isEmail = /^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(value);
+        // "Email or phone" takes either: an address, or a number with at least seven digits.
+        const loose = !blank && (field.hasAttribute('data-reach') ? !(isEmail || (!value.includes('@') && value.replace(/\D/g, '').length >= 7)) : field.type === 'email' && !isEmail);
         // Each field says what it needs in the letter's own voice (its data-error), not the browser's.
         const needed = field.dataset.error || 'Please fill this in.';
-        field.setCustomValidity(blank ? needed : loose ? 'Enter a valid email address.' : '');
+        const looseReason = field.hasAttribute('data-reach') ? 'Enter an email address or a phone number.' : 'Enter a valid email address.';
+        field.setCustomValidity(blank ? needed : loose ? looseReason : '');
         if (field.checkValidity()) { clearError(field); return; }
         if (!firstInvalid) firstInvalid = field;
-        const reason = field.type === 'email' && field.value ? 'Enter a valid email address.' : needed;
+        const reason = loose ? looseReason : needed;
         // A message that's already showing stays put instead of arriving again.
         if (document.getElementById(`${field.id}-error`)?.textContent === reason) return;
         clearError(field);

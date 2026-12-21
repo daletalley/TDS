@@ -247,7 +247,7 @@
     if (isPlaying()) { avoidRects = []; return; }
     const margin = CELL;
     const origin = canvas.getBoundingClientRect();
-    avoidRects = [...document.querySelectorAll('.topbar,.footer-identity,.footer-links a,.footer-meta p,.footer-contact a,[data-snake-open]')]
+    avoidRects = [...document.querySelectorAll('.tds-foot__brand,.tds-foot__col a,.tds-foot__col span,.tds-foot__base span,[data-snake-open]')]
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0)
       .map(rect => ({
@@ -865,6 +865,8 @@
     const width = dialog.open ? stage.clientWidth : (ambientHost?.clientWidth || window.innerWidth);
     const height = dialog.open ? stage.clientHeight : (ambientHost?.clientHeight || window.innerHeight);
     if (!width || !height) return;
+    // The address bar resizes the window, not the footer: nothing to redraw then.
+    if (!dialog.open && !entering && snake.length && Math.abs(width - stageSize.width) <= 1 && Math.abs(height - stageSize.height) <= 1) return;
     const keepBoard = dialog.open && !entering && snake.length;
     const nextCols = keepBoard ? cols : Math.max(8, Math.floor(width / CELL));
     const nextRows = keepBoard ? rows : Math.max(8, Math.floor(height / CELL));
@@ -1019,7 +1021,12 @@
     }
     resize();
   });
-  listen(window, 'scroll', readAvoidRects, { passive: true });
+  // The words it steers around move with the footer, so they are measured when the footer appears or changes size, never on scroll.
+  if (ambientHost && window.ResizeObserver) {
+    const footerWatch = new ResizeObserver(() => readAvoidRects());
+    footerWatch.observe(ambientHost.parentElement || ambientHost);
+    events.signal.addEventListener('abort', () => footerWatch.disconnect());
+  }
   listen(motionPreference, 'change', event => {
     reduced = event.matches;
     sparks = [];

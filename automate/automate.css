@@ -126,3 +126,6 @@
 @media (max-width: 360px) { .run-step { margin-inline: 44px; } .run-slot { padding-inline: 0; } .run-box { --icon: 32px; } }
 @media (prefers-reduced-motion: reduce) { .automation-page main *,.automation-page main *::before,.automation-page main *::after { animation: none !important; transition: none !important; } .asks details::details-content { transition: none; } .run-ball { cursor: default; } }
 @media (forced-colors: active) { .run-box,.run-card,.run-note,.ask-letter { border: 1px solid; } }
+
+/* Rebuild device fixes: the fill-in fields are full-size tap targets. */
+.ask-lines :is(input, select) { min-height: 44px; }

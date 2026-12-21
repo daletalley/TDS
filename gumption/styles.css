@@ -52,7 +52,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .home-arrow svg { transition: translate .25s cubic-bezier(.2,.8,.2,1); }
 .home-arrow:hover svg { translate: 0 -2px; }
 @media (display-mode: standalone) { .home-arrow { display: none; } }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); font-weight: 600; }
 .brand:hover { text-decoration: none; }
 .brand img { width: 32px; height: 32px; border-radius: 8px; }
 .nav-links { display: flex; gap: 20px; font-size: 0.9375rem; }
@@ -104,7 +104,7 @@ summary::after { content: "+"; color: var(--accent); font-weight: 400; font-size
 details[open] summary::after { content: "–"; }
 details p, details ul { margin-top: 10px; color: var(--secondary); }
 
-footer {
+footer:not(.tds-foot) {
   max-width: 720px;
   margin: 0 auto;
   padding: 24px;
@@ -115,8 +115,8 @@ footer {
   flex-wrap: wrap;
   gap: 8px 20px;
 }
-footer a { color: var(--secondary); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
-footer .studio { color: var(--text); }
+footer:not(.tds-foot) a { color: var(--secondary); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+footer:not(.tds-foot) .studio { color: var(--text); }
 
 /* Try-it demo */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -189,7 +189,7 @@ footer .studio { color: var(--text); }
 @media (prefers-color-scheme: light) { .tag:not(.warn):not(.hint) { color: #a3360a; } }
 .lede { text-wrap: balance; }
 /* iPhone: the header and footer links are full-size tap targets. */
-.nav-links a, footer a { display: inline-block; padding-block: 11px; margin-block: -11px; }
+.nav-links a, footer:not(.tds-foot) a { display: inline-block; padding-block: 11px; margin-block: -11px; }
 /* The long support address wraps instead of pushing the page sideways at large text sizes. */
 a[href^="mailto:"] { overflow-wrap: anywhere; }
 /* Small phones: the five energy levels stay one Empty-to-Great row, and the badge stays one line. */
