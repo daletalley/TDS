@@ -44,6 +44,7 @@
     head.selectNodeContents(scene.querySelector('.scene__head'));
     const lines = [...head.getClientRects()];
     const headRight = Math.max(...lines.map(line => line.right)) - box.left;
+    const headTop = Math.min(...lines.map(line => line.top)) - box.top, headBottom = Math.max(...lines.map(line => line.bottom)) - box.top;
     const bandTop = Math.max(...lines.map(line => line.bottom)) - box.top + 14 + half;
     const bandBottom = height - 12 - half;
     items.forEach((item, index) => {
@@ -51,9 +52,11 @@
       const cx = rect.left - box.left + rect.width / 2, cy = rect.top - box.top + rect.width / 2;
       item.querySelectorAll('.scrap').forEach(scrap => {
         const [px, py, deg] = pile[kind(scrap)];
-        const x1 = px * width - cx;
+        // Wide: a scrap resting level with the question keeps clear of its right edge, whatever the width.
+        const level = isWide && py * height + half > headTop && py * height - half < headBottom;
+        const x1 = (level ? Math.max(px * width, headRight + half) : px * width) - cx;
         const y1 = (isWide ? py * height : bandTop + py * Math.max(0, bandBottom - bandTop)) - cy;
-        const x2 = x1 * .88, y2 = y1 * .9;
+        const x2 = level ? Math.max(x1 * .88, headRight + half - cx) : x1 * .88, y2 = y1 * .9;
         // They drift in from beyond the nearest side edge and from below, and lean further while they travel.
         const x0 = x1 + Math.sign(px - .5 || 1) * width * .55, y0 = y1 + height * .32;
         // The turn on the way home: wide, down to the icons' row right of the question, fanned out in icon order; narrow, halfway.

@@ -153,9 +153,11 @@
 .tds-call svg { display: none; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .tds-menu { display: none; }
 .js .tds-menu { display: inline-flex; }
-.tds-bar .btn { min-height: 44px; padding: 0 1rem; font-size: 1rem; }
+.tds-bar .btn { min-height: 44px; padding: 0 1em; font-size: 1rem; }
+/* With enlarged text the bar controls grow only as far as the screen allows, so the bar never clips. */
+.tds-bar :is(.btn, .tds-call, .tds-menu) { font-size: min(1rem, max(16px, 4.6vw)); }
 /* Phones: Call, Menu and Get a quote share the bar. On the narrowest, Call is a phone icon (its name stays "Call 913-940-4441"). */
-@media (max-width: 599px) { .tds-call, .tds-menu { padding: 0 10px; } .tds-bar .btn { padding: 0 .875rem; } }
+@media (max-width: 599px) { .tds-call, .tds-menu { padding: 0 10px; } .tds-bar .btn { padding: 0 .875em; } }
 @media (max-width: 339px) {
   .tds-call { justify-content: center; min-width: 44px; padding: 0; }
   .tds-call svg { display: block; }
