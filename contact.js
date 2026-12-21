@@ -104,6 +104,8 @@
             // Plain form data needs no permission check from the browser first, so there is one less thing to fail.
             const body = new FormData();
             const message = { access_key: form.dataset.key, subject: subjectFor(payload), from_name: 'Talley Digital Studio website', ...payload, interest: interests[values.interest] || values.interest };
+            // Web3Forms treats "email" as the reply-to address, so a phone number travels as "phone" instead.
+            if (message.email && !String(message.email).includes('@')) { message.phone = message.email; delete message.email; }
             for (const [name, value] of Object.entries(message)) body.append(name, value);
             request = { headers: { Accept: 'application/json' }, body };
           }
