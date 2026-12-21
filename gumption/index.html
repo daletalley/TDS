@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="dark">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gumption · Workouts for beginners</title>
   <meta name="description" content="Gumption builds a workout around your energy today, with a voice coach that talks you through every rep. Made for real beginners. A product by Talley Digital Studio.">
   <link rel="canonical" href="https://talleydigitalstudio.com/gumption/">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0a0a0b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Gumption · Workouts for beginners">
   <meta property="og:url" content="https://talleydigitalstudio.com/gumption/">
@@ -19,31 +18,66 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261218s4">
+  <link rel="preload" as="image" href="img/1-today.jpg">
+  <link rel="stylesheet" href="landing.css?v=20261221a">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"MobileApplication","name":"Gumption: Beginner Workouts","operatingSystem":"iOS","applicationCategory":"HealthApplication","description":"Workouts for real beginners, built around the energy you have today, with a voice coach.","author":{"@type":"Organization","name":"Talley Digital Studio","url":"https://talleydigitalstudio.com/"}}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="nav">
-    <div class="brand-row"><a class="home-arrow" href="../#app-gumption" aria-label="Talley Digital Studio home" title="Talley Digital Studio home"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10.5 19v-5h3v5"/></svg></a><a class="brand" href="./"><img src="../assets/gumption-icon-80.png" width="32" height="32" alt="">Gumption</a></div>
-    <nav class="nav-links" aria-label="Gumption">
-      <a href="support.html">Support</a>
-      <a href="privacy.html">Privacy</a>
-    </nav>
+  <div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header class="nav" id="top">
+    <div class="nav-in">
+      <div class="brand-row"><a class="home-arrow" href="../#app-gumption" aria-label="Talley Digital Studio home" title="Talley Digital Studio home"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10.5 19v-5h3v5"/></svg></a><a class="brand" href="./"><img src="../assets/gumption-icon-80.png" width="32" height="32" alt="">Gumption</a></div>
+      <nav class="nav-links" aria-label="Gumption">
+        <a href="#try">Try it</a>
+        <a href="#how">How it works</a>
+        <a href="support.html">Support</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </div>
   </header>
 
   <main id="main">
+    <!-- HERO -->
     <section class="hero">
-      <img src="icon-224.png" srcset="icon-224.png 2x, icon.png 3x" width="112" height="112" alt="Gumption app icon">
-      <h1>Gumption</h1>
-      <p class="lede">Workouts for real beginners, built around the energy you have today.</p>
-      <!-- When the app is live, replace this badge with the App Store link. -->
-      <p class="soon"><span class="soon-dot" aria-hidden="true"></span>Coming soon to the App Store</p>
-      <a class="try-link" href="#try-title">Try it right here <span aria-hidden="true">↓</span></a>
+      <div class="hero-copy">
+        <p class="soon"><span class="soon-dot" aria-hidden="true"></span>Coming soon to the App Store</p>
+        <h1>Workouts for the energy you <em>actually</em>&nbsp;have.</h1>
+        <p class="lede">Tell Gumption how you feel. It builds today’s workout, shows you every move, and a voice coach talks you through every rep. Made for real beginners.</p>
+        <div class="hero-cta">
+          <a class="btn btn-main" href="#try">Try it right here <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="#how">See how it works</a>
+        </div>
+        <ul class="proof" aria-label="Highlights">
+          <li><b>5–60</b> min workouts</li>
+          <li><b>0</b> accounts or ads</li>
+          <li><b>1</b> tap to start</li>
+        </ul>
+      </div>
+      <div class="hero-phone" aria-hidden="true">
+        <div class="phone tilt">
+          <img src="img/1-today.jpg" width="600" height="1303" alt="">
+        </div>
+        <span class="chip c1">⚡ Energy: tired</span>
+        <span class="chip c2">⏱ 15 min</span>
+        <span class="chip c3 warn">Skipping back</span>
+        <span class="chip c4">🎧 “Nice. Two more.”</span>
+      </div>
     </section>
 
-    <section class="demo" aria-labelledby="try-title">
-      <p class="eyebrow">A taste of the app</p>
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>Glute bridge</span><span>Wall push-up</span><span>Bird dog</span><span>Sit-to-stand</span><span>Step jacks</span><span>Shadow boxing</span><span>Dead bug</span><span>Plank</span><span>Calf raise</span><span>Child’s pose</span><span>Y-T raise</span><span>Chair dip</span>
+        <span>Glute bridge</span><span>Wall push-up</span><span>Bird dog</span><span>Sit-to-stand</span><span>Step jacks</span><span>Shadow boxing</span><span>Dead bug</span><span>Plank</span><span>Calf raise</span><span>Child’s pose</span><span>Y-T raise</span><span>Chair dip</span>
+      </div>
+    </div>
+
+    <!-- TRY IT -->
+    <section class="demo reveal" id="try" aria-labelledby="try-title">
+      <p class="eyebrow">Step 1 · Pick your energy</p>
       <h2 id="try-title">How’s your energy?</h2>
+      <p class="sub">Tap one. This is the real logic from the app, running in your browser.</p>
       <div class="energy" role="radiogroup" aria-label="Energy level">
         <button type="button" role="radio" aria-checked="false" data-e="1"><span class="bat"><i style="width:0%"></i></span>Empty</button>
         <button type="button" role="radio" aria-checked="false" data-e="2"><span class="bat"><i style="width:28%"></i></span>Tired</button>
@@ -51,58 +85,202 @@
         <button type="button" role="radio" aria-checked="false" data-e="4"><span class="bat"><i style="width:76%"></i></span>Good</button>
         <button type="button" role="radio" aria-checked="false" data-e="5"><span class="bat"><i style="width:100%"></i></span>Great</button>
       </div>
-      <div class="plan card" aria-live="polite">
-        <p class="plan-kicker">Suggested for you</p>
-        <h3 id="plan-title"></h3>
-        <p id="plan-why" class="plan-why"></p>
-        <ol id="plan-moves"></ol>
+
+      <div class="demo-grid">
+        <div class="plan card" aria-live="polite">
+          <p class="plan-kicker">Suggested for you</p>
+          <h3 id="plan-title"></h3>
+          <p id="plan-why" class="plan-why"></p>
+          <ol id="plan-moves"></ol>
+          <button type="button" class="btn btn-main start" id="start">▶ Start this workout</button>
+        </div>
+
+        <div class="coach card" id="coach" aria-labelledby="coach-title">
+          <p class="plan-kicker">Step 2 · Let the coach run it</p>
+          <h3 id="coach-title">Guided workout</h3>
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="52"/>
+              <circle class="ring-fg" id="ring" cx="60" cy="60" r="52" pathLength="100"/>
+            </svg>
+            <div class="ring-text">
+              <b id="coach-time">0:08</b>
+              <span id="coach-move">Press Start</span>
+            </div>
+          </div>
+          <p class="coach-line" id="coach-line" aria-live="polite">A short demo: each move runs for a few seconds here. In the app, it’s the full workout.</p>
+          <div class="coach-ctl">
+            <button type="button" class="btn btn-ghost sm" id="pause" disabled>Pause</button>
+            <label class="voice"><input type="checkbox" id="voice"> <span>Coach voice</span></label>
+          </div>
+        </div>
       </div>
 
-      <h2 class="demo-h2">Or just say it.</h2>
-      <p class="sub">Type like you’d text a friend. Gumption shows what it understood as you go.</p>
-      <label class="say">
-        <span class="visually-hidden">Describe your workout</span>
-        <input id="say" type="text" autocomplete="off" value="15 min, legs, my back is sore">
-      </label>
-      <div id="tags" class="tags" aria-live="polite"></div>
-      <p class="fine">This page runs the same simple rules the app does, right in your browser. Nothing you type leaves this page.</p>
+      <div class="say-block">
+        <p class="eyebrow">Or just say it</p>
+        <h2 class="demo-h2">Type like you’d text a friend.</h2>
+        <p class="sub">Gumption shows what it understood as you go.</p>
+        <label class="say">
+          <span class="visually-hidden">Describe your workout</span>
+          <input id="say" type="text" autocomplete="off" value="15 min, legs, my back is sore">
+        </label>
+        <div class="examples" aria-label="Examples">
+          <button type="button" data-say="half an hour of cardio, apartment so no jumping">Quiet cardio</button>
+          <button type="button" data-say="ten minutes, not feeling great, my knee hurts">Sore knee</button>
+          <button type="button" data-say="20 min upper body strength, fired up">Fired up</button>
+        </div>
+        <div id="tags" class="tags" aria-live="polite"></div>
+        <p class="fine">Nothing you type leaves this page.</p>
+      </div>
     </section>
 
-    <section class="shots" aria-label="App screens" tabindex="0">
-      <figure><img src="img/1-today.jpg" alt="Today screen with the weekly goal ring, a coach note and muscle recovery rings" loading="lazy" width="300" height="652"><figcaption>Knows what you worked yesterday</figcaption></figure>
-      <figure><img src="img/2-suggestion.jpg" alt="A suggested workout picked from your energy level" loading="lazy" width="300" height="652"><figcaption>Picks today’s workout for you</figcaption></figure>
-      <figure><img src="img/4-plan.jpg" alt="Workout plan with an animated demo for every move" loading="lazy" width="300" height="652"><figcaption>A demo for every move</figcaption></figure>
-      <figure><img src="img/5-workout.jpg" alt="Guided workout screen with a big timer ring" loading="lazy" width="300" height="652"><figcaption>Talks you through every rep</figcaption></figure>
+    <!-- HOW IT WORKS: sticky phone, scrolling story -->
+    <section class="story" id="how" aria-labelledby="how-title">
+      <div class="story-head reveal">
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title">Four screens. Zero guesswork.</h2>
+      </div>
+      <div class="story-grid">
+        <div class="story-phone" aria-hidden="true">
+          <div class="phone">
+            <img class="on" src="img/1-today.jpg" width="600" height="1303" alt="">
+            <img src="img/2-suggestion.jpg" width="600" height="1303" alt="" loading="lazy">
+            <img src="img/4-plan.jpg" width="600" height="1303" alt="" loading="lazy">
+            <img src="img/5-workout.jpg" width="600" height="1303" alt="" loading="lazy">
+          </div>
+        </div>
+        <ol class="steps">
+          <li class="step" data-i="0">
+            <span class="num">01</span>
+            <h3>It remembers what you worked</h3>
+            <p>The Today screen shows your weekly goal, a note from your coach, and recovery rings for each muscle. Legs yesterday? Today plans around them.</p>
+            <img class="step-img" src="img/1-today.jpg" width="600" height="1303" alt="Today screen with the weekly goal ring, a coach note and muscle recovery rings" loading="lazy">
+          </li>
+          <li class="step" data-i="1">
+            <span class="num">02</span>
+            <h3>It picks today’s workout</h3>
+            <p>Tap your energy, from Empty to Great. Low battery gets easy moves you can stop after two minutes. Fired up gets the good stuff.</p>
+            <img class="step-img" src="img/2-suggestion.jpg" width="600" height="1303" alt="A suggested workout picked from your energy level" loading="lazy">
+          </li>
+          <li class="step" data-i="2">
+            <span class="num">03</span>
+            <h3>It shows you every move</h3>
+            <p>Each exercise has an animated demo, so you never wonder if you’re doing it right. Sore spot? It swaps out the moves that would hurt.</p>
+            <img class="step-img" src="img/4-plan.jpg" width="600" height="1303" alt="Workout plan with an animated demo for every move" loading="lazy">
+          </li>
+          <li class="step" data-i="3">
+            <span class="num">04</span>
+            <h3>It talks you through every rep</h3>
+            <p>A big timer ring and a voice coach count with you, cheer you on, and tell you what’s next. You just move.</p>
+            <img class="step-img" src="img/5-workout.jpg" width="600" height="1303" alt="Guided workout screen with a big timer ring" loading="lazy">
+          </li>
+        </ol>
+      </div>
     </section>
 
-    <section class="features" aria-labelledby="features-title">
-      <h2 class="visually-hidden" id="features-title">More features</h2>
-      <div class="card">
-        <h3>Goals by the week</h3>
-        <p>Set how many workouts a week you want. Miss a day and your streak is still fine.</p>
+    <!-- BENTO -->
+    <section class="bento" aria-labelledby="bento-title">
+      <div class="reveal">
+        <p class="eyebrow">Everything else</p>
+        <h2 id="bento-title">Small app. Big gumption.</h2>
       </div>
-      <div class="card">
-        <h3>Better with a friend</h3>
-        <p>Send a friend an invite or share your finished workout in one tap.</p>
-      </div>
-      <div class="card">
-        <h3>Works with Apple Health</h3>
-        <p>Save workouts to Health so they count toward your Activity rings. Optional, and it never reads your data.</p>
+      <div class="bento-grid">
+        <article class="tile t-goal reveal">
+          <svg class="mini-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="48"/><circle class="ring-fg grow" cx="60" cy="60" r="48" pathLength="100" style="--to:25"/></svg>
+          <h3>Goals by the week</h3>
+          <p>Pick how many workouts a week. Miss a day and your streak is still fine. Life happens.</p>
+          <div class="week" aria-hidden="true"><i class="d"></i><i></i><i class="d"></i><i></i><i class="d"></i><i class="today"></i><i></i></div>
+        </article>
+        <article class="tile t-quiet reveal">
+          <div class="big" aria-hidden="true">🤫</div>
+          <h3>Apartment mode</h3>
+          <p>Tap No Jumping or type “quiet”. Every hop and landing is gone, and it remembers.</p>
+        </article>
+        <article class="tile t-friend reveal">
+          <div class="bubbles" aria-hidden="true"><span>Done! 20 min 💪</span><span class="me">Wait, you worked out?!</span></div>
+          <h3>Better with a friend</h3>
+          <p>Send an invite or share a finished workout in one tap.</p>
+        </article>
+        <article class="tile t-health reveal">
+          <div class="rings3" aria-hidden="true"><i></i><i></i><i></i></div>
+          <h3>Works with Apple Health</h3>
+          <p>Save workouts so they count toward your Activity rings. Optional, and it never reads your data.</p>
+        </article>
+        <article class="tile t-private reveal">
+          <div class="lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+          <h3>Private by design</h3>
+          <p>No account, no ads, no tracking. Your workouts stay on your iPhone. <a href="privacy.html">Read the Privacy Policy</a></p>
+        </article>
       </div>
     </section>
 
-    <div class="card quiet-card">
-      <h3>Private by design</h3>
-      <p>No account, no ads, no tracking. Your workouts stay on your iPhone. <a href="privacy.html">Read the Privacy Policy</a></p>
-    </div>
+    <!-- BEGINNERS -->
+    <section class="versus reveal" aria-labelledby="vs-title">
+      <p class="eyebrow">Built for day one</p>
+      <h2 id="vs-title">Most fitness apps were made for people who already work out.</h2>
+      <div class="vs-grid">
+        <div class="vs-col vs-them">
+          <h3>Most apps</h3>
+          <ul>
+            <li>Same plan whether you slept or not</li>
+            <li>Moves you’ve never heard of</li>
+            <li>Miss a day, lose the streak</li>
+            <li>Sign up, subscribe, share your data</li>
+          </ul>
+        </div>
+        <div class="vs-col vs-us">
+          <h3>Gumption</h3>
+          <ul>
+            <li>Built around today’s energy</li>
+            <li>A demo and a coach for every move</li>
+            <li>Weekly goals that forgive a rough day</li>
+            <li>Open it and go. No account.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq reveal" aria-labelledby="faq-title">
+      <h2 id="faq-title">Quick questions</h2>
+      <details>
+        <summary>Do I need equipment?</summary>
+        <p>No. Every move uses your body weight, a wall, or a chair.</p>
+      </details>
+      <details>
+        <summary>I’ve never worked out. Is this too much?</summary>
+        <p>That’s exactly who it’s for. Pick “Empty” and you’ll get gentle stretches you can stop after two minutes. Showing up counts.</p>
+      </details>
+      <details>
+        <summary>Why did it skip the muscles I worked yesterday?</summary>
+        <p>Muscles get stronger while they rest. Gumption plans around anything still recovering, usually for about two days after strength work. You can still pick any focus yourself.</p>
+      </details>
+      <details>
+        <summary>When can I get it?</summary>
+        <p>Gumption is on its way to the App Store for iPhone. More answers are on the <a href="support.html">Support page</a>.</p>
+      </details>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="final reveal" aria-labelledby="final-title">
+      <img src="icon-224.png" srcset="icon-224.png 2x, icon.png 3x" width="96" height="96" alt="Gumption app icon">
+      <h2 id="final-title">Your first rep is the hardest. <span>We’ll get you there.</span></h2>
+      <!-- When the app is live, replace this badge with the App Store link. -->
+      <p class="soon"><span class="soon-dot" aria-hidden="true"></span>Coming soon to the App Store</p>
+      <button type="button" class="btn btn-ghost" id="share">Send this to a friend who needs a push</button>
+      <p class="share-note" id="share-note" aria-live="polite"></p>
+    </section>
   </main>
 
   <footer>
-    <span><a class="studio" href="../#app-gumption">By Talley Digital Studio</a> · © 2026</span>
-    <a href="support.html">Support</a>
-    <a href="privacy.html">Privacy Policy</a>
-    <a href="../?interest=software#contact">Want one built for you?</a>
+    <div class="foot-in">
+      <span><a class="studio" href="../#app-gumption">By Talley Digital Studio</a> · © 2026</span>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="../?interest=software#contact">Want one built for you?</a>
+    </div>
   </footer>
   <script src="demo.js?v=20261218s4" defer></script>
+  <script src="landing.js?v=20261221a" defer></script>
 </body>
 </html>
