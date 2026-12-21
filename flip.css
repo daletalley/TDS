@@ -124,3 +124,6 @@
 .flip.is-live.is-leaving .chapter-rail, .flip.is-live.is-leaving .next-pill:not(:focus-visible), .flip.is-live.is-leaving .stage-skip { opacity: 0; pointer-events: none; }
 /* The opening line wraps inside the screen on every width (this outranks the phone rule that frees the steps' lines). */
 .flip.is-live .flip-mess.flip-step > p { max-width: min(calc(100vw - 2 * var(--tds-gutter)), 34ch); }
+
+/* The scene's top edge fades in while it is still rising, so it never meets the section above at a hard line. */
+.flip.is-live .flip-stage { --seam: 0px; -webkit-mask-image: linear-gradient(transparent, #000 min(45vh, var(--seam))); mask-image: linear-gradient(transparent, #000 min(45vh, var(--seam))); }

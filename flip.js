@@ -433,6 +433,12 @@
   // Close to the section it goes ahead anyway, still one piece a frame, so it is ready on arrival.
   let scrolledAt = -1e4, approaching = false, preparing = false, gone = false;
   addEventListener('scroll', () => { scrolledAt = performance.now(); }, { passive: true });
+  // Until the scene pins, its top edge fades in, so it never meets the section above at a hard line.
+  const seamStage = section.querySelector('.flip-stage');
+  let seamQueued = 0;
+  const seam = () => { seamQueued = 0; seamStage.style.setProperty('--seam', `${Math.max(0, Math.round(seamStage.getBoundingClientRect().top))}px`); };
+  const queueSeam = () => { seamQueued ||= requestAnimationFrame(seam); };
+  addEventListener('scroll', queueSeam, { passive: true }); addEventListener('resize', queueSeam); seam();
   const calmNow = () => performance.now() - scrolledAt > 300;
   const whenIdle = callback => (window.requestIdleCallback ? requestIdleCallback(callback, { timeout: 1200 }) : setTimeout(callback, 80));
   // One job at a time, in order, each in a frame or a quiet moment of its own. Uploads the visitor is waiting to see go first chance.
