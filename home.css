@@ -17,6 +17,7 @@ button, input, textarea { font: inherit; color: inherit; }
 ::selection { background: var(--house); color: var(--house-ink); }
 [tabindex="-1"]:focus { outline: none; }
 .skip { position: fixed; z-index: 100; left: calc(12px + var(--safe-l)); top: calc(12px + var(--safe-t)); padding: 12px 18px; border-radius: var(--radius-sm); background: var(--ink); color: var(--paper); font-weight: 600; transform: translateY(-200%); }
+.skip:not(:focus) { opacity: 0; pointer-events: none; }
 .skip:focus { transform: none; }
 
 .wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding-left: calc(var(--gutter) + var(--safe-l)); padding-right: calc(var(--gutter) + var(--safe-r)); }
@@ -40,7 +41,7 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ==========================================================================
    Hero: the statement, and three real client sites
    ========================================================================== */
-.hero { position: relative; overflow: hidden; padding-top: calc(var(--bar-top) + var(--bar-h) + var(--safe-t) + clamp(36px, 6vh, 88px)); }
+.hero { position: relative; overflow: hidden; padding-top: calc(var(--bar-top) + var(--bar-h) + var(--safe-t) + clamp(36px, calc(var(--vh) * 6), 88px)); }
 .hero__text { position: relative; z-index: 2; }
 .hero h1 { max-width: 11ch; }
 .hero__lede { margin-top: clamp(20px, 2.4vw, 32px); max-width: 30ch; color: var(--ink-2); }
@@ -88,7 +89,7 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 @media (min-width: 1024px) {
   .hero { min-height: min(calc(var(--vh) * 100), 1000px); display: flex; }
-  .hero__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: center; padding-bottom: clamp(56px, 9vh, 120px); }
+  .hero__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: center; padding-bottom: clamp(56px, calc(var(--vh) * 9), 120px); }
   .hero__text { grid-column: 1 / span 7; }
   .hero__art { grid-column: 8 / -1; margin-top: 0; height: clamp(480px, 44vw, 660px); }
   .hero .browser { left: 2%; top: 4%; width: 64vw; max-width: 980px; }
@@ -246,7 +247,7 @@ button, input, textarea { font: inherit; color: inherit; }
   .scene__deco .scrap--open, .scene__deco .scrap--pie { display: block; }
 }
 
-/* the moving scene (scene.js adds .is-live): pinned for about 1.4 screens, every frame a function of scroll */
+/* the moving scene (home.js adds .is-live): pinned for about 1.4 screens, every frame a function of scroll */
 .scene.is-live { height: calc(var(--vh) * 100 + var(--pin, 0px)); }
 .scene.is-live .scene__pin { position: sticky; top: 0; height: calc(var(--vh) * 100); display: flex; align-items: center; padding-block: calc(var(--bar-h) + var(--bar-top) + var(--safe-t)) 24px; }
 .scene.is-live .scene__deco { display: none; }
@@ -272,12 +273,12 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 @keyframes tile-land { 0%, 72% { opacity: 0; scale: .72; } 86%, 100% { opacity: 1; scale: 1; } }
 @keyframes name-in { 0%, 84% { opacity: 0; } 100% { opacity: 1; } }
-/* Browsers with scroll-driven animations run it off the main thread. Others get scene.js setting the same animations' time. */
-@supports (animation-timeline: view()) {
-  .scene.is-live.is-native { view-timeline: --scene block; }
+/* Browsers with scroll-driven animations run it off the main thread, on the page's own scroll in px
+   (measured by home.js), so Safari's address bar growing or shrinking never moves a scrap. Others get home.js setting the same time. */
+@supports (animation-timeline: scroll()) {
   .scene.is-live.is-native :is(.tiles .scrap, .tile, .tile__name), .scene.is-live.is-native .tiles .scrap::before {
     animation-duration: auto; animation-play-state: running;
-    animation-timeline: --scene; animation-range: contain 0px contain var(--pin, 100px);
+    animation-timeline: scroll(root block); animation-range: var(--from, 0px) var(--to, 100px);
   }
 }
 
@@ -493,7 +494,9 @@ button, input, textarea { font: inherit; color: inherit; }
 @media (hover: hover) and (pointer: fine) { .app:hover::before { opacity: 1; } }
 
 /* Presses give a little, then spring back. */
-.big-phone, .about__phone, .say a { transition: scale 420ms var(--spring); display: inline-block; }
-.big-phone, .about__phone { display: inline-flex; }
+.big-phone, .about__phone { transition: scale 420ms var(--spring); display: inline-flex; }
 :is(.big-phone, .about__phone):active { scale: .97; transition-duration: var(--t-press); }
-@media (prefers-reduced-motion: reduce) { .big-phone, .about__phone, .say a { transition: none; } :is(.big-phone, .about__phone):active { scale: none; } }
+@media (prefers-reduced-motion: reduce) { .big-phone, .about__phone { transition: none; } :is(.big-phone, .about__phone):active { scale: none; } }
+
+/* A phone on its side: the client lines stay a short read. */
+@media (max-height: 500px) and (orientation: landscape) { .say { font-size: min(var(--t2), 2.25rem); } }

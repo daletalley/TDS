@@ -33,8 +33,9 @@
   /* type: one family, six sizes, in rem so Larger Text works */
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Display", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --t1: clamp(3rem, 1.5rem + 6.4vw, 9rem);
-  --t2: clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem);
+  /* Display sizes also respect screen height, so a phone on its side still shows the whole headline. */
+  --t1: min(clamp(3rem, 1.5rem + 6.4vw, 9rem), max(2.5rem, calc(var(--vh) * 14)));
+  --t2: min(clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem), max(2rem, calc(var(--vh) * 11)));
   --t3: clamp(1.75rem, 1.25rem + 1.9vw, 2.75rem);
   --t4: clamp(1.25rem, 1.1rem + .6vw, 1.625rem);
   --t5: 1.125rem;
@@ -132,7 +133,7 @@
 @media (prefers-reduced-transparency: reduce) { .tds-bar__in { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tds-bar__in { background: rgba(244, 241, 234, .97); } }
 
-.tds-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding-right: 4px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.tds-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; padding-right: 4px; color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .tds-brand b { font: 800 1.25rem/1 var(--display); letter-spacing: -.05em; }
 .tds-brand span { display: none; font-size: .9375rem; color: var(--ink-2); letter-spacing: -.01em; white-space: nowrap; }
 @media (min-width: 600px) { .tds-brand span { display: inline; } }
@@ -259,3 +260,9 @@ body:not(.home) .skip-link { z-index: 70; }
 @media (prefers-reduced-motion: reduce) { .reveal.is-waiting { transform: none; } }
 /* the bar floats; the subpages keep their first section clear of it */
 body:not(.home) { padding-top: calc(var(--bar-top) + var(--bar-h) + var(--safe-t) + 8px); }
+
+/* Subpages keep the display sizes they were designed with (style.css), height-capped the same way. */
+body:not(.home) {
+  --t1: min(13vw, clamp(3.125rem, 8vw, 7.5rem), max(2.5rem, calc(var(--vh) * 14)));
+  --t2: min(10.4vw, clamp(2.375rem, 5.4vw, 5.25rem), max(2rem, calc(var(--vh) * 11)));
+}

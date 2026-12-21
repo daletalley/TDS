@@ -195,7 +195,7 @@
 /* Rebuild device fixes. iPad portrait: each answer is as tall as it needs, not a screen of empty colour. */
 @media (min-width: 600px) and (max-width: 899px) { .shop-step[data-answer] { min-height: 0; padding-block: 72px; } .shop-stage { padding-block: 24px 0; } }
 /* A phone on its side sees the whole phone mock. */
-@media (max-height: 500px) { .shop .phone { width: min(30vw, 150px); } .shop-step { min-height: 0; padding-block: 48px; } }
+@media (max-height: 500px) { .shop .phone { width: min(30vw, 150px, calc((100svh - 72px) / 2)); } .shop-stage { padding-top: 48px; } .shop-step { min-height: 0; padding-block: 48px; } .shop-step.shop-hero { padding-top: calc(var(--head) + 24px); } }
 /* 404: the headline reads as one sentence on every size. */
 .lost h1 > span { display: inline; } .lost-word { transform: none; transition: none; animation: none; }
 .page h2, .page h1 { text-wrap: balance; }

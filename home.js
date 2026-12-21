@@ -11,7 +11,7 @@
   const wide = matchMedia(`(min-width: ${window.TDS?.bp.large || 1024}px)`);
   const pin = scene.querySelector('.scene__pin');
   const items = [...scene.querySelectorAll('.tiles li')];
-  const native = CSS.supports('animation-timeline: view()') && CSS.supports('animation-range: contain 0px contain 10px');
+  const native = CSS.supports('animation-timeline: scroll()') && CSS.supports('animation-range: 0px 10px');
   const PIN_SCREENS = 1.4;
 
   // Where each scrap rests in the pile, as fractions of the stage: [x, y, degrees].
@@ -30,7 +30,9 @@
     length = Math.round(height * PIN_SCREENS);
     scene.style.setProperty('--pin', `${length}px`);
     const box = pin.getBoundingClientRect();
-    top = scene.getBoundingClientRect().top + scrollY;
+    top = Math.round(scene.getBoundingClientRect().top + scrollY);
+    scene.style.setProperty('--from', `${top}px`);
+    scene.style.setProperty('--to', `${top + length}px`);
     const pile = wide.matches ? PILE.wide : PILE.narrow;
     const tile = items[0].getBoundingClientRect().width;
     const grow = Math.min(1.9, Math.max(1.3, (wide.matches ? 210 : 116) / tile));
@@ -70,7 +72,7 @@
     scene.classList.toggle('is-live', on);
     scene.classList.toggle('is-native', on && native);
     if (!on) {
-      scene.style.removeProperty('--pin');
+      ['--pin', '--from', '--to'].forEach(name => scene.style.removeProperty(name));
       removeEventListener('scroll', onScroll);
       animations = [];
       return;
