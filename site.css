@@ -181,6 +181,7 @@ html:not(.js) .tds-nav a { display: inline-flex; align-items: center; min-height
     max-height: calc(var(--vh) * 100 - var(--bar-h) - var(--bar-top) - var(--safe-t) - 24px); overflow-y: auto; overscroll-behavior: contain;
   }
   .js.menu-open .tds-nav { visibility: visible; opacity: 1; transform: none; transition: opacity var(--t-menu) var(--ease), transform var(--t-menu) var(--ease), visibility 0s; }
+  @media (prefers-reduced-motion: reduce) { .js .tds-nav, .js.menu-open .tds-nav { transition: none; transform: none; } }
   .js .tds-nav a { display: flex; align-items: center; min-height: 52px; padding: 0 12px; border-radius: 10px; font: 700 1.625rem/1.1 var(--display); letter-spacing: -.03em; }
   .js .tds-nav .tds-nav__more { display: flex; min-height: 48px; font: 500 1.0625rem/1.2 var(--sans); letter-spacing: -.012em; color: var(--ink-2); }
   .js .tds-nav .tds-nav__more:first-of-type { margin-top: 10px; border-top: 1px solid var(--rule); border-radius: 0 0 10px 10px; padding-top: 6px; min-height: 54px; }

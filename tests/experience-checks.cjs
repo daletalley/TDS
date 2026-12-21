@@ -17,9 +17,9 @@ fs.mkdirSync(output, { recursive: true });
     await page.keyboard.press('Enter');
     // Safari's OS setting controls whether Tab visits links; test their native
     // keyboard activation independently of that external preference.
-    await page.locator('#nav').getByRole('link', { name: 'Contact', exact: true }).focus();
+    await page.locator('#nav').getByRole('link', { name: 'About', exact: true }).focus();
     await page.keyboard.press('Enter');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'contact');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'about');
     assert.equal(await page.locator('#nav').isVisible(), false);
     await page.locator('[data-contact-form] [type="submit"]').click();
     await page.locator('[name="name"]').fill('Sample Visitor');
@@ -57,7 +57,8 @@ fs.mkdirSync(output, { recursive: true });
     for (const route of ['/', '/automate/']) {
       await fallback.goto(base + route);
       assert.equal(await fallback.locator('#menu').isVisible(), false);
-      assert.equal(await fallback.locator('#nav a:visible').count(), 5);
+      // Without the script the menu is simply open: four sections, the two service pages and the phone.
+      assert.equal(await fallback.locator('#nav a:visible').count(), 7);
       assert.equal(await fallback.locator('a[href="mailto:dale@talleydigitalstudio.com"]:visible').count() > 0, true);
       assert.equal(await fallback.locator('[data-contact-form] [type="submit"]').isDisabled(), true);
     }

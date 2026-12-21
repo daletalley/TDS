@@ -37,14 +37,13 @@ fs.mkdirSync(output, { recursive: true });
   await page.goto(base + '/');
   await page.locator('#menu').click();
   assert.equal(await page.locator('#menu').getAttribute('aria-expanded'), 'true');
-  await page.locator('#nav').getByRole('button', { name: 'Automation', exact: true }).click();
-  assert.equal(await page.locator('#nav .nav-group-auto .nav-more').getAttribute('aria-expanded'), 'true');
-  await page.locator('#nav').getByRole('link', { name: 'See how it works' }).click();
+  await page.locator('#nav').getByRole('link', { name: 'Automation', exact: true }).click();
   await page.waitForURL('**/automate/');
   await page.locator('#menu').click();
   await page.locator('#nav').getByRole('link', { name: 'Services', exact: true }).click();
   await page.waitForURL('**/#services');
-  await page.waitForFunction(() => document.querySelector('#services').getBoundingClientRect().top >= 90);
+  // The section lands just under the bar, never beneath it.
+  await page.waitForFunction(() => { const top = document.querySelector('#services').getBoundingClientRect().top; return top >= document.querySelector('.tds-bar__in').getBoundingClientRect().bottom && top < 200; });
   assert.equal(await page.locator('#menu').getAttribute('aria-expanded'), 'false');
   await page.locator('#menu').click();
   await page.keyboard.press('Escape');
@@ -87,7 +86,7 @@ fs.mkdirSync(output, { recursive: true });
   await page.unroute('**/api/test-contact');
   // The live relay, always intercepted: an unconfirmed send keeps the details as a draft; a confirmed one clears the form.
   await form.evaluate(node => { node.dataset.endpoint = node.dataset.savedEndpoint; });
-  const fillForm = async () => { await form.locator('[name="name"]').fill('Sample Visitor'); await form.locator('[name="email"]').fill('sample@example.test'); await form.locator('[name="interest"]').selectOption('website'); await form.locator('[name="message"]').fill('Relay check.'); };
+  const fillForm = async () => { await form.locator('[name="name"]').fill('Sample Visitor'); await form.locator('[name="email"]').fill('sample@example.test'); await form.locator('[name="interest"]').evaluate(node => { node.value = 'website'; }); await form.locator('[name="message"]').fill('Relay check.'); };
   await fillForm();
   await page.unroute(relay);
   await relayReply('{"success":false,"message":"Not accepted"}');
