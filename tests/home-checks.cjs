@@ -41,6 +41,18 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
         assert.equal(await tilesShown(), 0, 'Early on, the scraps are still paper');
         await page.evaluate(y => scrollTo(0, y), top + pin); await page.waitForTimeout(300);
         assert.equal(await tilesShown(), 5, 'At the end, the scraps have landed as five apps');
+        // No scrap ever passes over the question, at any point of the pin.
+        for (let step = 0; step <= 20; step++) {
+          await page.evaluate(y => scrollTo(0, y), top + pin * step / 20); await page.waitForTimeout(60);
+          const covered = await page.evaluate(() => {
+            const range = document.createRange(); range.selectNodeContents(document.querySelector('.scene__head'));
+            const lines = [...range.getClientRects()];
+            return [...document.querySelectorAll('.tiles .scrap')].filter(scrap => +getComputedStyle(scrap).opacity > .05).map(scrap => scrap.getBoundingClientRect())
+              .some(r => lines.some(l => Math.min(r.right, l.right) > Math.max(r.left, l.left) && Math.min(r.bottom, l.bottom) > Math.max(r.top, l.top)));
+          });
+          assert(!covered, `a scrap covers the question at ${step * 5}% of the pin, ${where}`);
+        }
+        await page.evaluate(y => scrollTo(0, y), top + pin); await page.waitForTimeout(300);
         const before = await page.locator('.tiles').evaluate(node => node.innerHTML + [...node.querySelectorAll('.scrap, .tile')].map(n => getComputedStyle(n).translate + getComputedStyle(n).opacity).join());
         await page.waitForTimeout(800);
         const after = await page.locator('.tiles').evaluate(node => node.innerHTML + [...node.querySelectorAll('.scrap, .tile')].map(n => getComputedStyle(n).translate + getComputedStyle(n).opacity).join());
@@ -48,6 +60,13 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
       } else {
         await page.locator('#apps').scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
         assert.equal(await tilesShown(), 5, 'Without motion the icons are simply there');
+        // The still picture's props sit whole inside the stage, never cut off by its edge.
+        const cropped = await page.locator('.scene__pin').evaluate(pin => {
+          const box = pin.getBoundingClientRect();
+          return [...pin.querySelectorAll('.scene__deco .scrap')].filter(scrap => scrap.getClientRects().length).map(scrap => scrap.getBoundingClientRect())
+            .some(r => r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom);
+        });
+        assert(!cropped, `no half-cut props in the still scene at ${where}`);
       }
 
       // The contact form: four fields, three required, and one Send.
@@ -55,6 +74,19 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
       assert.equal(await form.locator('input:not([type=hidden]):not([name=botcheck]), textarea').count(), 4);
       assert.equal(await form.locator('[required]').count(), 3);
       assert.equal(await form.locator('button[type=submit]').innerText(), 'Send');
+
+      // A Call link sits in the bar at every width, a full tap target, named with the number.
+      const call = page.locator('.tds-bar .tds-call');
+      assert(await call.isVisible(), `Call is in the bar at ${where}`);
+      assert.equal(await call.getAttribute('href'), 'tel:+19139404441');
+      assert.match(await call.getAttribute('aria-label'), /^Call 913-940-4441$/);
+      const callBox = await call.boundingBox();
+      assert(callBox.width >= 44 && callBox.height >= 44, `Call is a 44px target at ${where}`);
+      // The footer's snake is a still picture until someone plays.
+      await page.locator('.tds-foot').scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
+      const footFrame = () => page.locator('#snake-field').evaluate(canvas => canvas.toDataURL());
+      const firstFrame = await footFrame(); await page.waitForTimeout(900);
+      assert.equal(await footFrame(), firstFrame, `the footer snake stays still at ${where}`);
 
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${where}`);
       assert.deepEqual(errors, []);

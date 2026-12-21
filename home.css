@@ -132,12 +132,14 @@ button, input, textarea { font: inherit; color: inherit; }
    ========================================================================== */
 .work { position: relative; overflow: hidden; background: var(--c-bg); color: var(--c-ink); padding-top: var(--section); }
 .work--dale   { --c-bg: #0f2740; --c-ink: #fbf1e0; --c-soft: #a9b0b8; --crop-p: 780 / 640; --crop-t: 780 / 1330; }
-.work--cms    { --c-bg: #0675be; --c-ink: #ffffff; --c-soft: #cfe5f5; --crop-p: 780 / 760; --crop-t: 780 / 975; }
-.work--nicole { --c-bg: #a31f3b; --c-ink: #fdf0e6; --c-soft: #eabbbf; --crop-p: 780 / 716; --crop-t: 780 / 1312; }
+.work--cms    { --c-bg: #0675be; --c-ink: #ffffff; --c-soft: #cfe5f5; --c-foot: #f3f9fd; --crop-p: 780 / 760; --crop-t: 780 / 975; }
+.work--nicole { --c-bg: #a31f3b; --c-ink: #fdf0e6; --c-soft: #eabbbf; --c-foot: #f2cdd0; --crop-p: 780 / 716; --crop-t: 780 / 1312; }
 .work__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
 .work__words { grid-column: 1 / -1; }
 .say { font-family: var(--display); font-weight: 700; font-size: var(--t2); line-height: .98; letter-spacing: -.04em; text-wrap: balance; }
 .say a { color: var(--c-soft); }
+/* Medium screens set these in a half-width column: with Larger Text, the longest word still fits it. */
+@media (min-width: 600px) and (max-width: 1023px) { .say, .about__words .t2 { font-size: min(var(--t2), calc(50vw / 6.6)); } }
 .say b { color: var(--c-ink); font-weight: inherit; }
 .say .arrow { font-weight: 600; transition: transform var(--t-hover) var(--ease); }
 @media (hover: hover) { .say a:hover .arrow { transform: translate(3px, -3px); } }
@@ -145,7 +147,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .quote { margin-top: 28px; max-width: 34ch; }
 .quote p { color: var(--c-ink); font-style: italic; }
 .quote .ph { font-style: normal; font-weight: 600; opacity: .72; }
-.quote footer { margin-top: 10px; color: var(--c-soft); }
+.quote footer { margin-top: 10px; color: var(--c-foot, var(--c-soft)); } /* small text: at least 4.5:1 on every card */
 .work__shot { display: block; grid-column: 1 / -1; margin-top: 40px; }
 .work__shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
 .work__shot picture { display: block; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; background: #fff; aspect-ratio: var(--crop-p); box-shadow: 0 -30px 60px -30px rgba(0,0,0,.45); }
@@ -177,7 +179,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .offer__rows { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
 .offer__rows li { border-bottom: 1px solid var(--rule); }
 .offer__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 16px; padding: 26px 0 28px; }
-.offer__row h2 { grid-column: 1; }
+.offer__row h2 { grid-column: 1; font-size: min(var(--t2), calc((100vw - 2 * var(--gutter) - 16px - 2.6rem) / 5.45)); } /* "Automation" stays whole beside its arrow */
 .offer__row p { grid-column: 1 / -1; grid-row: 2; color: var(--ink-2); max-width: 30ch; }
 .offer__row .go { grid-column: 2; grid-row: 1; font: 400 clamp(1.75rem, 1.4rem + 1.4vw, 2.75rem)/1 var(--sans); transition: transform var(--t-hover) var(--ease); }
 @media (hover: hover) { .offer__row:hover .go { transform: translateX(6px); } .offer__rows li:last-child .offer__row:hover .go { transform: translateY(6px); } }
@@ -199,7 +201,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .scene { position: relative; }
 .scene__pin { position: relative; overflow: hidden; padding-top: var(--section); padding-bottom: calc(var(--section) * .75); }
 .scene__body { position: relative; z-index: 2; }
-.scene__head { max-width: 9.5em; }
+.scene__head { max-width: 9.5em; font-size: min(var(--t1), calc((100vw - 2 * var(--gutter)) / 6.1)); } /* "sticky notes?" stays whole */
 .tiles { display: flex; gap: clamp(10px, 2vw, 28px); margin-top: clamp(40px, 6vw, 88px); list-style: none; padding: 0; }
 .tiles li { position: relative; flex: 1 1 0; max-width: 160px; }
 .tile { position: relative; z-index: 1; display: block; aspect-ratio: 1; border-radius: 23%; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 32px -14px rgba(0,0,0,.7); }
@@ -236,16 +238,15 @@ button, input, textarea { font: inherit; color: inherit; }
 .scrap--pie     { --sx: 100%; }
 .tiles .scrap { display: none; }
 
-/* the still picture (no motion, a phone on its side, or before the script runs): a few scraps rest in the corner */
+/* the still picture (no motion, a phone on its side, or before the script runs): a few scraps rest, whole, in the
+   top-right corner beside the question. A phone has no room beside it, so it shows just the question and the icons. */
+.scene__deco { display: none; }
 .scene__deco .scrap { width: var(--w); rotate: var(--r); }
 .tiles .scrap { z-index: 2; }
-.scene__deco .scrap--receipt { --w: clamp(104px, 15vw, 220px); --r: 14deg; right: -34px; top: -30px; }
-.scene__deco .scrap--open { --w: clamp(90px, 10vw, 150px); --r: -9deg; right: 14%; top: 9%; display: none; }
-.scene__deco .scrap--pie { --w: clamp(110px, 12vw, 180px); --r: -18deg; right: -2%; top: 34%; display: none; }
-@media (min-width: 600px) {
-  .scene__deco .scrap--receipt { right: -3%; top: -4%; }
-  .scene__deco .scrap--open, .scene__deco .scrap--pie { display: block; }
-}
+.scene__deco .scrap--receipt { --w: clamp(96px, 12vw, 190px); --r: 8deg; right: calc(var(--gutter) + var(--safe-r)); top: calc(var(--section) * .55); }
+.scene__deco .scrap--open { --w: clamp(80px, 9vw, 140px); --r: -9deg; right: calc(var(--gutter) + var(--safe-r) + clamp(84px, 11vw, 176px)); top: calc(var(--section) * .55 + 14px); }
+.scene__deco .scrap--pie { --w: clamp(88px, 10vw, 160px); --r: -7deg; right: calc(var(--gutter) + var(--safe-r) + 10px); top: calc(var(--section) * .55 + clamp(108px, 13vw, 210px)); }
+@media (min-width: 600px) { .scene__deco { display: block; } }
 
 /* the moving scene (home.js adds .is-live): pinned for about 1.4 screens, every frame a function of scroll */
 .scene.is-live { height: calc(var(--vh) * 100 + var(--pin, 0px)); }
@@ -261,7 +262,8 @@ button, input, textarea { font: inherit; color: inherit; }
 @keyframes scrap-fold {
   0%   { translate: var(--x0) var(--y0); rotate: var(--r0); scale: var(--s0); opacity: 1; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
   30%  { translate: var(--x1) var(--y1); rotate: var(--r1); scale: var(--s0); opacity: 1; animation-timing-function: linear; }
-  46%  { translate: var(--x2) var(--y2); rotate: var(--r2); scale: var(--s0); opacity: 1; animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  46%  { translate: var(--x2) var(--y2); rotate: var(--r2); scale: var(--s0); opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .8, .6); }
+  62%  { translate: var(--x3) var(--y3); rotate: var(--r3); scale: var(--s3); opacity: 1; animation-timing-function: cubic-bezier(.2, .4, .4, 1); }
   78%  { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; }
   88%, 100% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 0; }
 }
@@ -294,7 +296,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .app--list      { --a-bg: #97ea76; --a-ink: #0d1a08; }
 .app--cookbook  { --a-bg: #7d2230; --a-ink: #fff1de; }
 .app--cellwise  { --a-bg: #0c5a37; --a-ink: #eafff2; }
-.app__name { font: 700 1.25rem/1.05 var(--display); letter-spacing: -.03em; text-wrap: balance; }
+.app__name { font: 700 min(1.25rem, calc((50vw - var(--gutter) - var(--gap) / 2 - 32px) / 5))/1.05 var(--display); letter-spacing: -.03em; text-wrap: balance; }
 .app__line { margin-top: 6px; font-size: var(--t6); line-height: 1.35; opacity: .84; }
 .app__open { margin-top: 2px; align-self: flex-start; font-size: 1rem; }
 .app__open:focus-visible { outline-color: currentColor; }
@@ -307,7 +309,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .app--cellwise .app__shot picture { aspect-ratio: 1 / 1.05; }
 @media (min-width: 600px) {
   .app { padding: 32px 32px 0; }
-  .app__name { font-size: var(--t3); }
+  .app__name { font-size: min(var(--t3), calc((50vw - var(--gutter) - var(--gap) / 2 - 64px) / 5)); }
   .app__line { margin-top: 8px; font-size: var(--t5); max-width: 26ch; line-height: 1.45; }
   .app__open { margin-top: 6px; font-size: 1.0625rem; }
   .app__shot { margin-right: -32px; padding-top: 28px; }

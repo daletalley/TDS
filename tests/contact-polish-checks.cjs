@@ -84,7 +84,7 @@ async function contactCheck(page, route, width) {
   const body = mailto.searchParams.get('body');
   assert(body.includes(originalMessage));
   assert(body.includes('Name: Morgan O’Neil & Co'));
-  assert(body.includes('Email: morgan@example.com'));
+  assert(body.includes('Reply to: morgan@example.com'));
   assert(body.includes(automation ? 'Source: /automate' : 'Source: /'));
   if (automation) {
     assert(body.includes('Business: Fictional & Co'));

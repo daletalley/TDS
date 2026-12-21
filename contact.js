@@ -149,7 +149,7 @@
       const panel = document.createElement('div');
       panel.className = 'contact-sent';
       panel.innerHTML = '<span class="sent-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h3 tabindex="-1">Message sent</h3><p data-sent-to></p><p>Need to talk sooner? Call <a href="tel:+19139404441">913-940-4441</a>.</p><button class="button button-secondary" type="button">Send another message</button>';
-      panel.querySelector('[data-sent-to]').textContent = `Thanks, ${name.trim().split(/\s+/)[0]}. Your message is on its way to Dale, who will reply to ${email.trim()}.`;
+      panel.querySelector('[data-sent-to]').textContent = `Thanks, ${name.trim().split(/\s+/)[0]}. Your message is on its way. Dale will get back to you at ${email.trim()}.`;
       panel.querySelector('button').addEventListener('click', () => {
         panel.remove();
         form.classList.remove('is-sent');
@@ -170,7 +170,7 @@
     function showDraft(values, payload) {
       const subject = subjectFor(payload);
       const lines = [
-        `Name: ${values.name}`, values.business ? `Business: ${values.business}` : undefined, `Email: ${values.email}`,
+        `Name: ${values.name}`, values.business ? `Business: ${values.business}` : undefined, `Reply to: ${values.email}`,
         values.interest ? `Project interest: ${interests[values.interest] || values.interest}` : undefined,
         values.tools ? `Current tools: ${values.tools}` : undefined, '', values.message, '', `Source: ${payload.source}`
       ].filter(line => line !== undefined);

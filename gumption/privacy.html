@@ -20,9 +20,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261221r">
-  <link rel="stylesheet" href="../site.css?v=20261221r">
-  <script src="../site.js?v=20261221r" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261221s">
+  <link rel="stylesheet" href="../site.css?v=20261221s">
+  <script src="../site.js?v=20261221s" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -35,21 +35,23 @@
         <a class="tds-nav__more" href="../kansas-city-web-design/">Kansas City web design</a><a class="tds-nav__more" href="../automate/">Automation</a><a class="tds-nav__more" href="tel:+19139404441">Call 913-940-4441</a>
       </nav>
       <div class="tds-bar__end">
-        <a class="tds-call" href="tel:+19139404441">Call</a>
+        <a class="tds-call" href="tel:+19139404441" aria-label="Call 913-940-4441"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a11 11 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>Call</span></a>
         <button class="tds-menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
         <a class="btn" href="../?interest=software#contact">Get a quote</a>
       </div>
     </div>
   </header>
-  <header class="nav">
-    <div class="brand-row"><a class="brand" href="./"><img src="../assets/gumption-icon-80.png" width="32" height="32" alt="">Gumption</a></div>
-    <nav class="nav-links" aria-label="Gumption">
-      <a href="support.html">Support</a>
-      <a href="privacy.html" aria-current="page">Privacy</a>
-    </nav>
-  </header>
 
   <main id="main">
+    <!-- The app's own pages, as a bar inside the page: the site header above stays the only header. -->
+    <nav class="nav" aria-label="Gumption">
+      <div class="brand-row"><a class="brand" href="./"><img src="../assets/gumption-icon-80.png" width="32" height="32" alt="">Gumption</a></div>
+      <div class="nav-links">
+        <a href="support.html">Support</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+      </div>
+    </nav>
+
     <h1>Privacy Policy</h1>
     <p class="meta">Effective December 16, 2026</p>
 

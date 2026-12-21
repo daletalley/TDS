@@ -216,38 +216,12 @@
 
     return seen.size;
   };
-  const exitsFrom = (cell, blocked = occupied(false)) => DIRECTIONS.reduce((total, move) => {
-    const next = wrapCell({ x: cell.x + move.x, y: cell.y + move.y });
-    return total + (!blocked.has(cellKey(next)) && cellVisible(next) && !inAvoidRect(next) ? 1 : 0);
-  }, 0);
-  const tailReachableFrom = (start, blocked = occupied(false)) => {
-    const tail = snake[snake.length - 1];
-    if (!tail) return true;
-
-    const tailKey = cellKey(tail);
-    const seen = new Set([cellKey(start)]);
-    const queue = [start];
-
-    while (queue.length && seen.size < OPEN_SPACE_LIMIT) {
-      const cell = queue.shift();
-      if (cellKey(cell) === tailKey) return true;
-      DIRECTIONS.forEach(move => {
-        const next = wrapCell({ x: cell.x + move.x, y: cell.y + move.y });
-        const key = cellKey(next);
-        if (seen.has(key) || (blocked.has(key) && key !== tailKey) || !cellVisible(next)) return;
-        seen.add(key);
-        queue.push(next);
-      });
-    }
-
-    return false;
-  };
 
   const readAvoidRects = () => {
     if (isPlaying()) { avoidRects = []; return; }
     const margin = CELL;
     const origin = canvas.getBoundingClientRect();
-    avoidRects = [...document.querySelectorAll('.tds-foot__brand,.tds-foot__col a,.tds-foot__col span,.tds-foot__base span,[data-snake-open]')]
+    avoidRects = [...document.querySelectorAll('.tds-foot__brand,.tds-foot__col a,.tds-foot__col span,.tds-foot__base,.tds-foot__base span,[data-snake-open]')]
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0)
       .map(rect => ({
@@ -371,6 +345,20 @@
     lastEatAt = 0;
   };
 
+  // The footer's snake is a still picture: it lies in the clear space beside the words, never across them or the rule.
+  // It moves only once someone presses Play Snake. With no clear space it simply isn't drawn.
+  const restingSnake = start => {
+    const fits = (x, y, length) => Array.from({ length }, (_, index) => ({ x: x - index, y }))
+      .every(cell => cell.x >= 0 && cellVisible(cell) && !inAvoidRect(cell));
+    for (const length of [START_LENGTH, 6, 4]) {
+      const rowsToTry = [start.y, ...Array.from({ length: rows }, (_, y) => y)];
+      for (const y of rowsToTry) for (let x = cols - 1; x >= length - 1; x -= 1) {
+        if (fits(x, y, length)) return Array.from({ length }, (_, index) => ({ x: x - index, y }));
+      }
+    }
+    return [];
+  };
+
   const resetSnake = ({ play = false, keepScore = false } = {}) => {
     readAvoidRects();
     const start = {
@@ -383,6 +371,7 @@
       x: wrapCell({ x: start.x - index, y: start.y }).x,
       y: start.y
     }));
+    if (!play) snake = restingSnake(start);
     powerup = null;
     sparks = [];
     floaters = [];
@@ -392,7 +381,14 @@
     if (!keepScore) {
       resetScore();
     }
-    placeFood();
+    if (play) placeFood();
+    else {
+      // A scrap of paper just ahead of it, or just behind, if there is clear space there; otherwise none.
+      const head = snake[0], tail = snake[snake.length - 1];
+      food = head ? [{ x: head.x + 2, y: head.y }, { x: tail.x - 2, y: tail.y }]
+        .map(cell => ({ ...cell, kind: 'snack' }))
+        .find(cell => cell.x >= 0 && cell.x < cols && cellVisible(cell) && !inAvoidRect(cell)) || null : null;
+    }
   };
 
   const startPlaying = () => {
@@ -444,49 +440,6 @@
     if (snake.length > maxLength) snake.length = maxLength;
   };
 
-  const safeDirection = (next, { avoidContent = false } = {}) => {
-    const head = snake[0];
-    if (!head) return false;
-    const taken = occupied(false);
-    const candidate = wrapCell({ x: head.x + next.x, y: head.y + next.y });
-    if (taken.has(cellKey(candidate))) return false;
-    if (!cellVisible(candidate)) return false;
-    if (avoidContent && inAvoidRect(candidate)) return false;
-    return true;
-  };
-
-  const ambientDirection = () => {
-    // The footer's snake keeps to the empty space around the words; only if it is boxed in does it cross them.
-    const choices = clear => [direction, ...DIRECTIONS].filter((option, index, list) => (
-      list.findIndex(item => item.x === option.x && item.y === option.y) === index
-      && !opposite(option, direction)
-      && safeDirection(option, { avoidContent: clear })
-    ));
-    const clearOptions = choices(true), options = clearOptions.length ? clearOptions : choices(false);
-    if (!options.length) return null;
-
-    return options.reduce((bestOption, option) => {
-      const scoreMove = move => {
-        const candidate = wrapCell({ x: snake[0].x + move.x, y: snake[0].y + move.y });
-        const blocked = occupied(false);
-        const distance = gridDistance(candidate, food);
-        const turnCost = move.x === direction.x && move.y === direction.y ? 0 : 2;
-        const contentCost = inAvoidRect(candidate) ? 9 : 0;
-        const openSpace = openSpaceFrom(candidate, blocked);
-        const exits = exitsFrom(candidate, blocked);
-        const spaceTarget = Math.min(OPEN_SPACE_LIMIT, snake.length * 3 + 18);
-        const trapCost = openSpace < spaceTarget ? (spaceTarget - openSpace) * 1.25 : 0;
-        const exitCost = exits < 2 ? 22 : exits === 2 ? 4 : 0;
-        const tailCost = tailReachableFrom(candidate, blocked) ? 0 : 18;
-        const spaceBonus = Math.min(openSpace, 112) / 10;
-        return distance * 5 + turnCost + contentCost + trapCost + exitCost + tailCost - spaceBonus;
-      };
-      const current = scoreMove(option);
-      const bestScore = scoreMove(bestOption);
-      return current < bestScore || (current === bestScore && random() > .66) ? option : bestOption;
-    }, options[0]);
-  };
-
   const applySnack = nextHead => {
     const colors = palette();
     const bonus = food.kind === 'bonus';
@@ -528,11 +481,10 @@
   const step = () => {
     if (!snake.length || mode === 'paused' || mode === 'over') return;
 
-    const nextDirection = mode === 'playing' ? queuedDirection : ambientDirection();
+    const nextDirection = queuedDirection;
 
-    if (!nextDirection || (mode !== 'playing' && !safeDirection(nextDirection))) {
-      if (mode === 'playing') gameOver();
-      else resetSnake();
+    if (!nextDirection) {
+      gameOver();
       return;
     }
 
@@ -595,9 +547,9 @@
   };
 
   const update = deltaMs => {
-    if (hidden || mode === 'paused' || mode === 'over' || (reduced && mode === 'ambient')) return;
+    if (hidden || mode !== 'playing') return;
     tickCarry += deltaMs;
-    while ((mode === 'playing' || mode === 'ambient') && tickCarry >= tickRate()) {
+    while (mode === 'playing' && tickCarry >= tickRate()) {
       tickCarry -= tickRate();
       step();
     }
@@ -758,9 +710,8 @@
     ctx.globalAlpha = 1;
   };
 
-  // The footer's slow snake only moves while the footer is on screen, so it never takes frames from the rest of the page.
-  let offscreen = false;
-  const shouldAnimate = () => !destroyed && !hidden && (mode === 'playing' || (mode === 'ambient' && !reduced && !offscreen));
+  // Only a game in play takes frames. The footer's snake is drawn once and stays still.
+  const shouldAnimate = () => !destroyed && !hidden && mode === 'playing';
   const scheduleFrame = () => {
     if (!frameId && shouldAnimate()) frameId = window.requestAnimationFrame(frame);
   };
@@ -1002,10 +953,6 @@
       frameId = 0;
     } else scheduleFrame();
   });
-  if (ambientHost && 'IntersectionObserver' in window) {
-    const watch = new IntersectionObserver(entries => { const entry = entries[entries.length - 1]; offscreen = !entry.isIntersecting; lastFrame = 0; if (!offscreen) { readAvoidRects(); scheduleFrame(); } }, { rootMargin: '200px 0px' });
-    watch.observe(ambientHost); events.signal.addEventListener('abort', () => watch.disconnect());
-  }
   listen(window, 'resize', () => resize(), { passive: true });
   listen(document, 'fullscreenchange', () => {
     if (document.fullscreenElement === document.documentElement && (fullscreenPending || ownsFullscreen) && expanded && dialog.open) {
@@ -1021,9 +968,13 @@
     }
     resize();
   });
-  // The words it steers around move with the footer, so they are measured when the footer appears or changes size, never on scroll.
+  // The words it keeps clear of move with the footer, so it is laid out again when the footer changes size, never on scroll.
   if (ambientHost && window.ResizeObserver) {
-    const footerWatch = new ResizeObserver(() => readAvoidRects());
+    const footerWatch = new ResizeObserver(() => {
+      if (mode !== 'ambient' || dialog.open) return;
+      resetSnake();
+      draw();
+    });
     footerWatch.observe(ambientHost.parentElement || ambientHost);
     events.signal.addEventListener('abort', () => footerWatch.disconnect());
   }

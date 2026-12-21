@@ -33,9 +33,11 @@
   /* type: one family, six sizes, in rem so Larger Text works */
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Display", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  /* Display sizes also respect screen height, so a phone on its side still shows the whole headline. */
-  --t1: min(clamp(3rem, 1.5rem + 6.4vw, 9rem), max(2.5rem, calc(var(--vh) * 14)));
-  --t2: min(clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem), max(2rem, calc(var(--vh) * 11)));
+  /* Display sizes also respect screen height, so a phone on its side still shows the whole headline,
+     and screen width, so with Larger Text the longest word ("businesses.", "Squarespace.") still fits on a phone.
+     At normal text sizes the width cap never binds. */
+  --t1: min(clamp(3rem, 1.5rem + 6.4vw, 9rem), max(2.5rem, calc(var(--vh) * 14)), calc((100vw - 2 * var(--gutter)) / 5.6));
+  --t2: min(clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem), max(2rem, calc(var(--vh) * 11)), calc((100vw - 2 * var(--gutter)) / 6.4));
   --t3: clamp(1.75rem, 1.25rem + 1.9vw, 2.75rem);
   --t4: clamp(1.25rem, 1.1rem + .6vw, 1.625rem);
   --t5: 1.125rem;
@@ -148,10 +150,17 @@
   color: var(--ink); font: 500 1rem/1 var(--sans); letter-spacing: -.012em; text-decoration: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.tds-call { display: none; }
+.tds-call svg { display: none; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .tds-menu { display: none; }
 .js .tds-menu { display: inline-flex; }
 .tds-bar .btn { min-height: 44px; padding: 0 1rem; font-size: 1rem; }
+/* Phones: Call, Menu and Get a quote share the bar. On the narrowest, Call is a phone icon (its name stays "Call 913-940-4441"). */
+@media (max-width: 599px) { .tds-call, .tds-menu { padding: 0 10px; } .tds-bar .btn { padding: 0 .875rem; } }
+@media (max-width: 339px) {
+  .tds-call { justify-content: center; min-width: 44px; padding: 0; }
+  .tds-call svg { display: block; }
+  .tds-call span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 @media (min-width: 600px) { .tds-bar .btn { min-height: 48px; padding: 0 1.25rem; } }
 :is(.tds-brand, .tds-nav a, .tds-call, .tds-menu):focus-visible { outline: 3px solid var(--house); outline-offset: 2px; border-radius: 8px; }
 
@@ -165,7 +174,6 @@ html:not(.js) .tds-nav a { display: inline-flex; align-items: center; min-height
   .tds-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 1rem; font-weight: 500; letter-spacing: -.012em; }
   .tds-nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .35em; }
   .tds-bar__end { margin-left: 0; }
-  .tds-call { display: inline-flex; }
   .js .tds-menu { display: none; }
 }
 

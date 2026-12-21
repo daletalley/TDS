@@ -36,10 +36,11 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 
 .skip { position: absolute; left: 12px; top: -60px; z-index: 10; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; }
 .skip:focus { top: 12px; }
+/* The app's own pages: a bar at the top of the page content, under the one site header. */
 .nav {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 18px 24px;
+  margin: 0 0 8px;
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--rule);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -58,6 +59,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 .nav-links { display: flex; gap: 20px; font-size: 0.9375rem; }
 .nav-links a { color: var(--secondary); }
 .nav-links a[aria-current="page"] { color: var(--text); font-weight: 600; }
+.brand[aria-current="page"] { cursor: default; }
 
 main { max-width: 720px; margin: 0 auto; padding: 16px 24px 64px; }
 h1 { font-size: min(2.5rem, 13vw); overflow-wrap: anywhere; line-height: 1.1; letter-spacing: -0.02em; margin: 24px 0 8px; }
@@ -184,7 +186,7 @@ footer:not(.tds-foot) .studio { color: var(--text); }
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 @media (forced-colors: active) { .soon-dot { background: CanvasText; } }
 /* The smallest phones: the name and the links share one row without touching. */
-@media (max-width: 360px) { .nav { padding-inline: 16px; gap: 12px; } .nav-links { gap: 14px; } .brand { gap: 8px; } .brand img { width: 28px; height: 28px; } }
+@media (max-width: 360px) { .nav { gap: 12px; } .nav-links { gap: 14px; } .brand { gap: 8px; } .brand img { width: 28px; height: 28px; } }
 /* Small tag text keeps 4.5:1 on its tint. */
 @media (prefers-color-scheme: light) { .tag:not(.warn):not(.hint) { color: #a3360a; } }
 .lede { text-wrap: balance; }
