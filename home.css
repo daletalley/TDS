@@ -140,10 +140,11 @@ button, input, textarea { font: inherit; color: inherit; }
 /* Display type never outgrows its own column, so enlarged text keeps words whole at every width. */
 .hero__text, .work__words { container-type: inline-size; }
 .hero__text .t1 { font-size: min(var(--t1), 100cqi / 5.4); }
-.say { font-size: min(var(--t2), 100cqi / 6.6); }
+.say { font-size: min(var(--t2), 100cqi / 7.4); } /* "Squarespace. ↗" fits on one line */
 .say a { color: var(--c-soft); }
 /* Medium screens set these in a half-width column: with Larger Text, the longest word still fits it. */
 @media (min-width: 600px) and (max-width: 1023px) { .say, .about__words .t2 { font-size: min(var(--t2), calc(50vw / 6.6)); } }
+@media (min-width: 600px) and (max-width: 1023px) { .say { font-size: min(var(--t2), calc(50vw / 6.6), 100cqi / 7.4); } }
 .say b { color: var(--c-ink); font-weight: inherit; }
 .say .arrow { font-weight: 600; transition: transform var(--t-hover) var(--ease); }
 @media (hover: hover) { .say a:hover .arrow { transform: translate(3px, -3px); } }
@@ -514,4 +515,3 @@ button, input, textarea { font: inherit; color: inherit; }
 /* The grid rises into the empty floor under the landed icons, so there is no dead band after the scene. */
 .scene.is-live + .apps__grid { position: relative; z-index: 1; margin-top: calc(var(--vh) * -20); }
 @media (min-width: 1024px) { .scene.is-live + .apps__grid { margin-top: calc(var(--vh) * -6); } }
-.nowrap { white-space: nowrap; }
