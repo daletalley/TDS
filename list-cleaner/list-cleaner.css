@@ -29,7 +29,7 @@ h1:focus { outline: 0; }
 
 /* ---------- The bar along the top ---------- */
 .bar { position: relative; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; min-height: 60px; padding: 8px max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); background: rgb(255 255 255 / .86); border-bottom: 1px solid rgb(12 19 34 / .07); color: var(--ink); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); }
-@media (min-width: 1001px) { .bar { padding-inline: max(20px, calc((100% - var(--wide)) / 2)); } }
+@media (min-width: 1001px) { .bar, .colophon { padding-inline: max(20px, calc((100% - var(--wide)) / 2)); } }
 .brand-row { display: inline-flex; align-items: center; min-width: 0; }
 .home-arrow { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -2px 0 -12px; border-radius: 50%; color: var(--muted); }
 .home-arrow:hover { color: var(--ink); background: rgb(12 19 34 / .05); }
@@ -233,7 +233,7 @@ h1:focus { outline: 0; }
 .choices .button { flex: 1 1 180px; min-height: 60px; border-radius: 16px; font-size: 1.125rem; font-family: var(--data); font-weight: 600; }
 .typed { color: var(--ink) !important; }
 .typed b { padding: 2px 8px; border-radius: 6px; background: var(--pink); color: var(--pink-ink); font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
-.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px 20px; margin-top: 24px; padding: 14px 16px; border-radius: 14px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
+.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px 20px; margin-top: 24px; padding: 14px 16px; border-radius: 14px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
 .about div { min-width: 0; }
 .about dt { color: var(--muted); }
 .about dd { font: 1rem/1.45 var(--data); overflow-wrap: anywhere; }

@@ -6,7 +6,7 @@
 .picture:has(> .picture-air) { position: relative; }
 .cover .picture:has(> .picture-air) { position: absolute; }
 .plate:has(> .picture-air) { position: sticky; }
-@media (max-width: 800px) { .cover .picture:has(> .picture-air), .plate:has(> .picture-air) { position: relative; } }
+@media (max-width: 820px) { .cover .picture:has(> .picture-air), .plate:has(> .picture-air) { position: relative; } }
 @media not print { .lifted > svg:first-child :is(svg > g:last-child, :is(.loose, .beside-title) > g:last-child:is([data-piece^="herb "], [data-piece^="basil "], [data-piece^="sprig "], [data-piece^="greens "])) { visibility: hidden; } }
 .picture.moves :is(.picture-table, .picture-dish, .steam) { will-change: translate; }
 
@@ -80,5 +80,5 @@
 @keyframes settle-in { from { opacity: 0; } }
 
 /* On a phone the window spans the whole screen, so its light falls softer behind the text. */
-@media (max-width: 800px) { :root[data-kitchen] body:not(.cooking)::before { opacity: .1; } }
+@media (max-width: 820px) { :root[data-kitchen] body:not(.cooking)::before { opacity: .1; } }
 @media print { .picture-table, .picture-dish, .picture-air, body::before, .timer::before, .timer::after { display: none !important; } }
