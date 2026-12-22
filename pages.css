@@ -210,8 +210,9 @@
 .go-link { width: min(var(--tds-content), calc(100% - var(--tds-gutter) * 2)); margin-inline: auto; border-radius: var(--radius); background: radial-gradient(90% 140% at 100% 0%, rgba(198,59,34,.42), transparent 62%), var(--stage); color: var(--stage-ink); isolation: isolate; }
  .go-link::before { background: var(--house); }
  .go-link .container { width: auto; padding-inline: clamp(24px, 4vw, 64px); }
-/* the price: a smaller raised dollar sign, digits that do not touch, clear of the label */
-.price h2 > span { margin-bottom: .35em; }
-.price-sum { letter-spacing: -.05em; line-height: .86; padding-top: .04em; }
-.price-sum small { display: inline-block; margin-right: .03em; font-size: .48em; vertical-align: .78em; letter-spacing: 0; font-weight: 700; }
+/* the price: a label, then the number at a readable size, the same as the homepage cards */
+.price h2 > span { margin-bottom: .6em; }
+.price-k { display: block; margin-bottom: 10px; font: 600 .8125rem/1 var(--sans, inherit); letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.price-sum { font-size: clamp(4.5rem, 3rem + 6vw, 9rem) !important; letter-spacing: -.05em; line-height: .95; padding-top: 0; font-variant-numeric: lining-nums tabular-nums; }
+@media (max-width: 480px) { .price-sum { font-size: 22vw !important; } }
 @media (max-width: 599px) { .go strong, .go i { font-size: min(var(--t1), 11vw); } .go-link .container { padding: 36px 24px; } }
