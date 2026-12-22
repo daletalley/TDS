@@ -3,7 +3,7 @@ import { button, h, plural } from '../../app-kit/ui.js';
 import * as stock from '../domain.js';
 import { DAY } from '../rules/values.js';
 import { currentTimeline, store } from './session.js';
-import { countOf, longDate } from './format.js';
+import { countOf, longDate, whole } from './format.js';
 import { backLink, emptyBin, statusWord } from './pieces.js';
 import { bayForm } from './forms.js';
 import { fills, flies, moves } from './motion.js';
@@ -29,7 +29,7 @@ function fillSpots() {
     node.style.setProperty('--fill', full ?? 1);
     const words = here ? [`${countOf(item.quantity, item.unit)} left`, status !== 'ok' && stock.STATUS[status]] : ['not added yet'];
     node.setAttribute('aria-label', [item.name, ...words, day < 0 && `on ${dateOf(day)}`].filter(Boolean).join(', '));
-    node.querySelector('.spot-count').replaceChildren(...(here ? [h('strong', {}, item.quantity), statusWord(item)].filter(Boolean) : [h('span', { class: 'quiet' }, 'Not added yet')]));
+    node.querySelector('.spot-count').replaceChildren(...(here ? [h('strong', {}, whole(item.quantity)), statusWord(item)].filter(Boolean) : [h('span', { class: 'quiet' }, 'Not added yet')]));
   }
 }
 

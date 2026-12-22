@@ -6,7 +6,7 @@ import { change } from './changes.js';
 import { notify, store } from './session.js';
 import { itemForm } from './forms.js';
 import { tools } from './tools.js';
-import { countOf } from './format.js';
+import { countOf, whole } from './format.js';
 import { draw, lasts, moves } from './motion.js';
 
 const go = hash => () => { location.hash = hash; };
@@ -14,8 +14,8 @@ const actions = () => [
   ['See what to order', go('#/order')], ['Add a part', () => itemForm()], ...tools(), ['Go to parts', go('#/parts')], ['Go to shelves', go('#/shelves')]
 ].filter(Boolean).map(([label, run]) => ({ label, run, group: 'Actions' }));
 
-const offer = ({ reason, amount }, { name }) => (reason === 'counted' ? `Set ${name} to ${amount}` : `${reason === 'used' ? 'Use' : 'Add'} ${amount} of ${name}`);
-const outcome = ({ reason, amount }, { name }) => (reason === 'counted' ? `Set ${name} to ${amount}.` : `${reason === 'used' ? 'Used' : 'Added'} ${amount} of ${name}.`);
+const offer = ({ reason, amount }, { name }) => (reason === 'counted' ? `Set ${name} to ${whole(amount)}` : `${reason === 'used' ? 'Use' : 'Add'} ${whole(amount)} of ${name}`);
+const outcome = ({ reason, amount }, { name }) => (reason === 'counted' ? `Set ${name} to ${whole(amount)}.` : `${reason === 'used' ? 'Used' : 'Added'} ${whole(amount)} of ${name}.`);
 
 function changesFor(text) {
   const command = readCommand(text);
@@ -23,7 +23,7 @@ function changesFor(text) {
   return searchParts(store.data, command.query, 6).map(item => {
     const delta = commandDelta(command, item);
     const already = command.reason === 'counted' && command.amount === item.quantity;
-    const detail = already ? `Already ${item.quantity}` : delta === null ? `${item.quantity} left, not possible` : `${item.quantity} → ${item.quantity + delta}`;
+    const detail = already ? `Already ${whole(item.quantity)}` : delta === null ? `${whole(item.quantity)} left, not possible` : `${whole(item.quantity)} → ${whole(item.quantity + delta)}`;
     const run = () => change(workspace => stock.recordMovement(workspace, { itemId: item.id, delta, reason: command.reason }), outcome(command, item), { itemId: item.id }).catch(error => notify(error.message));
     return { label: offer(command, item), detail, group: 'Change stock', disabled: delta === null, run, id: item.id };
   });
