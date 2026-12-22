@@ -56,7 +56,7 @@
 .resume strong { font-size: var(--t2); } .resume span { font-size: var(--t1); } .resume:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 .dock .resume + .timer-strip .timers { padding-left: 0; }
 
-@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
   /* On the narrowest screens, or with large text, the step count and Close drop under the title rather than squeeze it to a letter a line. */
   .cook-head { flex-wrap: wrap; gap: 4px 12px; padding-block: 6px; } .cook-title { flex: 1 1 6em; } .cook-head h1 { font-size: var(--t2); } .progress { font-size: var(--t2); }
   .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow-y: auto; align-content: start; }
@@ -88,7 +88,7 @@
   .cook-foot { padding-block: 6px; } .cook-foot .button { min-height: 46px; font-size: var(--t2); }
 }
 /* A single ingredient gets the whole panel */
-@media (min-width: 801px) and (min-height: 521px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 821px) and (min-height: 521px) and (min-aspect-ratio: 1/1) {
   .few li:only-child:not(.going li) { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; text-align: center; --food: var(--t4); --amount: var(--t5); }
   .few li:only-child:not(.going li) .specimen { width: min(78%, 46vh); }
 }
@@ -102,7 +102,7 @@
 .served-note { margin-top: 28px; font-size: var(--t2); }
 .served .button { margin-top: 32px; min-height: 64px; padding: 0 40px; font-size: var(--t3); }
 .served :focus-visible { outline-color: var(--on-paper); }
-@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+@media (max-width: 820px), (max-aspect-ratio: 1/1) {
   .cooking .main > .served { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: end; padding: 0 var(--edge) calc(20px + env(safe-area-inset-bottom)); }
   .served-dish { order: 0; align-self: center; width: min(100%, 52dvh); }
   .served .button { width: 100%; margin-top: 24px; min-height: 60px; font-size: var(--t2); }
