@@ -165,7 +165,7 @@
 @media (max-width: 480px) { .price-sum { font-size: 37vw !important; } .page .button:not(.header-cta) { width: 100%; } .go-link .container { padding: 44px 0; } }
 
 /* Privacy: easy to read */
-.page-privacy { --room: #bcdcf7; }
+.page-privacy { --room: var(--paper-deep); }
 .policy h1 { margin: 0 0 14px; font-size: clamp(52px,13vw,190px); line-height: .92; font-weight: 700; letter-spacing: -.065em; } .policy-head { padding-block: clamp(44px,6vw,90px) clamp(36px,4vw,56px); } .policy-head p { margin: 0; font-size: var(--t5); font-weight: 500; }
 .policy-sheet { padding: clamp(36px,5vw,72px) 0 clamp(72px,9vw,130px); border-radius: 36px 36px 0 0; background: #fff; }
 .policy section { position: relative; display: grid; grid-template-columns: minmax(0,.62fr) minmax(0,1fr); gap: 18px clamp(32px,5vw,80px); padding: clamp(28px,3.4vw,48px) 0 clamp(32px,4vw,60px); } .policy section::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: var(--ink); transform-origin: 0 0; }
@@ -199,3 +199,19 @@
 /* 404: the headline reads as one sentence on every size. */
 .lost h1 > span { display: inline; } .lost-word { transform: none; transition: none; animation: none; }
 .page h2, .page h1 { text-wrap: balance; }
+
+/* QA pass: subpages share the homepage surfaces (paper, ink, stage, brick). */
+.page { --ink: #141311; }
+.asks, .go { background: var(--paper); }
+.policy-sheet { background: var(--paper); }
+.asks details:last-child { border-bottom: 2px solid var(--ink); }
+.parts { background: radial-gradient(70% 90% at 100% 0%, rgba(198,59,34,.30), transparent 65%), var(--stage); color: var(--stage-ink); }
+.go { padding-top: 8px; }
+.go-link { width: min(var(--tds-content), calc(100% - var(--tds-gutter) * 2)); margin-inline: auto; border-radius: var(--radius); background: radial-gradient(90% 140% at 100% 0%, rgba(198,59,34,.42), transparent 62%), var(--stage); color: var(--stage-ink); isolation: isolate; }
+ .go-link::before { background: var(--house); }
+ .go-link .container { width: auto; padding-inline: clamp(24px, 4vw, 64px); }
+/* the price: a smaller raised dollar sign, digits that do not touch, clear of the label */
+.price h2 > span { margin-bottom: .35em; }
+.price-sum { letter-spacing: -.05em; line-height: .86; padding-top: .04em; }
+.price-sum small { display: inline-block; margin-right: .03em; font-size: .48em; vertical-align: .78em; letter-spacing: 0; font-weight: 700; }
+@media (max-width: 599px) { .go strong, .go i { font-size: min(var(--t1), 11vw); } .go-link .container { padding: 36px 24px; } }

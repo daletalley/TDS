@@ -129,3 +129,7 @@
 
 /* Rebuild device fixes: the fill-in fields are full-size tap targets. */
 .ask-lines :is(input, select) { min-height: 44px; }
+
+/* QA pass: share the homepage paper and ink. */
+.automation-page { --ink: #141311; }
+.chores { background: var(--paper); }
