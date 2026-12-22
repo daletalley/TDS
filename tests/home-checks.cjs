@@ -17,9 +17,10 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
       assert.match(await page.locator('h1').innerText(), /Websites\s+for\s+Kansas\s+City\s+businesses/);
       for (const id of ['work', 'services', 'apps', 'about', 'contact']) assert.equal(await page.locator(`#${id}`).count(), 1, `#${id} is on the page`);
       assert.equal(await page.locator('#work .work').count(), 3, 'Three client sites');
-      assert.equal(await page.locator('#work .ph').count(), 3, 'Quotes stay labelled placeholders until the owners write them');
-      assert.equal(await page.locator('.offer__row').count(), 3, 'Three services with prices');
-      assert.deepEqual(await page.locator('.offer__row').evaluateAll(rows => rows.map(row => row.getAttribute('href'))), ['kansas-city-web-design/', 'automate/', '#apps']);
+      assert.equal(await page.locator('#work .work__tags').count(), 3, 'Each site lists what it does');
+      assert.equal(await page.locator('.plan__card').count(), 2, 'Two priced plans');
+      assert.deepEqual(await page.locator('.plan__tile').evaluateAll(rows => rows.map(row => row.getAttribute('href'))), ['kansas-city-web-design/', 'automate/', '#apps']);
+      assert.equal(await page.locator('text=/placeholder/i').count(), 0, 'No placeholders left');
       assert.equal(await page.locator('.apps__grid .app').count(), 5, 'Five apps');
       assert.equal(await page.getByText('Yours is next').count(), 0);
 

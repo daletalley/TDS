@@ -27,7 +27,7 @@
   <script>document.documentElement.classList.add('js');document.documentElement.style.setProperty('--svh',innerHeight/100+'px');</script>
   <link rel="preload" as="image" href="assets/work/dale-d-900.webp" imagesrcset="assets/work/dale-d-900.webp 900w, assets/work/dale-d.webp 1800w" imagesizes="(min-width: 1024px) 64vw, (min-width: 600px) 860px, 460px">
   <link rel="stylesheet" href="site.css?v=20261221u">
-  <link rel="stylesheet" href="home.css?v=20261221s2">
+  <link rel="stylesheet" href="home.css?v=20261222r1">
   <link rel="stylesheet" href="snake.css?v=20261221s">
   <script src="site.js?v=20261221s" defer></script>
   <script src="home.js?v=20261221u" defer></script>
@@ -82,7 +82,7 @@
         <div class="wrap work__grid">
           <div class="work__words">
             <h2 class="say" id="work-dale"><a href="https://daleskc.com/" target="_blank" rel="noopener"><b>Dale’s Auto Body KC</b> Open since 1975. Now one tap to call.&nbsp;<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (daleskc.com, opens in a new tab)</span></a></h2>
-            <blockquote class="quote"><p class="t4"><span class="ph">[placeholder quote]</span> One or two sentences from the owner, in their words.</p><footer class="t6">Owner name, Dale’s Auto Body</footer></blockquote>
+            <ul class="work__tags" aria-label="What the site does"><li>Shows if the shop is open</li><li>One-tap directions</li><li>One-tap call</li></ul>
           </div>
           <a class="work__shot reveal" href="https://daleskc.com/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
             <picture>
@@ -97,7 +97,7 @@
         <div class="wrap work__grid">
           <div class="work__words">
             <h2 class="say" id="work-cms"><a href="https://www.cmskansas.com/" target="_blank" rel="noopener"><b>CMS Kansas</b> Case management for people with disabilities. On Squarespace.&nbsp;<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (cmskansas.com, opens in a new tab)</span></a></h2>
-            <blockquote class="quote"><p class="t4"><span class="ph">[placeholder quote]</span> One or two sentences from the owner, in their words.</p><footer class="t6">Owner name, CMS Kansas</footer></blockquote>
+            <ul class="work__tags" aria-label="What the site does"><li>Built on Squarespace</li><li>Johnson, Douglas &amp; Jefferson counties</li></ul>
           </div>
           <a class="work__shot reveal" href="https://www.cmskansas.com/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
             <picture>
@@ -112,7 +112,7 @@
         <div class="wrap work__grid">
           <div class="work__words">
             <h2 class="say" id="work-nicole"><a href="https://www.nicolemeeker.com/" target="_blank" rel="noopener"><b>Nicole Meeker</b> Career consulting for women. On Squarespace.&nbsp;<span class="arrow" aria-hidden="true">↗</span><span class="sr-only"> (nicolemeeker.com, opens in a new tab)</span></a></h2>
-            <blockquote class="quote"><p class="t4"><span class="ph">[placeholder quote]</span> One or two sentences from the owner, in their words.</p><footer class="t6">Owner name, Nicole Meeker</footer></blockquote>
+            <ul class="work__tags" aria-label="What the site does"><li>Built on Squarespace</li><li>Career consulting by the hour</li></ul>
           </div>
           <a class="work__shot reveal" href="https://www.nicolemeeker.com/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
             <picture>
@@ -124,14 +124,13 @@
       </section>
     </div>
 
-    <section class="section offer" id="services" aria-label="Services and prices">
+    <section class="section offer" id="services" aria-labelledby="services-title">
       <div class="wrap">
-        <ul class="offer__rows">
-          <li><a class="offer__row" href="kansas-city-web-design/"><h2 class="t2">Websites</h2><p class="t4">Refreshes from $950. New sites quoted to fit.</p><span class="go" aria-hidden="true">→</span></a></li>
-          <li><a class="offer__row" href="automate/"><h2 class="t2">Automation</h2><p class="t4">Replies and follow-ups that send themselves.</p><span class="go" aria-hidden="true">→</span></a></li>
-          <li><a class="offer__row" href="#apps"><h2 class="t2">Custom apps</h2><p class="t4">Small tools that replace the paper.</p><span class="go" aria-hidden="true">↓</span></a></li>
-        </ul>
-        <p class="eyebrow" id="how-title">How it works</p>
+        <div class="offer__head">
+          <h2 class="t2" id="services-title">What I make, and what it&nbsp;costs<span class="dot">.</span></h2>
+          <p class="t4 muted">One person does the work, and you approve the price before it&nbsp;starts.</p>
+        </div>
+        <h3 class="eyebrow" id="how-title">How it works</h3>
         <ol class="steps" aria-labelledby="how-title">
           <li class="step step--one reveal">
             <span class="step__num" aria-hidden="true">1</span>
@@ -191,6 +190,11 @@
               <h3>Automation</h3>
               <p>Setup is quoted for your workflow. Ongoing help is optional.</p>
               <span class="go" aria-hidden="true">→</span>
+            </a>
+            <a class="plan__tile reveal" href="#apps">
+              <h3>Custom apps</h3>
+              <p>Small tools that replace the paper. Try five of them below.</p>
+              <span class="go" aria-hidden="true">↓</span>
             </a>
           </div>
         </div>
@@ -263,7 +267,11 @@
 
     <section class="section about" id="about" aria-labelledby="about-title">
       <div class="wrap grid">
-        <div class="about__photo reveal"><div class="photo-ph" role="img" aria-label="Photo of Dale Talley (placeholder)"><svg viewBox="0 0 400 430" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="200" cy="150" r="78"/><path d="M40 430c8-120 74-178 160-178s152 58 160 178z"/></svg><small>[placeholder] Dale’s photo</small></div></div>
+        <div class="about__card reveal" aria-hidden="true">
+          <p class="about__mono">DT</p>
+          <ul class="about__does"><li>Design</li><li>Build</li><li>Launch</li><li>Support</li></ul>
+          <p class="about__who"><b>Dale Talley</b> Kansas City</p>
+        </div>
         <div class="about__words">
           <h2 class="t2" id="about-title">I answer my own&nbsp;phone.</h2>
           <p class="t4">I’m Dale Talley. I design and build every site myself, here in Kansas City, from the first sketch to the day it goes live.</p>
@@ -302,7 +310,7 @@
       <div class="wrap grid">
         <h2 class="t1 contact__head" id="contact-title">Get a quote<span class="dot">.</span></h2>
         <div class="contact__reach">
-          <div class="person"><div class="photo-ph" role="img" aria-label="Photo of Dale Talley (placeholder)"><svg viewBox="0 0 400 430" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="200" cy="150" r="78"/><path d="M40 430c8-120 74-178 160-178s152 58 160 178z"/></svg></div><p class="t5"><b>Dale Talley</b><span>Kansas City</span></p></div>
+          <div class="person"><span class="mono" aria-hidden="true">DT</span><p class="t5"><b>Dale Talley</b><span>Kansas City</span></p></div>
           <a class="big-phone" href="tel:+19139404441">913-940-4441</a>
           <a class="link contact__email" href="mailto:dale@talleydigitalstudio.com"><u>dale@talleydigitalstudio.com</u></a>
         </div>
