@@ -421,7 +421,7 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .recipe-head .actions > .button:not(.primary, .save), .recipe-head .more summary { padding: 0 12px; }
   .empty-text .actions > * { flex: 1 1 auto; }
 }
-@media (max-width: 480px) { #nav { flex-wrap: nowrap; gap: 0 8px; } #nav a { white-space: nowrap; font-size: 1.125rem; } #nav .count { margin-left: 4px; } }
+@media (max-width: 480px) { #nav { flex-wrap: wrap; gap: 0 8px; } #nav a { white-space: nowrap; font-size: 1.125rem; } #nav .count { margin-left: 4px; } }
 @media (max-width: 360px) { #nav { gap: 0 4px; } } /* The three tabs stay on one row, count and all. */
 @media (max-width: 360px) { #nav a { font-size: var(--t1); } .sections button { padding: 0 12px; } }
 
