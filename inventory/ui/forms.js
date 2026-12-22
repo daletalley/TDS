@@ -4,6 +4,7 @@ import * as stock from '../domain.js';
 import { change } from './changes.js';
 import { store } from './session.js';
 import { readWhole } from './pieces.js';
+import { whole } from './format.js';
 
 function showErrors(form, error) {
   if (!(error instanceof stock.ValidationError)) throw error;
@@ -142,7 +143,7 @@ export const bayForm = bay => formDialog({
 /** The minimum, asked the way people say it. */
 export const minimumForm = item => amountForm({
   title: item.name, label: 'Order more when down to', value: item.minimum || '', unchanged: item.minimum, submit: 'Save',
-  save: (amount, options) => change(workspace => stock.setMinimum(workspace, item.id, amount), amount ? `${item.name}: order more when down to ${amount}.` : `${item.name}: no reminder to order.`, options)
+  save: (amount, options) => change(workspace => stock.setMinimum(workspace, item.id, amount), amount ? `${item.name}: order more when down to ${whole(amount)}.` : `${item.name}: no reminder to order.`, options)
 });
 
 /** Ask once before something large. */

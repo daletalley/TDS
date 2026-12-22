@@ -3,7 +3,7 @@ import { button, h, plural } from '../../app-kit/ui.js';
 import * as stock from '../domain.js';
 import { tapStock } from './changes.js';
 import { refresh, store, view } from './session.js';
-import { countOf } from './format.js';
+import { countOf, whole } from './format.js';
 import { emptyBin, partTile, statusWord, usable } from './pieces.js';
 import { flies, lasts, moves, rolls } from './motion.js';
 import { itemForm } from './forms.js';
@@ -22,7 +22,7 @@ function partRow(item) {
         (status !== 'ok' || coming > 0) && h('span', { class: 'part-level' }, statusWord(item), coming > 0 && h('span', { class: 'coming', ...moves(`coming-${item.id}-${coming}`, 'fade') }, `${coming} coming`)))),
     h('div', { class: 'count-by-one', keep: `count-${item.id}` },
       h('button', { type: 'button', class: 'less', key: `less-${item.id}`, keep: `less-${item.id}`, 'aria-label': `Use one: ${item.name}`, ...usable(item.quantity > 0, () => tapStock(item.id, -1)) }, '−'),
-      h('strong', { class: `figure ${status}`, style: { '--digits': String(String(item.quantity).length) }, 'aria-label': `${countOf(item.quantity, item.unit)} left`, ...flies(`count-${item.id}`), ...rolls(`left-${item.id}`) }, item.quantity),
+      h('strong', { class: `figure ${status}`, style: { '--digits': String(whole(item.quantity).length) }, 'aria-label': `${countOf(item.quantity, item.unit)} left`, ...flies(`count-${item.id}`), ...rolls(`left-${item.id}`) }, whole(item.quantity)),
       h('button', { type: 'button', class: 'more', key: `more-${item.id}`, keep: `more-${item.id}`, 'aria-label': `Add one: ${item.name}`, onclick: () => tapStock(item.id, 1) }, '+')));
 }
 
