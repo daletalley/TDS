@@ -105,8 +105,8 @@ export function itemForm(item, { name = '' } = {}) {
     title: item ? 'Edit part' : 'Add a part', submit: item ? 'Save' : 'Add part',
     fields: [
       field('name', 'Name', item?.name ?? name, { wide: true, maxlength: 80 }),
-      !item && field('quantity', 'How many now', '', whole), field('minimum', 'Order more when down to', item?.minimum || '', { ...whole, placeholder: 'optional' }),
-      field('supplier', 'Supplier', shown('supplier'), { options: used('supplier'), maxlength: 60 }), !item && store.data.bays.length > 0 && shelfField(),
+      !item && field('quantity', 'How many you have now', '', { ...whole, placeholder: 'e.g. 12' }), field('minimum', 'Order more when down to', item?.minimum || '', { ...whole, placeholder: 'optional' }),
+      field('supplier', 'Supplier', shown('supplier'), { options: used('supplier'), maxlength: 60, placeholder: 'optional' }), !item && store.data.bays.length > 0 && shelfField(),
       h('details', { class: 'wide' }, h('summary', {}, 'More details'), h('div', { class: 'form-grid' },
         field('sku', 'Part number', item && stock.partNumber(item), { maxlength: 40, autocapitalize: 'characters', spellcheck: 'false' }), field('cost', 'Cost of one ($)', item?.cost || '', { inputmode: 'decimal', placeholder: 'optional' }),
         field('unit', 'Counted in', item?.unit === 'each' ? '' : item?.unit, { placeholder: 'box, jug, set', maxlength: 20 }), field('category', 'Category', shown('category'), { options: used('category'), maxlength: 40 })))

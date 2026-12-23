@@ -69,8 +69,8 @@ export function partPage(itemId, from) {
       h('div', { class: 'outlook', ...lasts('outlook') }, h('p', moves(`pace-${pace}`, 'fade'), pace), h('button', { type: 'button', class: 'text-button', key: 'minimum', keep: 'minimum', onclick: () => minimumForm(item) }, h('span', moves(least, 'fade'), least))),
       h('form', { class: 'adjust', ...lasts('adjust'), novalidate: true, onsubmit: event => { event.preventDefault(); if (amount && amount <= item.quantity) adjust(item, 'used'); } },
         stepper({ value: view.amount, label: 'How many', key: 'amount', least: 1, onset: text => { view.amount = text; refresh(); } }),
-        h('button', { type: 'submit', class: 'button primary', key: 'used', keep: 'used', disabled: !amount || amount > item.quantity }, 'Used'),
-        button('Got more', () => adjust(item, 'received'), { key: 'got-more', keep: 'got-more', disabled: !amount }),
+        h('button', { type: 'submit', class: 'button primary', key: 'used', keep: 'used', disabled: !amount || amount > item.quantity }, amount ? `Used ${whole(amount)}` : 'Used'),
+        button(amount ? `Got ${whole(amount)} more` : 'Got more', () => adjust(item, 'received'), { key: 'got-more', keep: 'got-more', disabled: !amount }),
         h('p', { class: 'problem', keep: 'problem', role: 'status' }, problem && h('span', moves(problem, 'drop'), problem)))),
     history(item))];
 }

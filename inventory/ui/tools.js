@@ -18,7 +18,7 @@ export function tools() {
   const days = -currentTimeline().first;
   return [
     lastChange() && [`Undo: ${lastChange()}`, undo],
-    ['Count the shelves', go('#/count')], ['History', go('#/history')], days > 1 && [`See the last ${days} days`, go('#/past')],
+    ['Count the shelves', go('#/count')], ['Every change, newest first', go('#/history')], days > 1 && [`What you used, last ${days} days`, go('#/past')],
     ['Print shelf labels', go('#/labels')], ['Shop details', shopForm], [FILES, () => openMenu(FILES, fileTools())]
   ];
 }

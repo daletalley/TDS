@@ -76,7 +76,7 @@ export function shelvesPage() {
   const add = kind => button('Add a shelf', () => bayForm(), { kind, key: 'add-shelf' });
   if (!bays.length && !items.length) return [h('h1', {}, 'Shelves'), h('div', { class: 'empty' }, emptyBin(), h('h2', {}, 'No shelves yet'), h('p', {}, 'Name one for each place you keep parts.'), add('primary'))];
   queueMicrotask(() => { if (document.body.dataset.page === 'shelves') fillSpots(); });
-  return [h('div', { class: 'page-head' }, h('h1', {}, 'Shelves'), add()), ...racks({ editable: true })];
+  return [h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Shelves'), h('p', { class: 'page-sub' }, 'Where each part lives in the shop.')), add()), ...racks({ editable: true })];
 }
 
 export function pastPage() {

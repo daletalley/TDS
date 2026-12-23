@@ -44,7 +44,7 @@ async function everydayTasks(page) {
     await press(seen('Shop towels'));
     await press(page.locator('.adjust input'));
     await page.keyboard.type('12');
-    await press(seen('Got more'));
+    await press(seen('Got 12 more'));
     await page.locator('.big-count', { hasText: '31' }).waitFor();
   });
   await open(page);
@@ -100,7 +100,7 @@ async function part(page) {
   await open(page, '#/part/demo-BRK-3104');
   assert.match(await page.locator('.outlook').innerText(), /At this rate, it runs out around \w+ \d+\. Time to order more\./);
   const amount = key(page, 'amount');
-  const used = page.getByRole('button', { name: 'Used', exact: true });
+  const used = key(page, 'used');
   await amount.fill('99');
   assert(await used.isDisabled());
   await page.getByText('Only 5 left to use.').waitFor();
@@ -353,7 +353,7 @@ async function shelves(page) {
   assert.equal(await page.locator('.spot').count(), 16);
   assert.equal(await page.locator('input[type=range]').count(), 0, 'shelves only show today');
   const today = await page.locator('.racks').innerText();
-  const lookBack = async () => { await page.locator('#more').click(); await page.getByText('See the last 90 days').click(); await page.locator('#past-day').waitFor(); };
+  const lookBack = async () => { await page.locator('#more').click(); await page.getByText('What you used, last 90 days').click(); await page.locator('#past-day').waitFor(); };
   const levels = () => page.locator('.spot-count').allInnerTexts();
   const now = await levels();
   await lookBack();
