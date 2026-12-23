@@ -19,3 +19,4 @@ Branch: makeitbetter (not live until the owner says ship).
 - Round 15 | Automation demo on phones | After "Send it in" the page follows the ball down each step to "Done." instead of playing below the screen.
 - Round 16 | Homepage hero, iPad Pro and small laptops | At 1024–1279px the front phone tucks in and the intro wraps a little narrower, so the words never sit under the pictures.
 - Round 17 | Inventory orders | Every supplier card has "Copy list", which puts "7 × Brake rotors (BRK-3104)…" on the clipboard to paste into a text or email; every number is labelled "Order"; the instructions say the three steps in plain words.
+- Round 18 | Cookbook recipe page and windows | On phones "All recipes" is a pill on top of the picture, the first thing you see; window close buttons are round like the other apps; the Add window button says "Find recipe" and the editor says "Keep for later" instead of "Close for now".

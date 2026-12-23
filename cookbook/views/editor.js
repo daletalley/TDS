@@ -174,7 +174,7 @@ export function openEditor(recipe, found, { picture } = {}) {
           field(recipe, 'prepTime', 'Prep time', { max: 80, placeholder: '15 min' }), field(recipe, 'cookTime', 'Cook time', { max: 80, placeholder: '30 min' }), field(recipe, 'notes', 'Notes', { wide: true, rows: 3 }),
           field(recipe, 'category', 'Section', { max: 80, placeholder: 'Dinner' }), field(recipe, 'tags', 'Tags, separated by commas', { max: 240 }),
           choice(recipe, 'dish', 'Cover picture', Object.entries(DISH_LABELS)), choice(recipe, 'paper', 'Cover color', Object.entries(PAPERS).map(([value, { label }]) => [value, label])))))),
-      h('footer', { class: 'dialog-foot' }, recipe && button('Delete', remove, { kind: 'quiet danger push' }), button('Close for now', close), h('button', { class: 'button primary', type: 'submit' }, 'Save recipe')));
+      h('footer', { class: 'dialog-foot' }, recipe && button('Delete', remove, { kind: 'quiet danger push' }), button('Keep for later', close), h('button', { class: 'button primary', type: 'submit' }, 'Save recipe')));
     form.querySelector('[name=title]').after(counter);
     original = JSON.stringify(values());
     const draft = draftOf(place);

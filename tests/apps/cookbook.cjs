@@ -116,7 +116,7 @@ async function nothingLost(page) {
   await key(page, 'by-hand').click();
   await field('title').fill('Half a recipe');
   await field('ingredients').fill('1 egg');
-  await dialog.getByRole('button', { name: 'Close for now' }).click();
+  await dialog.getByRole('button', { name: 'Keep for later' }).click();
   await page.getByText('Your unfinished recipe is kept.').waitFor();
   await page.reload();
   await key(page, 'new').click();
@@ -181,7 +181,7 @@ async function adding(page) {
   await key(page, 'new').click();
   // Made-up words, so only TheMealDB answers and the recipe library stays out of it.
   await key(page, 'paste').fill('qoxy');
-  assert.equal(await page.locator('.add-row .button').innerText(), 'Search');
+  assert.equal(await page.locator('.add-row .button').innerText(), 'Find recipe');
   await page.keyboard.press('Enter');
   await page.locator('.found-list li').first().waitFor();
   assert.equal(await page.locator('.found-list li').count(), 8);

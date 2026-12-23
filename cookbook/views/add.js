@@ -30,7 +30,7 @@ export function openAdd({ query = '', files: given = [] } = {}) {
   const { element } = openDialog({ label: 'Add a recipe', className: 'add', backCloses: true, build: ({ close }) => {
     const out = h('div', { class: 'add-out' });
     const status = h('p', { class: 'add-status', role: 'status' });
-    const go = button('Search', () => start(), { kind: 'primary', key: 'paste-read' });
+    const go = button('Find recipe', () => start(), { kind: 'primary', key: 'paste-read' });
     const box = h('textarea', { id: 'paste', key: 'paste', rows: 1, enterkeyhint: 'search', autofocus: true, value: query, placeholder: 'Banana bread', 'aria-describedby': 'add-hint' });
     // No narrowing by type on a phone: the picker then offers photos, screenshots and files alike.
     const camera = h('input', { type: 'file', accept: ACCEPT, multiple: true, hidden: true, id: 'photo', onchange: event => { photos([...event.target.files]); event.target.value = ''; } });
@@ -53,7 +53,7 @@ export function openAdd({ query = '', files: given = [] } = {}) {
     // Something pasted or photographed is the cook's own work, so it is kept as a draft. A search result can simply be found again.
     const review = (recipe, { from = '', own = false, back, picture: copy } = {}) => swap(() => openEditor(null, { recipe, from, own, back }, { picture: copy }));
     const typeIt = copy => swap(() => openEditor(null, null, { picture: copy }));
-    const label = () => { const text = box.value.trim(); go.querySelector('span').textContent = linkIn(text) ? 'Get recipe' : isRecipe(text) ? 'Read this recipe' : 'Search'; };
+    const label = () => { const text = box.value.trim(); go.querySelector('span').textContent = linkIn(text) ? 'Get recipe' : isRecipe(text) ? 'Read this recipe' : 'Find recipe'; };
     /** A kind message, and the next step as a button, shown where it can be seen and read out. */
     const help = (title, words, ...buttons) => {
       const heading = h('h3', { tabindex: -1 }, title);
