@@ -648,3 +648,5 @@ button, input, textarea { font: inherit; color: inherit; }
 .say b { display: block; margin-bottom: .32em; font-size: 2.18em; line-height: .98; letter-spacing: -.04em; font-weight: 700; text-wrap: balance; }
 /* On wide screens the screenshot bleeds off the edge on purpose; it fades out instead of cutting words. */
 @media (min-width: 1024px) { .work__shot { -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 98%); mask-image: linear-gradient(to right, #000 72%, transparent 98%); } }
+/* iPad Pro and small laptops: the front phone tucks in so it never sits on the words. */
+@media (min-width: 1024px) and (max-width: 1279px) { .hero .phone--a { left: -6%; } .hero__lede { max-width: 27ch; } }
