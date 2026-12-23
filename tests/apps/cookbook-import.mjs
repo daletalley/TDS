@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { isRecipe, readRecipe, sentences } from '../../cookbook/importer.js';
 import { fromEml, fromEmail, htmlText, splitRecipes } from '../../cookbook/email.js';
 import { linkIn } from '../../cookbook/online.js';
-import { tidy, unwrap } from '../../cookbook/photo.js';
+import { SEARCH_UI, tidy, unwrap } from '../../cookbook/photo.js';
 import { fromDocx, fromRtf, readFile, readFiles, unzip } from '../../cookbook/files.js';
 
 const fixture = name => readFileSync(new URL(`./fixtures/cookbook-import/${name}`, import.meta.url), 'utf8');
@@ -203,4 +203,22 @@ test('a designed card’s little script line gives way to the name in capitals u
   assert.match(card.notes, /the best ever/i);
   const church = read('SWEET POTATO CASSEROLE\nMARY JONES\n3 CUPS MASHED SWEET POTATOES\n1 CUP SUGAR\nMIX AND BAKE AT 350 FOR 30 MINUTES.');
   assert.equal(church.title, 'Sweet Potato Casserole');
+});
+
+test('a screenshot of an AI answer: Google AI Overview, ChatGPT and the like', () => {
+  const google = readRecipe('Here is a classic 10-step Garlic Butter Chicken & Rice Skillet recipe—a simple, hearty one-pan dinner since no specific dish was requested.\nIngredients\n- 1½ lbs chicken breasts\n- ½ tsp black pepper\nInstructions');
+  assert.equal(google.title, 'Garlic Butter Chicken & Rice Skillet');
+  assert.equal(google.ingredients, '1½ lbs chicken breasts\n½ tsp black pepper');
+  assert.equal(google.steps, '');
+  const chat = readRecipe("easy pancakes recipe pls\nSure! Here's a simple Fluffy Buttermilk Pancakes recipe you can make in 20 minutes.\nIngredients\n2 cups flour\nInstructions\n1. Whisk the flour.");
+  assert.equal(chat.title, 'Fluffy Buttermilk Pancakes');
+  // The second screenshot of a recipe starts at its heading.
+  const steps = readRecipe('Instructions\n1. Season the chicken: toss it with salt.\n2. Sear the chicken in butter.');
+  assert.equal(steps.steps, 'Season the chicken: toss it with salt.\nSear the chicken in butter.');
+  for (const line of ['AlMode All Shortvideos Videos Images Forums', '4 Al Overview', '+ Ask anything', 'AI responses may include mistakes. Learn more', 'ChatGPT can make mistakes. Check important info.', 'Message ChatGPT'])
+    assert.ok(SEARCH_UI.test(line), line);
+  for (const line of ['All-purpose flour', 'Show the dough who is boss', 'Images of the cake'])
+    assert.ok(!SEARCH_UI.test(line), line);
+  assert.equal(tidy('e 1% lbs chicken'), 'e 1½ lbs chicken');
+  assert.equal(tidy('50% off'), '50% off');
 });

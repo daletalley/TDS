@@ -40,8 +40,10 @@ const factsIn = line => {
 };
 /** A tip after the method: "Tip - let it rest", "You can freeze the leftovers", "Keeps 3 days". */
 const AFTERWORD = /^(?:tips?|notes?|p\.?\s?s\.?|hint|variations?|optional)\b\s*[-:–—!]|^(?:you can (?:also )?(?:freeze|double|halve|use|substitute|swap|make)|(?:it |they |this )?(?:freezes|keeps)\b|leftovers\b|store (?:it|in|leftovers))/i;
-const CHATTY = /^(?:hey|hi|hello|dear|ok|okay|so|well|here'?s|here is|here you go|this is)\b|\bhere (?:it|this|that) is\b|\b(?:everybody|everyone) (?:asked|wanted)\b|\b(?:you|u) (?:asked|wanted|were asking)\b|\bas promised\b/i;
+const CHATTY = /^(?:hey|hi|hello|dear|ok|okay|so|well|sure|absolutely|of course|certainly|great|here'?s|here is|here you go|this is)\b|\bhere (?:it|this|that) is\b|\b(?:everybody|everyone) (?:asked|wanted)\b|\b(?:you|u) (?:asked|wanted|were asking)\b|\bas promised\b/i;
 const OPENERS = /^(?:(?:hey|hi|hello|dear|there|hon|honey|love|mom|dad|everyone|all|ok|okay|so|well|here'?s|here is|this is|it'?s|the|a|my|our|that|recipe for)\b[\s!,.:-]*)+/i;
+/** An AI answer names its dish in capitals: "Here is a classic 10-step Garlic Butter Chicken & Rice Skillet recipe—a simple…". */
+const aiNamed = line => { const named = line.match(/\b(?:[Hh]ere'?s|[Hh]ere is|[Tt]his is|[Tt]ry (?:this|my))\b[^.!?]*?((?:\p{Lu}[\p{L}'’-]*)(?:\s+(?:&|and|with|or|of|the|in|on|a|au|de|la|\p{Lu}[\p{L}'’-]*))*\s+\p{Lu}[\p{L}'’-]*)\s+recipe\b/u)?.[1]; return named && wordCount(named) < 10 ? named : ''; };
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 const SMALL = /^(?:a|an|and|or|of|the|in|on|with|for|to|de|la)$/;
 /** "PEANUT BUTTER BLOSSOMS" is "Peanut Butter Blossoms": a title in capitals reads as shouting on a card. */
@@ -57,6 +59,8 @@ function titleIn(line) {
   const shouted = plain.match(/(?:^|[^\p{L}])(\p{Lu}[\p{Lu}'’&-]+(?:\s+\p{Lu}[\p{Lu}'’&-]+){1,5})(?=[^\p{L}]+\p{Lu}?\p{Ll})/u)?.[1];
   if (shouted && /\p{Ll}{3}/u.test(plain)) return capital(shouted.toLowerCase());
   if (!CHATTY.test(line)) return wordCount(plain) < 15 ? capital(plain) : '';
+  const named = aiNamed(plain);
+  if (named) return named;
   const dish = plain.replace(/^.*\b(?:here'?s|here is|here it is|this is|recipe for)\b/i, '').replace(/^[\s,:-]+/, '').replace(OPENERS, '').replace(/\s+(?:recipe|(?:that|which|like)?\s*(?:you|u|i|we|she|he|they)\b|for (?:you|u)\b|as promised).*$/i, '').replace(/[\s,.!]+$/, '');
   return dish && wordCount(dish) < 9 && (dishNamed(dish) || lookup(dish)) ? capital(dish) : '';
 }
@@ -133,7 +137,8 @@ function readText(text) {
   lines.forEach((line, index) => {
     if (rest) { after.push(line); return; }
     const heading = headingOf(line);
-    if (heading && (index > 0 || lines.length === 1)) { section = heading; group = ''; return; }
+    // A screenshot can start at its "Instructions" heading: the second picture of a recipe.
+    if (heading && (index > 0 || lines.length === 1 || (heading !== 'notes' && lines.length > 1))) { section = heading; group = ''; return; }
     const facts = (section !== 'steps' || wordCount(line) < 6) && factsIn(line);
     if (facts) { addFacts(facts); return; }
     const numbered = numbering.test(line);
@@ -146,6 +151,9 @@ function readText(text) {
       result.title = capital(clean);
       return;
     }
+    // A chat app shows the question first ("easy pancakes recipe pls"), then the answer names the dish: the answer's name wins.
+    const answered = !section && !result.ingredients.length && !result.steps.length && result.title && CHATTY.test(clean) && aiNamed(clean);
+    if (answered) { result.title = answered; return; }
     if (!result.title && !section && !result.ingredients.length && !result.steps.length) {
       // "Goulash - brown 1 lb ground beef..." is a name and then the whole recipe. A story above an Ingredients heading is not.
       const [, name, told] = clean.length > 80 && clean.match(/^([\p{L}'’ ]{3,40}?)\s*[-–—:]\s+(.+)$/u) || [];

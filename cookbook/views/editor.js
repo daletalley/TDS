@@ -3,6 +3,7 @@ import { DISH_LABELS, PAPERS, paperFor, recipeArt } from '../art/scene.js';
 import { mergeRecipes, normalize, problemsIn, saveRecipe, TITLE_LIMIT } from '../domain.js';
 import { draftOf, dropDraft, keepDraft } from '../drafts.js';
 import { nameFrom } from '../importer.js';
+import { readFiles } from '../files.js';
 import { recipes, view, change, deleteRecipes } from '../state.js';
 import { play, rearrange } from '../motion.js';
 import { goTo, linkButton } from './parts.js';
@@ -20,11 +21,11 @@ const field = (recipe, name, label, { wide, rows, max, placeholder } = {}) => {
 const choice = (recipe, name, label, options) => h('label', { class: 'field' }, h('span', {}, label), h('select', { name }, [['', 'Choose for me'], ...options].map(([value, text]) => h('option', { value, selected: (recipe?.[name] ?? '') === value }, text))));
 
 /** What was read, and where everything else went, so nothing seems to vanish. */
-function foundText({ ingredients = 0, steps = 0, notes = 0, skipped = 0 } = {}, title, named) {
+function foundText({ ingredients = 0, steps = 0, notes = 0, skipped = 0 } = {}, title, named, photo = false) {
   const read = `Found ${[ingredients && plural(ingredients, 'ingredient'), steps && plural(steps, 'step')].filter(Boolean).join(' and ') || 'no ingredients or steps'}.`;
   const rest = [notes > 0 && ` ${plural(notes, 'line')} went into Notes.`, skipped > 0 && ` Left out ${plural(skipped, 'line')} that ${skipped === 1 ? 'wasn’t' : 'weren’t'} part of the recipe.`].filter(Boolean).join('');
-  if (!ingredients) return `${steps ? `${read} No line looked like an ingredient.` : read}${rest} Type or paste the ingredients below, one per line.`;
-  if (!steps) return `${read} No steps found.${rest} Add the steps below.`;
+  if (!ingredients) return `${steps ? `${read} No line looked like an ingredient.` : read}${rest} ${photo ? 'The ingredients weren’t in your picture. Add a screenshot of them, or type them below.' : 'Type or paste the ingredients below, one per line.'}`;
+  if (!steps) return `${read}${rest} ${photo ? 'The steps weren’t in your picture. Add a screenshot of them, or type them below.' : 'No steps found. Add the steps below.'}`;
   return `${read}${rest} ${named ? `We named it “${named}”. Change the name if you like, then save.` : title ? 'Check the form below, then save.' : 'Give it a title below, then save.'}`;
 }
 
@@ -34,6 +35,7 @@ function moreText({ recipe, from = '' }) {
   const more = recipe.more ?? [];
   return [
     /^your photo/.test(from) && last && !/[.!)]$/.test(last) && 'The last step looks cut off. You can add another screenshot of the rest.',
+    /^your photo/.test(from) && /(?:^|\n)\? /.test(recipe.ingredients ?? '') && 'An amount was too small to read: fix the “?” in Ingredients.',
     recipe.found?.also && `This page also has “${recipe.found.also}”. It’s in Notes so nothing is lost.`,
     more.length === 1 && `There is 1 more recipe in what you added. “${more[0].title || 'The next one'}” opens when you save this one.`,
     more.length > 1 && `There are ${more.length} more recipes in what you added. The next one opens when you save this one.`
@@ -180,7 +182,37 @@ export function openEditor(recipe, found, { picture } = {}) {
       const named = !found.recipe.title && found.recipe.found?.steps && nameFrom(found.recipe.ingredients);
       if (named) found = { ...found, recipe: { ...found.recipe, title: named } };
       const many = (found.recipe.more?.length ?? 0) > 0;
-      const note = h('p', { class: 'found wide', role: 'status' }, h('span', {}, `${found.from ? `From ${found.from}. ` : ''}${foundText(found.recipe.found, found.recipe.title, named)}${moreText(found)}`),
+      const photo = /^your photo/.test(found.from ?? '');
+      const said = h('span', {}, `${found.from ? `From ${found.from}. ` : ''}${foundText(found.recipe.found, found.recipe.title, named, photo)}${moreText(found)}`);
+      const lastStep = String(found.recipe.steps ?? '').trim().split('\n').at(-1) ?? '';
+      const short = !found.recipe.found?.steps ? 'steps' : !found.recipe.found?.ingredients ? 'ingredients' : lastStep && !/[.!)]$/.test(lastStep) ? 'rest' : '';
+      /** Another screenshot of the same recipe (the steps under the ingredients): its lines join the form, none twice. */
+      const addMore = () => {
+        const pick = h('input', { type: 'file', accept: 'image/*,.heic,.heif', multiple: true, hidden: true });
+        pick.addEventListener('change', async () => {
+          const files = [...pick.files]; pick.remove();
+          if (!files.length) return;
+          said.textContent = 'Reading your screenshot… The first one takes longest.';
+          try {
+            const more = await readFiles(files, null, part => { said.textContent = `Reading your screenshot… ${Math.round(part * 100)}%`; });
+            const join = (name, text) => {
+              const box = form.elements[name]; const have = lines(box.value); const seen = new Set(have.map(line => line.toLowerCase()));
+              const added = lines(text ?? '').filter(line => !seen.has(line.toLowerCase()));
+              // A step cut off at the bottom of the first screenshot carries on at the top of the next.
+              if (name === 'steps' && have.length && added.length && !/[.!)]$/.test(have.at(-1)) && /^[a-z]/.test(added[0])) have[have.length - 1] += ` ${added.shift()}`;
+              box.value = [...have, ...added].join('\n'); box.dispatchEvent(new Event('input', { bubbles: true }));
+              return added.length;
+            };
+            const steps = join('steps', more.steps); const ingredients = join('ingredients', more.ingredients);
+            if (!form.elements.title.value.trim() && more.title) form.elements.title.value = more.title;
+            if (steps || ingredients) form.querySelector('[data-key="add-screenshot"]')?.remove();
+            said.textContent = steps || ingredients ? `Added ${[ingredients && plural(ingredients, 'ingredient'), steps && plural(steps, 'step')].filter(Boolean).join(' and ')} from your screenshot. Check the form below, then save.` : 'Nothing new was in that screenshot. Try another, or type the rest below.';
+          } catch { said.textContent = 'We couldn’t read that screenshot. Try another, or type the rest below.'; }
+        });
+        form.append(pick); pick.click();
+      };
+      const note = h('p', { class: 'found wide', role: 'status' }, said,
+        photo && short && linkButton(short === 'rest' ? 'Add a screenshot of the rest' : `Add a screenshot of the ${short}`, addMore, 'add-screenshot'),
         many && linkButton(`Save all ${found.recipe.more.length + 1} recipes now`, () => saveAll(), 'save-all'),
         found.back && linkButton('Back to the results', () => { element.addEventListener('close', () => found.back(), { once: true }); close(); element.remove(); }, 'results'),
         draft && linkButton(`Go back to ${draft.title ? `“${draft.title}”` : 'the one you started'}`, () => { note.replaceWith(draftNote(draft)); }, 'earlier-draft'));

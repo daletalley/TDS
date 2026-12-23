@@ -70,8 +70,9 @@ async function prepare(file) {
   return canvas;
 }
 
-const STARTS = /^\s*(?:[-*•▢☐◦–©®»«]|[oe]\s(?=[\d¼½¾⅓⅔⅛])|\[\s?\]|(?:step\s*)?\d{1,2}\s*[.):]\s)/i;
-const AMOUNT = /^\s*[\d¼½¾⅓⅔⅛]/;
+const UNIT_FIRST = /^(?:tsp|tbsp|teaspoons?|tablespoons?|cups?|lbs?|pounds?|oz|ounces?|pinch|dash|cloves?|cans?|sticks?)\b/i;
+const STARTS = /^\s*(?:[-*•▢☐◦–©®»«]|[oe¢]\s(?=[\d¼½¾⅓⅔⅛?]|(?:tsp|tbsp|teaspoons?|tablespoons?|cups?|lbs?|pounds?|oz|ounces?|pinch|dash|cloves?|cans?|sticks?)\b)|\[\s?\]|(?:step\s*)?\d{1,2}\s*[.):]\s)/i;
+const AMOUNT = /^\s*[\d¼½¾⅓⅔⅛?]/;
 const TIME = /^\s*\d+(?:\s*(?:-|–|to)\s*\d+)?\s*(?:°|degrees|min|minutes?|hours?|hrs?|seconds?|F\b|C\b)/i;
 /** "Servings:" at the end of a line, with its number on the next. */
 const LABEL = /\b(?:serves|servings?|yields?|makes|prep(?: time)?|cook(?: time)?|total(?: time)?)\s*:$/i;
@@ -88,13 +89,15 @@ export function unwrap(text) {
     const runsOn = (open && (/^[a-z(,]/.test(line) || (before.length > widest * .7 && before.length > 28 && (!AMOUNT.test(line) || TIME.test(line))) || /[,(&]$|\b(?:and|or|the|a|with|for|to|of|until|in)$/i.test(before))) || (LABEL.test(before) && AMOUNT.test(line));
     if (runsOn && joined.length) joined[joined.length - 1] += ` ${line}`; else joined.push(line);
     return joined;
-  }, []).join('\n').replace(/^[©®e¢o»«°*]\s+(?=[\d¼½¾⅓⅔⅛A-Z])/gm, '- ');
+  }, []).join('\n').replace(/^[©®e¢o»«°*+]\s*(?=[\d¼½¾⅓⅔⅛?](?!\d*\s*[+-]\s*\d)|[A-Z]|(?:tsp|tbsp|teaspoons?|tablespoons?|cups?|lbs?|pounds?|oz|ounces?|pinch|dash|cloves?|cans?|sticks?)\b)/gm, '- ');
 }
 
 /** Letters a reader often gets wrong in a recipe: "11/2 cups" is 1 1/2, "3 Ibs" is 3 lbs, "1tbsp" is 1 tbsp. */
 export const tidy = line => line
+  .replace(/(^|[\s»«•-])([1-9])?%(?=\s*(?:\d|tsp|tbsp|teaspoons?|tablespoons?|cups?|c\b|lbs?|pounds?|oz|ounces?|pints?|quarts?|gallons?|sticks?|cans?|inch|in\b|pkgs?|packages?|dozen|t\b))/gi, (_, lead, whole) => `${lead}${whole ?? ''}½`)
   .replace(/(^|[\s»«•-])([1-9])([1-3]\/[2348])(?=\s)/g, (whole, lead, whole2, part) => (Number(part[0]) < Number(part[2]) ? `${lead}${whole2} ${part}` : whole))
   .replace(/\b(\d+)\s*Ibs?\b/g, (_, n) => `${n} lb${n === '1' ? '' : 's'}`)
+  .replace(/([\d¼½¾⅓⅔⅛])\s+[I1]bs\b/g, '$1 lbs').replace(/\bthsp\b/g, 'tbsp').replace(/\b(\d)(tsp|tbsp)(?=[a-z]{3})/g, '$1 $2 ')
   .replace(/(^|\s)([1-9])1b(?=\s)/g, '$1$2 lb')
   .replace(/\b(\d)(tbsps?|tsps?|cups?|oz|lbs?|eggs?|inch(?:es)?|bags?|cans?|sticks?|cloves?)\b/gi, '$1 $2')
   .replace(/\b(\d+ )egy\b/g, '$1egg')
@@ -102,6 +105,15 @@ export const tidy = line => line
   .replace(/^((?:serves|servings?|makes|yields?|prep|cook)\b.*)$/i, facts => facts.replace(/\s[+\-•·*]\s(?=(?:prep|cook|bake|total|serves|makes)\b)/gi, ' · '))
   .replace(/\s+[§¢£©®@#|=_~]+$/, '');
 
+/** Words that only ever belong to a search page or an AI chat app, read with the reader's usual slips ("Al" for "AI"). */
+const A = 'A[Il1|]';
+export const SEARCH_UI = new RegExp([
+  `^\\W*(?:${A}\\s?mode|all|short\\s?videos|videos|images|forums|news|shopping|web|maps|books|flights|finance|more|tools)(?:\\s+(?:${A}\\s?mode|all|short\\s?videos|videos|images|forums|news|shopping|web|maps|books|flights|finance|more|tools))+\\W*$`,
+  `^\\W*\\d?\\s*${A}\\s?overview\\b`, `\\bdive deeper in ${A}\\s?mode\\b`, `^\\W*${A}\\s?mode\\W*$`,
+  `\\b${A} responses may include mistakes\\b`, `\\b(?:chatgpt|gemini|claude|copilot|meta ${A}|perplexity) (?:can|may) make mistakes\\b`, '\\bcheck important info\\b',
+  '^\\W*(?:ask anything|ask gemini|ask copilot|ask meta ai|message chatgpt|message copilot|reply to claude|ask a follow-?up|ask follow-?up|search or ask)\\W*$',
+  '^\\W*(?:show (?:more|all|less)|learn more|people also ask|related searches|sources|copy|share|edit|regenerate|retry|good response|bad response|thought for \\d+s?|thinking)\\W*$',
+].join('|'), 'i');
 /** The phone around a screenshot, and the parts of an app that are never the recipe. */
 const CHROME = [
   /^\W*\d{1,2}:\d{2}(?:\s|$)/, // the clock in the status bar
@@ -114,6 +126,9 @@ const CHROME = [
   /^[<‹]\s*[\p{L}\d]+$|^[\p{Lu}][\p{L}'-]+(?: [\p{Lu}][\p{L}'-]+)?\s*[»›>]$/u, // a Back button, or the name at the top of a conversation
   /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2},? \d{4}(?: at \d{1,2}:\d{2}\s*[ap]m)?$/i, // the date Notes shows above a note
   /^\d{1,4}\s+[\p{Lu} &'-]{4,}$|^[\p{Lu} &'-]{4,}\s+\d{1,4}$|^\d{1,4}$/u, // a cookbook's running header and page number
+  /^(?:chatgpt|gemini|copilot|perplexity|meta ai|claude)(?:\s+(?:[\d.]+\w*|v|pro|plus|flash|mini|opus|sonnet|haiku|o\d\w*|[^\p{L}\d\s]+))*\s*$/iu, // the app's name and model at the top of a chat
+  SEARCH_UI, // Google's tabs and AI Overview, and the box and buttons of ChatGPT, Gemini, Claude and Copilot
+  /^[Q@©]_?\s*(?!u)\p{Ll}/u, // the magnifying glass in front of a search box ("Q_ give me a recipe")
 ];
 /** Under a post's Like, Comment and Share are the comments, which are other people talking. */
 const COMMENTS = /\blike\b.*\bcomment\b.*\bshare\b/i;
@@ -242,6 +257,211 @@ async function fillGaps(worker, picture, lines) {
   return out;
 }
 
+/** What a fraction on its own comes back as, read on its own. */
+const UNIT_END = /^(.*?)(tsp|tbsp|thsp|teaspoons?|tablespoons?|cups?|[lI1]bs?|pounds?|oz|ounces?|pinch|dash|cloves?|cans?|sticks?)([.,:;)]?)$/i;
+const CLEAN = /^(?:\d{1,3}(?:[.,]\d+)?|\d?[¼½¾⅓⅔⅛]|\d+\/\d|\d+-\d+)$/;
+/** "%" is how the reader most often sees "½"; "1%" is "1½". */
+const guessed = text => (CLEAN.test(text) ? text : /^\d?%$/.test(text) ? text.replace('%', '½') : '');
+
+/** Each figure and fraction, drawn in the type a recipe is likely set in, to compare a mark in the picture against. */
+const SHAPES = ['½', '¼', '¾', '⅓', '⅔', '⅛', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '/'];
+const FACES = ['system-ui', 'Helvetica, Arial', 'Georgia', '"Times New Roman", Times, serif', 'Verdana', '"Courier New", monospace', 'Roboto, sans-serif'];
+const GRID = 20;
+/** A mark as a GRID×GRID picture of how much ink each square holds, evened out to compare, and how wide it is for its height. */
+function signature(shade, width, x0, y0, x1, y1) {
+  const cells = new Float32Array(GRID * GRID);
+  const w = x1 - x0; const h = y1 - y0;
+  for (let gy = 0; gy < GRID; gy += 1) for (let gx = 0; gx < GRID; gx += 1) {
+    let sum = 0; let n = 0;
+    for (let y = Math.floor(y0 + gy * h / GRID); y < Math.max(Math.floor(y0 + gy * h / GRID) + 1, Math.floor(y0 + (gy + 1) * h / GRID)); y += 1)
+      for (let x = Math.floor(x0 + gx * w / GRID); x < Math.max(Math.floor(x0 + gx * w / GRID) + 1, Math.floor(x0 + (gx + 1) * w / GRID)); x += 1) { sum += shade[y * width + x]; n += 1; }
+    cells[gy * GRID + gx] = sum / n;
+  }
+  let mean = 0; for (const cell of cells) mean += cell; mean /= cells.length;
+  let size = 0; for (let at = 0; at < cells.length; at += 1) { cells[at] -= mean; size += cells[at] ** 2; }
+  size = Math.sqrt(size) || 1; for (let at = 0; at < cells.length; at += 1) cells[at] /= size;
+  return { cells, aspect: w / h };
+}
+/** Ink from 0 to 1 for each pixel of a canvas; dark marks on light. */
+function inkOf(pen, width, height) {
+  const { data } = pen.getImageData(0, 0, width, height);
+  const ink = new Float32Array(width * height);
+  let dark = 255; let light = 0;
+  for (let at = 0; at < ink.length; at += 1) { ink[at] = (data[at * 4] + data[at * 4 + 1] + data[at * 4 + 2]) / 3; dark = Math.min(dark, ink[at]); light = Math.max(light, ink[at]); }
+  const span = Math.max(1, light - dark);
+  for (let at = 0; at < ink.length; at += 1) ink[at] = Math.min(1, Math.max(0, (light - ink[at]) / span * 1.25 - 0.1));
+  return { ink, contrast: light - dark };
+}
+/** The marks across a strip: runs of columns with ink, each trimmed to its own top and bottom. */
+function marksIn(ink, width, height) {
+  const has = (x, y) => ink[y * width + x] > 0.5;
+  const marks = [];
+  let open = -1;
+  for (let x = 0; x <= width; x += 1) {
+    let any = false;
+    if (x < width) for (let y = 0; y < height; y += 1) if (has(x, y)) { any = true; break; }
+    if (any && open < 0) open = x;
+    if (!any && open >= 0) {
+      let y0 = height; let y1 = 0;
+      for (let y = 0; y < height; y += 1) for (let xx = open; xx < x; xx += 1) if (has(xx, y)) { y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+      marks.push({ x0: open, x1: x, y0, y1 }); open = -1;
+    }
+  }
+  return marks;
+}
+let shapes = null;
+function drawnShapes() {
+  if (shapes) return shapes;
+  shapes = [];
+  const size = 64;
+  const pen = Object.assign(document.createElement('canvas'), { width: size * 2, height: size * 2 }).getContext('2d', { willReadFrequently: true });
+  for (const face of FACES) for (const shape of SHAPES) {
+    pen.fillStyle = '#fff'; pen.fillRect(0, 0, size * 2, size * 2);
+    pen.fillStyle = '#000'; pen.font = `${size}px ${face}`; pen.textBaseline = 'middle';
+    pen.fillText(shape, size * 0.4, size);
+    const { ink } = inkOf(pen, size * 2, size * 2);
+    const marks = marksIn(ink, size * 2, size * 2);
+    if (!marks.length) continue;
+    const box = { x0: marks[0].x0, x1: marks.at(-1).x1, y0: Math.min(...marks.map(mark => mark.y0)), y1: Math.max(...marks.map(mark => mark.y1)) };
+    shapes.push({ shape, height: box.y1 - box.y0, ...signature(ink, size * 2, box.x0, box.y0, box.x1, box.y1) });
+  }
+  // How tall each shape is beside a "1" in the same type: a fraction stands about as tall as a figure, a slash taller.
+  return shapes;
+}
+const VULGAR = { '1/2': '½', '1/4': '¼', '3/4': '¾', '1/3': '⅓', '2/3': '⅔', '1/8': '⅛' };
+/** The closest shape to a mark, and how close. */
+function closest(ink, width, mark, only) {
+  const { cells, aspect } = signature(ink, width, mark.x0, mark.y0, mark.x1, mark.y1);
+  let best = { shape: '', score: -1 };
+  for (const known of drawnShapes()) {
+    if (only && !only.includes(known.shape)) continue;
+    let score = 0; for (let at = 0; at < cells.length; at += 1) score += cells[at] * known.cells[at];
+    score -= 0.35 * Math.abs(Math.log(aspect / known.aspect));
+    if (score > best.score) best = { shape: known.shape, score };
+  }
+  return best;
+}
+
+/** An amount read from the picture by the shape of each mark: "1", "½", or "1½". */
+function readAmount(picture, box) {
+  const width = Math.max(1, Math.round(box.x1 - box.x0)); const height = Math.max(1, Math.round(box.y1 - box.y0));
+  const pen = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d', { willReadFrequently: true });
+  pen.drawImage(picture, Math.round(box.x0), Math.round(box.y0), width, height, 0, 0, width, height);
+  const { ink, contrast } = inkOf(pen, width, height);
+  if (contrast < 60) return '';
+  const marks = marksIn(ink, width, height).filter(mark => mark.x1 - mark.x0 >= 1);
+  if (!marks.length) return '';
+  const tallest = Math.max(...marks.map(mark => mark.y1 - mark.y0));
+  // A fraction drawn in parts ("2", then "/3") is one mark: a short piece close to the next one joins it.
+  for (let at = 0; at < marks.length - 1; at += 1) {
+    const [one, two] = [marks[at], marks[at + 1]];
+    const short = one.y1 - one.y0 < tallest * 0.7 || two.y1 - two.y0 < tallest * 0.7;
+    if (short && two.x0 - one.x1 <= Math.max(1, tallest * 0.12) && one.y0 < two.y1 && two.y0 < one.y1 + tallest * 0.2) {
+      marks.splice(at, 2, { x0: one.x0, x1: two.x1, y0: Math.min(one.y0, two.y0), y1: Math.max(one.y1, two.y1) }); at -= 1;
+    }
+  }
+  let said = '';
+  for (const mark of marks) {
+    if (mark.y1 - mark.y0 < tallest * 0.55) { if (said) break; continue; } // a bullet, or a speck
+    let { shape, score } = closest(ink, width, mark);
+    if (score < 0.5 || shape === '/') return '';
+    // Fractions look alike at a glance (⅓ and ⅛, ¼ and ¾), so the small figures at the top left and bottom right are matched on their own.
+    if ('½¼¾⅓⅔⅛'.includes(shape)) {
+      const h = mark.y1 - mark.y0;
+      // The fraction's pieces: its top figure, the slash, its bottom figure. A slash runs most of the height.
+      const seen = new Uint8Array(width * (mark.y1 + 1));
+      const pieces = [];
+      for (let y = mark.y0; y < mark.y1; y += 1) for (let x = mark.x0; x < mark.x1; x += 1) {
+        if (seen[y * width + x] || ink[y * width + x] <= 0.5) continue;
+        const stack = [[x, y]]; const box = { x0: x, x1: x + 1, y0: y, y1: y + 1 }; let count = 0; seen[y * width + x] = 1;
+        while (stack.length) {
+          const [px, py] = stack.pop(); count += 1;
+          box.x0 = Math.min(box.x0, px); box.x1 = Math.max(box.x1, px + 1); box.y0 = Math.min(box.y0, py); box.y1 = Math.max(box.y1, py + 1);
+          for (const [nx, ny] of [[px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1], [px + 1, py + 1], [px - 1, py - 1], [px + 1, py - 1], [px - 1, py + 1]]) {
+            if (nx < mark.x0 || nx >= mark.x1 || ny < mark.y0 || ny >= mark.y1 || seen[ny * width + nx] || ink[ny * width + nx] <= 0.5) continue;
+            seen[ny * width + nx] = 1; stack.push([nx, ny]);
+          }
+        }
+        if (count >= 3) pieces.push(box);
+      }
+      const figures = pieces.filter(piece => piece.y1 - piece.y0 < h * 0.72).sort((one, two) => (one.y0 + one.y1) - (two.y0 + two.y1));
+      // "8" is closed on its left where "3" is open; "1" is a narrow upright.
+      const leftSide = box => { let rows = 0; let total = 0; for (let y = Math.floor(box.y0 + (box.y1 - box.y0) * 0.22); y < box.y0 + (box.y1 - box.y0) * 0.78; y += 1) { if (Math.abs(y - (box.y0 + box.y1) / 2) < (box.y1 - box.y0) * 0.12) continue; total += 1; for (let x = box.x0; x < box.x0 + Math.max(1, (box.x1 - box.x0) * 0.3); x += 1) if (ink[y * width + x] > 0.5) { rows += 1; break; } } return rows / Math.max(1, total); };
+      const read = (box, choices) => {
+        if ((box.x1 - box.x0) / (box.y1 - box.y0) < 0.36 && choices.includes('1')) return '1';
+        const figure = closest(ink, width, box, choices).shape;
+        return figure === '3' || figure === '8' ? (leftSide(box) > 0.55 && choices.includes('8') ? '8' : '3') : figure;
+      };
+      const tightIn = (x0, y0, x1, y1) => {
+        let box = null;
+        for (let y = Math.floor(y0); y < y1; y += 1) for (let x = Math.floor(x0); x < x1; x += 1) if (ink[y * width + x] > 0.5) box = box ? { x0: Math.min(box.x0, x), x1: Math.max(box.x1, x + 1), y0: Math.min(box.y0, y), y1: Math.max(box.y1, y + 1) } : { x0: x, x1: x + 1, y0: y, y1: y + 1 };
+        return box && box.y1 - box.y0 > 2 ? box : null;
+      };
+      let top = ''; let bottom = '';
+      if (figures.length >= 2) { top = read(figures[0], ['1', '2', '3']); bottom = read(figures.at(-1), ['2', '3', '4', '8']); }
+      else if (figures.length === 1 && (figures[0].y0 + figures[0].y1) / 2 > mark.y0 + h / 2) {
+        // The top figure touches the slash: it is read from the top left of what is left.
+        bottom = read(figures[0], ['2', '3', '4', '8']);
+        const rest = pieces.filter(piece => piece !== figures[0]).sort((one, two) => (two.x1 - two.x0) * (two.y1 - two.y0) - (one.x1 - one.x0) * (one.y1 - one.y0))[0];
+        const corner = rest && tightIn(rest.x0, rest.y0, rest.x0 + (rest.x1 - rest.x0) * 0.5, rest.y0 + (rest.y1 - rest.y0) * 0.45);
+        top = corner ? read(corner, ['1', '2', '3']) : '1';
+      }
+      shape = VULGAR[`${top}/${bottom}`] ?? shape;
+    }
+    said += shape;
+  }
+  return CLEAN.test(said) || /^\d[¼½¾⅓⅔⅛]$/.test(said) ? said : '';
+}
+
+/**
+ * The reader is least sure of the amounts, and can't see "½" or "¼" at all: it skips them or reads "%", "Ys" or "2".
+ * Each amount it was unsure of, a unit with none in front of it, and a "1" before a plural ("1 cups", which was "1¼")
+ * is read again from the picture by shape and put back. One that still can't be read becomes "?", for the cook.
+ */
+async function fillAmounts(worker, picture, lines) {
+  const jobs = [];
+  for (const line of lines) {
+    const words = line.words.filter(word => word.text.trim());
+    words.forEach((word, index) => {
+      const parts = word.text.match(UNIT_END);
+      if (!parts) return;
+      const [, lead, unit] = parts;
+      const tall = word.bbox.y1 - word.bbox.y0;
+      const y0 = Math.max(0, line.bbox.y0 - tall * 0.15); const y1 = Math.min(picture.height, line.bbox.y1 + tall * 0.15);
+      if (lead) {
+        // "Ystsp" or "%tsp": the amount and unit run together. The unit's letters are about half a line tall each.
+        if ((CLEAN.test(lead) && word.confidence >= 80) || lead.length > 3 || /\p{L}{3,}/u.test(lead)) return;
+        const x1 = word.bbox.x1 - (unit.length * tall * 0.5);
+        if (x1 - word.bbox.x0 < tall * 0.3) return;
+        jobs.push({ x0: word.bbox.x0 - 1, x1, y0, y1, put: amount => { word.text = `${amount} ${word.text.slice(lead.length)}`; }, keep: guessed(lead) });
+        return;
+      }
+      const before = words[index - 1];
+      const plural = /s$/i.test(unit) && !/^(?:cloves|cans|sticks)$/i.test(unit);
+      if (before && CLEAN.test(before.text) && before.confidence >= 85 && !(before.text === '1' && plural)) return;
+      const bullet = before && index === 1 && /^(?:[•·∙●○◦▪■□▢☐*«»©®¢+–-]|[eoc])$/.test(before.text);
+      if (before && !bullet && before.text.length <= 4 && !/\p{L}{3}/u.test(before.text) && (letters(before.text) <= 2)) {
+        const start = words[index - 2] && letters(words[index - 2].text) <= 1 && !/\d/.test(words[index - 2].text) ? before.bbox.x0 - 1 : before.bbox.x0 - 1;
+        jobs.push({ x0: start, x1: word.bbox.x0 - 2, y0, y1, put: amount => { before.text = amount; }, keep: guessed(before.text.replace(/[:;.]$/, '')) });
+        return;
+      }
+      // Nothing in front, or only a bullet: the amount was skipped. Look in the space before the unit.
+      if (before && !bullet) return;
+      if (!before && index > 0) return;
+      const x0 = before ? before.bbox.x1 + 2 : Math.max(0, word.bbox.x0 - tall * 2.2);
+      if (word.bbox.x0 - 2 - x0 < tall * 0.4) return;
+      jobs.push({ x0, x1: word.bbox.x0 - 2, y0, y1, put: amount => { word.text = `${amount} ${word.text}`; }, keep: '' });
+    });
+  }
+  for (const job of jobs.slice(0, 40)) {
+    let amount = '';
+    try { amount = readAmount(picture, job); } catch { /* Keep what the reader said. */ }
+    job.put(amount || job.keep || '?');
+  }
+  for (const line of lines) line.text = line.words.map(word => word.text).join(' ');
+  return lines;
+}
+
 /** Several pictures are read in order, for a recipe too long for one screenshot. */
 export async function readPhotos(files, signal, onprogress) {
   const pictures = [];
@@ -259,6 +479,7 @@ export async function readPhotos(files, signal, onprogress) {
     for (const picture of pictures) {
       const { data } = await worker.recognize(picture);
       if (data.lines && !pages.length) data.lines = await fillGaps(worker, picture, data.lines);
+      if (data.lines) data.lines = await fillAmounts(worker, picture, data.lines);
       if (data.lines) {
         const { lines, confidence } = linesOf(data, picture);
         let text = unwrap(pageText(lines));
