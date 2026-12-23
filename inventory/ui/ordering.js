@@ -6,6 +6,7 @@ import { notify, refresh, store, view } from './session.js';
 import { countOf, shortDate, unitFor, whole } from './format.js';
 import { emptyBin, nameTile, partTile, readWhole, stepper } from './pieces.js';
 import { lasts, moves, rolls } from './motion.js';
+import { partNumber } from '../rules/items.js';
 
 const SHOWN = 12;
 let showAll = false;
@@ -22,6 +23,15 @@ async function placeOrder(entries) {
   if (await change(workspace => stock.orderParts(workspace, quantities), `${plural(count, 'part')} marked as ordered.`, { onSaved })) location.hash = '#/order/ordered';
 }
 
+/** A supplier's order as plain text, ready to paste into a text or an email. */
+async function copyOrder(supplier, entries) {
+  const lines = entries.map(({ item, text }) => ({ item, amount: readWhole(text) })).filter(({ amount }) => amount > 0).map(({ item, amount }) => `${amount} × ${item.name}${partNumber(item) ? ` (${partNumber(item)})` : ''}`);
+  if (!lines.length) { notify('Nothing to order from this supplier yet.'); return; }
+  const words = `Order for ${supplier}:\n${lines.join('\n')}`;
+  try { await navigator.clipboard.writeText(words); notify(`Copied ${plural(lines.length, 'line')}. Paste it into a text or email to ${supplier}.`); }
+  catch { notify('Your browser didn’t allow copying. Use Print instead.'); }
+}
+
 function toOrderStage() {
   const list = currentList();
   if (!list.length) return h('div', { class: 'empty', ...moves('nothing-to-order') }, emptyBin(), h('h2', {}, 'Nothing to order'), h('p', {}, 'Parts show up here when they run low.'), h('a', { class: 'button', href: '#/parts', key: 'to-parts' }, 'Go to parts'));
@@ -31,13 +41,13 @@ function toOrderStage() {
   const row = ({ item, text }) => h('li', { class: `order-row ${text === '0' ? 'skipped' : ''}`, ...lasts(`line-${item.id}`) },
     partTile(item, 'small'),
     h('div', { class: 'line-words' }, h('span', { class: 'part-name' }, item.name), h('span', { class: 'quiet', ...moves(`${item.id}-${text === '0' ? 'skipped' : item.quantity}`, 'fade') }, text === '0' ? 'Not ordering' : `${countOf(item.quantity, item.unit)} left`)),
-    stepper({ value: text, label: `Order ${item.name}`, key: `order-${item.id}`, onset: value => { view.setAmount(item.id, value); refresh(); } }));
+    h('div', { class: 'order-amount' }, h('span', { class: 'order-word', 'aria-hidden': 'true' }, 'Order'), stepper({ value: text, label: `Order ${item.name}`, key: `order-${item.id}`, onset: value => { view.setAmount(item.id, value); refresh(); } })));
   return [
-    h('p', { class: 'quiet', ...moves('advice', 'fade') }, 'The number beside each part is how many to order. Change any of them, order from your suppliers, then mark them as ordered.'),
+    h('p', { class: 'quiet', ...moves('advice', 'fade') }, 'Change any number, then send each supplier their list (Copy list pastes into a text or email). Once you’ve ordered, mark it here.'),
     suppliers.map(supplier => {
       const entries = list.filter(({ item }) => item.supplier === supplier);
       return h('section', { class: 'card', 'aria-label': supplier, ...lasts(`card-${supplier}`) },
-        h('header', {}, h('h2', {}, supplier), suppliers.length > 1 && button('Mark ordered', () => placeOrder(entries), { key: `place-${supplier}`, keep: `place-${supplier}`, 'aria-label': `Mark ordered: ${supplier}`, disabled: !ready(entries) })),
+        h('header', {}, h('h2', {}, supplier), button('Copy list', () => copyOrder(supplier, entries), { key: `copy-${supplier}`, keep: `copy-${supplier}`, 'aria-label': `Copy the order for ${supplier}` }), suppliers.length > 1 && button('Mark ordered', () => placeOrder(entries), { key: `place-${supplier}`, keep: `place-${supplier}`, 'aria-label': `Mark ordered: ${supplier}`, disabled: !ready(entries) })),
         h('ul', { keep: `list-${supplier}` }, entries.map(row)));
     }),
     h('div', { class: 'main-action', ...lasts('main-action', 'fade') }, button(count > 1 ? ['Mark all ', h('span', rolls('to-order'), count), ' parts as ordered'] : count ? 'Mark 1 part as ordered' : 'Nothing chosen', () => placeOrder(list), { kind: 'primary', key: 'place-all', keep: 'place-all', disabled: !ready(list) }))

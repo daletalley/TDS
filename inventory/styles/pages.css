@@ -300,3 +300,7 @@ table { width: 100%; border-collapse: collapse; }
 .figure[style*="--digits: 6"], .figure[style*="--digits: 7"] { font-size: 0.9375rem; letter-spacing: -.03em; }
 .page-sub { margin: 4px 0 0; color: var(--muted); }
 @media (max-width: 360px) { .home-list > .big-search, .home [data-key=add] { grid-column: 1 / -1; } .home [data-key=add] { justify-content: center; } }
+/* Order screen: each number says it is how many to order. */
+.order-amount { display: flex; align-items: center; gap: 8px; }
+.order-word { font-size: 1rem; font-weight: 650; color: var(--muted); }
+.card > header { flex-wrap: wrap; gap: 8px; }
