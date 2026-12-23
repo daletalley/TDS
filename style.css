@@ -1,8 +1,8 @@
 /* The only text sizes on the website, largest to smallest. */
 :root {
   /* The two largest sizes also answer to the screen's height, so a phone on its side still sees more than one headline. In rem, so Larger Text works. */
-  --t1: min(13vw,clamp(3.125rem,8vw,7.5rem),max(2.5rem,14svh));
-  --t2: min(10.4vw,clamp(2.375rem,5.4vw,5.25rem),max(2rem,11svh));
+  --t1: min(13vw,clamp(3.125rem,8vw,7.5rem),max(2.5rem,calc(14 * var(--svh1, 1svh))));
+  --t2: min(10.4vw,clamp(2.375rem,5.4vw,5.25rem),max(2rem,calc(11 * var(--svh1, 1svh))));
   --t3: clamp(1.5rem,3.2vw,2.875rem);
   --t4: clamp(1.25rem,2vw,1.75rem);
   --t5: 1.125rem;
@@ -16,7 +16,7 @@
 .topbar.is-nav-raised:not(:has([aria-expanded=true]))::before { inset: 7px 0; }
 @supports (backdrop-filter: blur(28px)) or (-webkit-backdrop-filter: blur(28px)) { .topbar::before { background: var(--tds-paper-soft); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); } }
 /* Text melts away under the menu bar instead of showing around its edges. */
-.topbar::after { content: ""; position: absolute; z-index: -2; top: -16px; left: calc(50% - 50vw); width: 100vw; height: calc(100% + 40px); pointer-events: none; opacity: 0; backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); -webkit-mask: linear-gradient(#000 55%,transparent); mask: linear-gradient(#000 55%,transparent); transition: opacity .3s; }
+.topbar::after { content: ""; position: absolute; z-index: -2; top: -16px; left: calc(50% - 50vw); width: var(--vw, 100vw); height: calc(100% + 40px); pointer-events: none; opacity: 0; backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); -webkit-mask: linear-gradient(#000 55%,transparent); mask: linear-gradient(#000 55%,transparent); transition: opacity .3s; }
 .topbar.is-nav-raised::after { opacity: 1; }
 @media (prefers-reduced-transparency: reduce) { .topbar::after { display: none; } }
 @media (prefers-reduced-transparency: reduce) { .topbar::before { backdrop-filter: none; -webkit-backdrop-filter: none; } }
@@ -191,7 +191,7 @@ html .topbar .nav .nav-auto a.nav-apps-all { grid-column: auto; }
 .nav-ready .nav-plain { display: none !important; } body:not(.nav-ready) .nav-group-auto { display: none !important; }
 /* The phone menu, finished: phone-sized words, a page that steps back behind it, and a panel that scrolls on its own when it is taller than the screen. */
 @media (max-width: 760px) {
-  .nav-ready .nav { flex-wrap: nowrap; max-height: calc(100svh - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } .nav-ready .nav > * { flex-shrink: 0; }
+  .nav-ready .nav { flex-wrap: nowrap; max-height: calc(calc(100 * var(--svh1, 1svh)) - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } .nav-ready .nav > * { flex-shrink: 0; }
   /* When the panel scrolls, its words pass under the bar's row instead of through the name and the Close button. */
   .nav-ready .nav::before { content: ""; position: sticky; z-index: 1; top: -74px; flex-shrink: 0; height: 74px; margin: -74px -14px -4px; background: #fbfcff; pointer-events: none; }
   .nav-ready .nav > a, .nav-ready .nav-more { min-height: 50px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
@@ -206,7 +206,7 @@ html .topbar .nav .nav-auto a.nav-apps-all { grid-column: auto; }
 .topbar::after { top: calc(-16px - env(safe-area-inset-top, 0px)); height: calc(100% + 40px + env(safe-area-inset-top, 0px)); }
 @media (max-width: 760px) {
   .topbar { top: calc(10px + env(safe-area-inset-top, 0px)); margin-top: calc(10px + env(safe-area-inset-top, 0px)); }
-  .nav-ready .nav { max-height: calc(100svh - 20px - env(safe-area-inset-top, 0px)); }
+  .nav-ready .nav { max-height: calc(calc(100 * var(--svh1, 1svh)) - 20px - env(safe-area-inset-top, 0px)); }
 }
 @media (max-height: 500px) and (orientation: landscape) { .topbar { top: calc(8px + env(safe-area-inset-top, 0px)); margin-top: calc(8px + env(safe-area-inset-top, 0px)); } }
 @media (max-width: 760px) { body:not(.nav-ready) .topbar { top: 0; } }

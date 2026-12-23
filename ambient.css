@@ -46,8 +46,8 @@
 
 @keyframes amb-drift-a {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(14vw, 8vh, 0) scale(1.12); }
-  100% { transform: translate3d(4vw, 18vh, 0) scale(.94); }
+  50% { transform: translate3d(14vw, calc(8 * var(--vh1, 1vh)), 0) scale(1.12); }
+  100% { transform: translate3d(4vw, calc(18 * var(--vh1, 1vh)), 0) scale(.94); }
 }
 @keyframes amb-drift-b {
   0% { transform: translate3d(0, 0, 0) scale(1.05); }

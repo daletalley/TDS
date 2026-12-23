@@ -16,7 +16,9 @@
 
   // A screen height that ignores Safari's address bar: it changes only when the width does or the height jumps a lot (rotation, split view).
   let lastW = innerWidth, lastH = innerHeight;
-  const setVh = () => root.style.setProperty('--svh', `${lastH / 100}px`);
+  // Big screens zoom the whole page (see site.css), so a pixel height is divided back down.
+  const zoom = () => parseFloat(getComputedStyle(root).zoom) || 1;
+  const setVh = () => root.style.setProperty('--svh', `${lastH / 100 / zoom()}px`);
   setVh();
   addEventListener('resize', () => {
     if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 160) return;

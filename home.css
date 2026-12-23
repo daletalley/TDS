@@ -139,7 +139,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .say { font-family: var(--display); font-weight: 700; font-size: var(--t2); line-height: .98; letter-spacing: -.04em; text-wrap: balance; }
 /* Display type never outgrows its own column, so enlarged text keeps words whole at every width. */
 .hero__text, .work__words { container-type: inline-size; }
-.hero__text .t1 { font-size: min(var(--t1), 100cqi / 5.4); }
+.hero__text .t1 { font-size: min(var(--t1), 100cqi / 6.5); }
 .say { font-size: min(var(--t2), 100cqi / 7.4); } /* "Squarespace. ↗" fits on one line */
 .say a { color: var(--c-soft); }
 /* Medium screens set these in a half-width column: with Larger Text, the longest word still fits it. */

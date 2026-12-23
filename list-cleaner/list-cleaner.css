@@ -90,7 +90,7 @@ h1:focus { outline: 0; }
 .step-name { margin-left: -6px; }
 
 /* ---------- Step 1: add a list ---------- */
-.add { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; min-height: calc(100svh - 61px); padding: clamp(28px, 8vh, 96px) var(--edge) 48px; }
+.add { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; min-height: calc(calc(100 * var(--svh1, 1svh)) - 61px); padding: clamp(28px, calc(8 * var(--vh1, 1vh)), 96px) var(--edge) 48px; }
 .add-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); align-items: center; gap: 72px; width: 100%; max-width: var(--wide); margin: auto; }
 .add-body { position: relative; min-width: 0; }
 .eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line); color: var(--muted); font-size: 0.875rem; font-weight: 600; }

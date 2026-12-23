@@ -30,7 +30,7 @@ body { color-scheme: light; }
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--paper) linear-gradient(180deg, #fbf8f1, var(--paper) 420px) no-repeat; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-height: calc(100 * var(--dvh1, 1dvh)); display: flex; flex-direction: column; background: var(--paper) linear-gradient(180deg, #fbf8f1, var(--paper) 420px) no-repeat; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1, h2, h3, .logo, .part-name, .display { font-family: var(--display); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; overflow-wrap: anywhere; }
@@ -160,7 +160,7 @@ details[open] summary { margin-bottom: 10px; }
 .coming::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
 /* ---- Windows: a card lifted off the counter ---- */
-.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 26px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-l); overflow: auto; overscroll-behavior: contain; }
+.dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(calc(100 * var(--dvh1, 1dvh)) - 32px); padding: 0; border: 0; border-radius: 26px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-l); overflow: auto; overscroll-behavior: contain; }
 .dialog::backdrop { background: rgb(52 38 22 / .36); }
 .dialog-head, .dialog-foot { display: flex; align-items: center; gap: 12px 16px; padding: 18px 20px 18px 26px; }
 .dialog-head { justify-content: space-between; align-items: flex-start; padding-bottom: 6px; }
@@ -192,9 +192,9 @@ details[open] summary { margin-bottom: 10px; }
 .toast :focus-visible { outline-color: #c3ccff; }
 
 /* ---- Find anything (Cmd K) ---- */
-.palette { width: min(640px, calc(100vw - 24px)); margin-top: 12dvh; }
+.palette { width: min(640px, calc(100vw - 24px)); margin-top: calc(12 * var(--dvh1, 1dvh)); }
 .palette > input { min-height: 68px !important; padding: 0 24px !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; font-size: var(--text-m); outline: 0; }
-.results { max-height: min(440px, 56dvh); overflow: auto; padding: 8px; }
+.results { max-height: min(440px, calc(56 * var(--dvh1, 1dvh))); overflow: auto; padding: 8px; }
 .group, .keys { padding: 10px 14px 4px; color: var(--muted); font-weight: 600; }
 .keys { position: relative; padding: 12px 24px; border-top: 1px solid var(--line); background: var(--paper); font-weight: 400; }
 .result { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 4px 14px; border-radius: 12px; cursor: pointer; }
@@ -233,9 +233,9 @@ details[open] summary { margin-bottom: 10px; }
   .toast { bottom: calc(var(--nav) + 10px + env(safe-area-inset-bottom)); }
   .toast.high { top: calc(72px + env(safe-area-inset-top)); bottom: auto; }
   /* Short lists of actions are a sheet from the bottom. Forms stay at the top, clear of the keyboard. */
-  .menu { width: 100%; max-width: none; max-height: calc(100dvh - 48px); margin: auto 0 0; border-radius: 26px 26px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .menu { width: 100%; max-width: none; max-height: calc(calc(100 * var(--dvh1, 1dvh)) - 48px); margin: auto 0 0; border-radius: 26px 26px 0 0; padding-bottom: env(safe-area-inset-bottom); }
   .menu::before { content: ""; position: absolute; top: 8px; left: calc(50% - 20px); width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); }
-  .dialog:not(.menu, .palette) { width: calc(100vw - 20px); margin: max(10px, env(safe-area-inset-top)) auto auto; max-height: calc(100dvh - 20px - env(safe-area-inset-top)); }
+  .dialog:not(.menu, .palette) { width: calc(100vw - 20px); margin: max(10px, env(safe-area-inset-top)) auto auto; max-height: calc(calc(100 * var(--dvh1, 1dvh)) - 20px - env(safe-area-inset-top)); }
   .dialog-head { padding: 16px 14px 4px 20px; }
   .dialog-body { padding: 12px 20px 20px; }
   .dialog-foot { padding: 14px 20px 18px; }
@@ -265,3 +265,8 @@ html { scroll-padding-top: 88px; }
 
 /* Moving between the studio site and its apps is one soft cross-fade, the same in both directions. */
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+
+/* Big screens (TVs, 4K and ultrawide monitors): the whole page scales up instead of sitting small in the middle. */
+@media (min-width: 2200px) { html { zoom: 1.2; --vw: calc(100vw / 1.2); --vh1: calc(1vh / 1.2); --svh1: calc(1svh / 1.2); --dvh1: calc(1dvh / 1.2); --lvh1: calc(1lvh / 1.2); } }
+@media (min-width: 2700px) { html { zoom: 1.45; --vw: calc(100vw / 1.45); --vh1: calc(1vh / 1.45); --svh1: calc(1svh / 1.45); --dvh1: calc(1dvh / 1.45); --lvh1: calc(1lvh / 1.45); } }
+@media (min-width: 3300px) { html { zoom: 1.8; --vw: calc(100vw / 1.8); --vh1: calc(1vh / 1.8); --svh1: calc(1svh / 1.8); --dvh1: calc(1dvh / 1.8); --lvh1: calc(1lvh / 1.8); } }

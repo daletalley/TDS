@@ -138,3 +138,6 @@ input[type=file]::file-selector-button { border-radius: var(--pill); font-family
 }
 .size { font-family: var(--sans); font-size: .9rem; } .hint { font-family: var(--sans); } .notes p { font-family: var(--sans); font-size: 1.02rem; }
 .contents-head h2 { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+/* Narrow phones and folded screens: the three tabs always stay on one line. */
+#nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #nav::-webkit-scrollbar { display: none; }
+@media (max-width: 380px) { #nav a { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: .84rem; white-space: nowrap; letter-spacing: -.01em; } #nav .count { margin-left: 3px; padding: 0 5px; } }

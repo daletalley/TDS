@@ -36,9 +36,9 @@
   /* Display sizes also respect screen height, so a phone on its side still shows the whole headline,
      and screen width, so with Larger Text the longest word ("businesses.", "Squarespace.") still fits on a phone.
      At normal text sizes the width cap never binds. */
-  --t1: min(clamp(3rem, 1.5rem + 6.4vw, 9rem), max(2.5rem, calc(var(--vh) * 14)), calc((100vw - 2 * var(--gutter)) / 5.6));
-  --t2: min(clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem), max(2rem, calc(var(--vh) * 11)), calc((100vw - 2 * var(--gutter)) / 6.4));
-  --t3: min(clamp(1.75rem, 1.25rem + 1.9vw, 2.75rem), calc((100vw - 2 * var(--gutter)) / 5.6));
+  --t1: min(clamp(3rem, 1.5rem + 6.4vw, 9rem), max(2.5rem, calc(var(--vh) * 14)), calc((var(--vw, 100vw) - 2 * var(--gutter)) / 5.6));
+  --t2: min(clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem), max(2rem, calc(var(--vh) * 11)), calc((var(--vw, 100vw) - 2 * var(--gutter)) / 6.4));
+  --t3: min(clamp(1.75rem, 1.25rem + 1.9vw, 2.75rem), calc((var(--vw, 100vw) - 2 * var(--gutter)) / 5.6));
   --t4: clamp(1.25rem, 1.1rem + .6vw, 1.625rem);
   --t5: 1.125rem;
   --t6: .9375rem;
@@ -67,8 +67,8 @@
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
-  /* A screen height that never moves with Safari's address bar. site.js pins it in px; 1svh is the fallback. */
-  --vh: var(--svh, 1svh);
+  /* A screen height that never moves with Safari's address bar. site.js pins it in px; calc(1 * var(--svh1, 1svh)) is the fallback. */
+  --vh: var(--svh, calc(1 * var(--svh1, 1svh)));
 }
 @media (min-width: 600px)  { :root { --gutter: 40px; --gap: 20px; --section: 96px; --bar-h: 64px; --bar-top: 12px; --t5: 1.1875rem; } }
 @media (min-width: 1024px) { :root { --gutter: 56px; --gap: 24px; --section: 120px; --bar-top: 16px; --t5: 1.25rem; } }
@@ -277,3 +277,8 @@ body:not(.home) {
   --t1: min(13vw, clamp(3.125rem, 8vw, 7.5rem), max(2.5rem, calc(var(--vh) * 14)));
   --t2: min(10.4vw, clamp(2.375rem, 5.4vw, 5.25rem), max(2rem, calc(var(--vh) * 11)));
 }
+
+/* Big screens (TVs, 4K and ultrawide monitors): the whole page scales up instead of sitting small in the middle. */
+@media (min-width: 2200px) { html { zoom: 1.2; --vw: calc(100vw / 1.2); --vh1: calc(1vh / 1.2); --svh1: calc(1svh / 1.2); --dvh1: calc(1dvh / 1.2); --lvh1: calc(1lvh / 1.2); } }
+@media (min-width: 2700px) { html { zoom: 1.45; --vw: calc(100vw / 1.45); --vh1: calc(1vh / 1.45); --svh1: calc(1svh / 1.45); --dvh1: calc(1dvh / 1.45); --lvh1: calc(1lvh / 1.45); } }
+@media (min-width: 3300px) { html { zoom: 1.8; --vw: calc(100vw / 1.8); --vh1: calc(1vh / 1.8); --svh1: calc(1svh / 1.8); --dvh1: calc(1dvh / 1.8); --lvh1: calc(1lvh / 1.8); } }
