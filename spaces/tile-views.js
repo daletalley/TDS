@@ -37,7 +37,8 @@ function linkView(tile, { opened }) {
   const email = spaces.isEmail(tile.url);
   return [mark(tile), h('div', { class: 'caption' },
     h('a', { class: !/\s/.test(tile.title) && tile.title.length <= 18 ? 'tile-title whole' : 'tile-title', style: longest(tile.title) > 7 ? { '--chars': String(longest(tile.title)) } : null, href: tile.url, target: email ? null : '_blank', rel: 'noopener noreferrer', draggable: 'false', key: `open-${tile.id}`, onclick: () => opened(tile.id) }, breakable(tile.title)),
-    h('p', { class: 'tile-meta' }, tile.notes || (email ? `Email ${domain}` : domain)))];
+    // A link named after its own address would say it twice; the second line is left empty.
+    h('p', { class: 'tile-meta' }, tile.notes || (email ? `Email ${domain}` : tile.title.toLowerCase() === domain.toLowerCase() ? '' : domain)))];
 }
 
 /** A web address used as a name may wrap after its dots, so “acmesupply.com” reads as “acmesupply.” then “com”, never cut off. */

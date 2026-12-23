@@ -3,7 +3,7 @@ import { button, h, plural } from '../../app-kit/ui.js';
 import * as stock from '../domain.js';
 import { change } from './changes.js';
 import { notify, refresh, store, view } from './session.js';
-import { countOf, shortDate, unitFor } from './format.js';
+import { countOf, shortDate, unitFor, whole } from './format.js';
 import { emptyBin, nameTile, partTile, readWhole, stepper } from './pieces.js';
 import { lasts, moves, rolls } from './motion.js';
 
@@ -62,8 +62,8 @@ function orderedCard(order) {
   const cancel = () => change(workspace => stock.cancelOrder(workspace, order.id), came ? `Not waiting for the rest from ${order.supplier}. What came stays in stock.` : `Order from ${order.supplier} cancelled.`, { label: `cancelled ${came ? 'the rest' : 'the order'} from ${order.supplier}` });
   const row = line => {
     const remaining = stock.lineRemaining(line);
-    if (!remaining) return h('li', { class: 'order-row done', ...lasts(`line-${line.itemId}`) }, nameTile(line.name, 'small'), h('span', { class: 'part-name' }, line.name), h('span', { class: 'quiet', ...moves(`all-${order.id}-${line.itemId}`, 'fade') }, `All ${line.quantity} arrived`));
-    return h('li', { class: 'order-row', ...lasts(`line-${line.itemId}`) }, nameTile(line.name, 'small'), h('div', { class: 'line-words' }, h('span', { class: 'part-name' }, line.name), line.received > 0 && h('span', { class: 'quiet', ...moves(`came-${order.id}-${line.itemId}-${line.received}`, 'fade') }, `${line.received} of ${line.quantity} arrived`)),
+    if (!remaining) return h('li', { class: 'order-row done', ...lasts(`line-${line.itemId}`) }, nameTile(line.name, 'small'), h('span', { class: 'part-name' }, line.name), h('span', { class: 'quiet', ...moves(`all-${order.id}-${line.itemId}`, 'fade') }, `All ${whole(line.quantity)} arrived`));
+    return h('li', { class: 'order-row', ...lasts(`line-${line.itemId}`) }, nameTile(line.name, 'small'), h('div', { class: 'line-words' }, h('span', { class: 'part-name' }, line.name), line.received > 0 && h('span', { class: 'quiet', ...moves(`came-${order.id}-${line.itemId}-${line.received}`, 'fade') }, `${whole(line.received)} of ${whole(line.quantity)} arrived`)),
       open ? h('div', lasts(`arriving-${line.itemId}`, 'fade'), stepper({ value: arrivingText(line), label: `${line.name} arrived`, key: `arrived-${line.itemId}`, onset: value => { view.arriving.amounts.set(line.itemId, value); refresh(); } }))
         : h('span', { class: 'amount', ...moves(`due-${order.id}-${line.itemId}`, 'pop') }, h('strong', rolls(`due-${order.id}-${line.itemId}`), remaining), ` ${unitFor(remaining, line.unit)}`));
   };

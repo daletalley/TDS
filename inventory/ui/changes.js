@@ -1,6 +1,6 @@
 /** The one way to change the saved workspace, and to undo it. */
 import { ValidationError, findItem, recordMovement } from '../domain.js';
-import { countOf } from './format.js';
+import { countOf, whole } from './format.js';
 import { notify, store } from './session.js';
 
 const KEPT = 30;
@@ -46,7 +46,7 @@ const WORDS = { used: ['Used', 'used'], received: ['Added', 'added'], damaged: [
 export function moveStock(item, reason, amount, options) {
   const delta = reason === 'received' ? amount : -amount;
   const [done, undoing] = WORDS[reason];
-  return change(workspace => recordMovement(workspace, { itemId: item.id, delta, reason }), `${done} ${amount}. ${left({ ...item, quantity: item.quantity + delta })}`, { ...options, itemId: item.id, label: `${undoing} ${amount} ${item.name}` });
+  return change(workspace => recordMovement(workspace, { itemId: item.id, delta, reason }), `${done} ${whole(amount)}. ${left({ ...item, quantity: item.quantity + delta })}`, { ...options, itemId: item.id, label: `${undoing} ${whole(amount)} ${item.name}` });
 }
 
 /** One tap on minus or plus. Taps on the same part in quick succession count as a single change. */

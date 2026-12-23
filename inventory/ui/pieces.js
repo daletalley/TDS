@@ -1,7 +1,7 @@
 /** Small parts that several screens share. */
 import { h, icon } from '../../app-kit/ui.js';
 import { REASONS, fullness, itemStatus, STATUS } from '../domain.js';
-import { signed } from './format.js';
+import { signed, whole } from './format.js';
 import { fills, moves } from './motion.js';
 import { emptyArt, partArt } from './art.js';
 
@@ -24,7 +24,7 @@ export const statusWord = item => itemStatus(item) !== 'ok' && h('strong', { cla
 export const changeCells = ({ delta, balance, reason, note }, name) => [
   h('span', { class: 'delta' }, reason === 'counted' ? '' : signed(delta)),
   h('span', {}, name && h('strong', { class: 'part-name' }, name),
-    h('span', { class: name ? 'quiet' : '' }, reason === 'counted' ? `Count fixed, was ${balance - delta}` : [REASONS[reason], !/^PO-\d+$/.test(note) && note].filter(Boolean).join(', ')))
+    h('span', { class: name ? 'quiet' : '' }, reason === 'counted' ? `Count fixed, was ${whole(balance - delta)}` : [REASONS[reason], !/^PO-\d+$/.test(note) && note].filter(Boolean).join(', ')))
 ];
 
 /** A key that can run out. It only says it is off, because a disabled one would drop the keyboard’s place on the page. */

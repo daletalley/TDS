@@ -314,7 +314,7 @@ function rollNumbers(roots, arriving, flights) {
   const now = performance.now();
   for (const node of all(roots, '[data-roll]')) {
     const id = node.dataset.roll;
-    const value = Number(node.textContent);
+    const value = Number(node.textContent.replace(/,/g, ''));
     const known = numbers.get(id);
     stopRoll(node);
     if (!known) { numbers.set(id, { value, at: -Infinity }); continue; }
@@ -322,6 +322,8 @@ function rollNumbers(roots, arriving, flights) {
     const fresh = value !== from;
     Object.assign(known, { value, reel: null, at: fresh ? now : at });
     if ((!fresh && !reel) || flights.has(node) || !near(node.getBoundingClientRect())) continue;
+    // Digit reels roll plain digits; a count written with a thousands comma simply changes.
+    if (Math.max(value, from) >= 1000) continue;
     // Pressed again and again, the number simply keeps up.
     if (fresh && now - at < RAPID) continue;
     const duration = fresh ? Math.min(ROLL, (now - at) * 0.9) : Math.max(60, reel.ends - now);
