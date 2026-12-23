@@ -155,7 +155,7 @@
   .town-lean { left: 50%; top: auto; bottom: min(54vw,310px); scale: .74; }
   .blocks { display: flex; flex-direction: column; } .block-dale { display: flex; } .road-down { display: none; } .block-cms + .block-nicole { margin-top: 40px; } .road-across { order: 0; } .block-dale ~ .block { order: 1; }
   .river-list > div, .price .container, .proof, .parts .container { grid-template-columns: minmax(0,1fr); } .river-list > div { padding-block: 18px; }
-  .shop { display: flex; flex-direction: column; gap: 0; } .shop-steps { display: contents; } .shop-hero { min-height: 0; padding-top: calc(var(--head) + 44px); } .shop-stage { position: relative; z-index: 1; order: 1; height: auto; padding: 48px 0 40px; } .shop-step[data-answer] { order: 2; min-height: 76svh; z-index: 2; }
+  .shop { display: flex; flex-direction: column; gap: 0; } .shop-steps { display: contents; } .shop-hero { min-height: 0; padding-top: calc(var(--head) + 44px); } .shop-stage { position: relative; z-index: 1; order: 1; height: auto; padding: 48px 0 40px; } .shop-step[data-answer] { order: 2; min-height: 0; padding-block: 64px 72px; z-index: 2; }
   .phone { width: min(72vw,320px); } .phone .piece, .phone-dim, .shop-route { display: none; }
   .shop-steps .piece { --u: calc(min(100vw - var(--tds-gutter) * 2,540px) / 92); position: relative; left: 0; margin-top: 40px; background-position: calc(-4 * var(--u)) var(--at); box-shadow: 0 22px 40px -14px rgb(16 20 28 / .55); } .piece.is-waiting { opacity: 0; transform: translateY(48px) scale(.9); }
 }
@@ -218,3 +218,6 @@
 /* Kansas City page: two local sites, each a full-width block like the first. */
 .page-kc .block-cms { grid-column: 1 / -1; grid-row: 4; display: grid; grid-template-columns: minmax(0,.46fr) minmax(0,1fr); }
 @media (max-width: 760px) { .page-kc .block-cms { display: flex; } }
+
+/* The little car on the dashed road read as a stray shape when it was cut by the card edge; the road stays, the car goes. */
+.road::after { display: none; }
