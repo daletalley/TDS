@@ -96,7 +96,7 @@
 .go { padding-bottom: clamp(64px,8vw,120px); background: #fff; }
 .go-link { position: relative; display: block; overflow: clip; background: var(--ink); color: #fff; } .go-link::before { content: ''; position: absolute; inset: 0; background: var(--go,#1d5be0); transform: scaleY(0); transform-origin: 50% 100%; transition: transform .6s var(--slow); }
 .go-link .container { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: clamp(40px,6vw,92px) 0; } .go strong { min-width: 0; font-size: var(--t1); line-height: .95; font-weight: 700; letter-spacing: -.05em; text-wrap: balance; } .go i { font-style: normal; font-size: var(--t1); letter-spacing: -.05em; line-height: 1; transition: translate .6s var(--slow); }
-.go p { margin: 32px auto 0; font-size: var(--t4); font-weight: 600; letter-spacing: -.02em; } .go p a { display: inline-block; padding: 8px 0; border-bottom: 2px solid; white-space: nowrap; }
+.go:not(.quick-quote) p { margin: 32px auto 0; font-size: var(--t4); font-weight: 600; letter-spacing: -.02em; } .go:not(.quick-quote) p a { display: inline-block; padding: 8px 0; border-bottom: 2px solid; white-space: nowrap; }
 .go-link:focus-visible { outline-offset: -8px; outline-color: #fff; }
 
 /* Auto shops: the three questions, answered by a real phone screen */
@@ -221,3 +221,54 @@
 
 /* The little car on the dashed road read as a stray shape when it was cut by the card edge; the road stays, the car goes. */
 .road::after { display: none; }
+
+/* The quote form lives on the page, so nobody has to go to another page to ask. */
+.quick-quote { scroll-margin-top: 80px; padding-top: clamp(24px,4vw,48px); }
+.quick-quote__grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 32px; padding: clamp(28px,5vw,64px); border-radius: clamp(22px,3vw,32px); background: #17151a; color: #fff; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45); }
+@media (min-width: 900px) { .quick-quote__grid { grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap: clamp(40px,6vw,96px); } }
+.quick-quote h2 { font-size: clamp(44px,6.4vw,88px); line-height: .95; letter-spacing: -.045em; font-weight: 800; }
+.quick-quote h2 span { color: var(--qq); }
+.quick-quote__intro > p:first-of-type { margin-top: 18px; max-width: 34ch; font-size: 1.1rem; line-height: 1.5; color: rgba(255,255,255,.78); }
+.quick-quote__phone { display: inline-block; margin-top: 28px; font-size: clamp(30px,3.6vw,44px); font-weight: 800; letter-spacing: -.03em; color: #fff; text-decoration: underline; text-decoration-color: var(--qq); text-decoration-thickness: 3px; text-underline-offset: 8px; }
+.quick-quote__small { margin-top: 12px; font-size: .95rem; color: rgba(255,255,255,.6); }
+.quick-quote__form { display: grid; gap: 18px; min-width: 0; }
+.qq-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.qq-field label, .qq-field legend { display: block; margin-bottom: 8px; padding: 0; font-size: 1rem; font-weight: 600; }
+.qq-field input:not([type=radio]), .qq-field textarea { display: block; width: 100%; min-height: 54px; padding: 14px 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: max(16px,1rem); }
+.qq-field textarea { min-height: 110px; resize: vertical; }
+.qq-field ::placeholder { color: rgba(255,255,255,.45); }
+.qq-field input:focus, .qq-field textarea:focus { outline: none; border-color: #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--qq) 55%, transparent); }
+.qq-field [aria-invalid="true"] { border-color: #ff8a7a; }
+.quick-quote .field-error, .quick-quote .form-status[data-kind="error"] { display: block; margin-top: 6px; color: #ffb4a8; }
+.quick-quote .needs__set { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick-quote .needs__set label { position: relative; margin: 0; }
+.quick-quote .needs__set input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.quick-quote .needs__set span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; font-size: .95rem; font-weight: 550; transition: background .18s, color .18s; }
+.quick-quote .needs__set input:checked + span { background: #fff; border-color: #fff; color: #17151a; }
+.quick-quote .needs__set input:checked + span::before { content: ''; width: 13px; height: 7px; margin: -3px 8px 0 -2px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.quick-quote .needs__set input:focus-visible + span { outline: 3px solid var(--qq); outline-offset: 2px; }
+@media (max-width: 420px) { .quick-quote .needs__set label { flex: 1 1 calc(50% - 4px); } .quick-quote .needs__set span { justify-content: center; padding: 0 8px; } }
+.qq-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.qq-end p { flex: 1 1 14em; font-size: .92rem; color: rgba(255,255,255,.65); }
+.qq-send { display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 54px; min-width: 150px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--qq); color: #fff; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; transition: transform .15s, filter .15s; }
+.qq-send:hover:not(:disabled) { filter: brightness(1.1); } .qq-send:active:not(:disabled) { transform: scale(.98); }
+.qq-send:disabled { opacity: .55; cursor: default; }
+@media (max-width: 480px) { .qq-send { width: 100%; } }
+.quick-quote__form.is-sent > :not(.contact-sent) { display: none; }
+.quick-quote .contact-sent { padding: 8px 0; }
+.quick-quote .contact-sent .sent-mark { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff; color: #17151a; }
+.quick-quote .contact-sent h3 { margin-top: 18px; font-size: 1.8rem; font-weight: 800; letter-spacing: -.03em; }
+.quick-quote .contact-sent p { margin-top: 10px; max-width: 36ch; color: rgba(255,255,255,.8); }
+.quick-quote .contact-sent a, .quick-quote .contact-draft a:not(.button) { color: #fff; text-decoration: underline; }
+.quick-quote .contact-sent .button, .quick-quote .contact-draft .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 16px; padding: 0 20px; border: 1px solid rgba(255,255,255,.5); border-radius: 999px; background: transparent; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.quick-quote .contact-draft .button-primary { background: #fff; color: #17151a; }
+.quick-quote .contact-draft { margin-top: 24px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.16); }
+.quick-quote .contact-draft textarea { display: block; width: 100%; margin-top: 8px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font-size: 16px; }
+.quick-quote .contact-draft .hero-actions { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.quick-quote .spinner { width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tds-spin .7s linear infinite; }
+.quick-quote .quick-quote__intro p { padding: 0; font-size: 1.05rem; line-height: 1.5; max-width: 36ch; }
+.quick-quote .quick-quote__intro .quick-quote__small { font-size: .95rem; color: rgba(255,255,255,.6); }
+.quick-quote .qq-end p { margin: 0; padding: 0; font-size: .92rem; line-height: 1.45; }
+.quick-quote h2 { font-size: clamp(44px,5.2vw,76px); }
+@media (max-width: 480px) { .quick-quote__grid { padding: 26px 20px; } .quick-quote .needs__set span { font-size: .9rem; white-space: nowrap; } .quick-quote .needs__set input:checked + span::before { width: 10px; height: 6px; margin-right: 6px; } }
+.quick-quote .quick-quote__intro p { margin-left: 0; margin-right: 0; font-weight: 450; letter-spacing: 0; } .quick-quote .quick-quote__intro > p:first-of-type { margin-top: 18px; } .quick-quote .quick-quote__small { margin-top: 12px; }
