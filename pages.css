@@ -138,8 +138,6 @@
 
 /* Small lives inside the answers: an open sign, a traveler, a ringing phone. Like the cars and the river, each plays a few times, then rests. */
 .piece-open::after { inset: auto; left: calc(3.8 * var(--u)); top: calc(4.5 * var(--u)); width: calc(2.6 * var(--u)); height: calc(2.6 * var(--u)); border-radius: 50%; background: #4ade80; animation: open-dot 3.2s ease-out 3; } @keyframes open-dot { from { opacity: .7; transform: none; } 70%, to { opacity: 0; transform: scale(3.4); } }
-.piece-call::after { border: 2px solid #ff4b05; animation: ring-out 3.6s ease-out 3; } @keyframes ring-out { from { opacity: .8; transform: none; } 60%, to { opacity: 0; transform: scale(1.14,1.5); } }
-.piece-where::after { border: 2px solid #1d5be0; animation: ring-out 4.8s ease-out 3; }
 .parts-shot { position: relative; } .parts-shot::after { content: ''; position: absolute; left: 72.2%; top: 16.8%; width: 20.1%; height: 7.2%; border-radius: 5px; box-shadow: 0 0 34px 6px #ffc21a; opacity: 0; animation: order-soon 6s ease-in-out 3; } @keyframes order-soon { 50% { opacity: .55; } }
 
 @media (min-width: 900px) {
@@ -147,7 +145,7 @@
   .shop:not([data-ask="0"]) .phone .piece { opacity: 0; transition: transform .9s var(--slow), box-shadow .9s, opacity .45s .3s; }
   .shop[data-ask="1"] .phone .piece-open, .shop[data-ask="2"] .phone .piece-where, .shop[data-ask="3"] .phone .piece-call { opacity: 1; transition: transform .9s var(--slow), box-shadow .9s, opacity .15s; transform: translate(-12%,-6%) scale(1.42); box-shadow: 0 16px 34px -6px rgb(0 0 0 / .6); }
   .shop[data-ask="1"] .phone .piece-open { transform: translate(-8%,-30%) scale(1.55); }
-  .phone .piece::after { animation: none; } .shop[data-ask="1"] .phone .piece-open::after { animation: open-dot 3.2s .8s ease-out 3; } .shop[data-ask="2"] .phone .piece-where::after { animation: ring-out 4.8s 1.4s ease-out 3; } .shop[data-ask="3"] .phone .piece-call::after { animation: ring-out 3.6s .8s ease-out 3; }
+  .phone .piece::after { animation: none; } .shop[data-ask="1"] .phone .piece-open::after { animation: open-dot 3.2s .8s ease-out 3; }
   .shop[data-ask="2"] .shop-route { opacity: 1; } .shop[data-ask="2"] .shop-route path { stroke-dashoffset: 0; }
   .shop-route circle { fill: #1d5be0; stroke: none; }
 }
@@ -216,3 +214,7 @@
 .price-sum { font-size: clamp(4.5rem, 3rem + 6vw, 9rem) !important; letter-spacing: -.05em; line-height: .95; padding-top: 0; font-variant-numeric: lining-nums tabular-nums; }
 @media (max-width: 480px) { .price-sum { font-size: 22vw !important; } }
 @media (max-width: 599px) { .go strong, .go i { font-size: min(var(--t1), 11vw); } .go-link .container { padding: 36px 24px; } }
+
+/* Kansas City page: two local sites, each a full-width block like the first. */
+.page-kc .block-cms { grid-column: 1 / -1; grid-row: 4; display: grid; grid-template-columns: minmax(0,.46fr) minmax(0,1fr); }
+@media (max-width: 760px) { .page-kc .block-cms { display: flex; } }
