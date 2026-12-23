@@ -153,20 +153,20 @@ function pairCard(app, pair, answer) {
   }
   function option(field, side, content) {
     return h('label', { class: 'pick' },
-      h('input', { type: 'radio', name: `pick-${field.column}`, key: `pick-${field.column}-${side}`, checked: pickOf(field) === side, 'aria-label': `${field.name}: ${side === 'both' ? 'use both' : clip(field[side]) || 'empty'}`, onchange: () => { view.picks[field.column] = side; if (view.unpicked) checkPicks(); } }),
+      h('input', { type: 'radio', name: `pick-${field.column}`, key: `pick-${field.column}-${side}`, checked: pickOf(field) === side, 'aria-label': `${field.name}: ${side === 'both' ? 'use both' : clip(field[side]) || 'empty'}`, onchange: event => { view.picks[field.column] = side; if (view.unpicked) checkPicks(); else event.currentTarget.closest('.compare-row')?.querySelector('.pick-one')?.setAttribute('hidden', ''); } }),
       h('span', { class: 'data' }, side !== 'both' && h('span', { class: 'side-row' }, row(side)), content));
   }
   function line(field) {
     if (field.same) return h('div', { class: 'compare-row' }, h('span', { class: 'field' }, field.name), h('span', { class: 'data shared' }, clip(pickedValue(field.a, field.b, field.pick))));
     const [left, right] = markDifferences(field.a, field.b);
     return h('div', { class: 'compare-row', role: 'radiogroup', 'aria-label': `${field.name} to keep` },
-      h('span', { class: 'field' }, field.name, h('strong', { class: 'pick-one', hidden: true }, ' Pick one')),
+      h('span', { class: 'field' }, field.name, h('strong', { class: 'pick-one', hidden: pickOf(field) !== null }, ' Pick one')),
       option(field, 'a', field.a ? spell(left) : h('i', {}, 'empty')), option(field, 'b', field.b ? spell(right) : h('i', {}, 'empty')),
       field.pick === 'both' && h('div', { class: 'keep-both' }, option(field, 'both', 'Use both')));
   }
   return [
     heading('Is this the same person?'),
-    shown.some(field => !field.same) && h('p', {}, 'If so, pick what to keep.'),
+    shown.some(field => !field.same) && h('p', {}, shown.some(field => !field.same && pickOf(field) === null) ? 'If so, tap the one to keep on each line marked “Pick one”, then choose Yes.' : 'If so, the checked ones are kept. Tap to change.'),
     compare,
     both.length > 0 && h('p', { class: 'both' }, 'The same in both: ', h('span', { class: 'data' }, both.map(field => clip(pickedValue(field.a, field.b, field.pick))).join(', '))),
     buttons
@@ -199,6 +199,7 @@ function cellCard(app, question, answer) {
   return [
     heading(problem.text),
     h('p', { class: 'typed' }, 'Your list says ', h('b', { class: 'data' }, clip(value))),
+    whyWrong(kind, value) && h('p', { class: 'why-wrong' }, whyWrong(kind, value)),
     problem.choices.length > 1
       ? [h('div', { class: 'buttons choices' }, problem.choices.map((choice, index) => button(inWords(choice), () => save(choice), { kind: 'choice', key: `choice-${index}` }))), h('div', { class: 'buttons' }, leaveIt(app, [question], answer))]
       : h('form', { onsubmit: event => {
@@ -219,4 +220,23 @@ function cellCard(app, question, answer) {
     cells.length === 1 ? h('dl', { class: 'about' }, h('div', {}, h('dt', {}, 'Row'), h('dd', {}, rowNumber(list.source, cells[0].row).toLocaleString())), about.map(([label, cell]) => h('div', {}, h('dt', {}, label), h('dd', {}, clip(cell)))))
       : h('p', {}, `It’s in ${cells.length.toLocaleString()} rows. Your answer changes all of them.`)
   ];
+}
+
+/** In plain words, what is off about an email or a phone number, so the fix is obvious. */
+function whyWrong(kind, value) {
+  const text = value.trim();
+  if (kind === 'email') {
+    if (/\s/.test(text)) return 'It has a space in it. Emails have none.';
+    if (!text.includes('@')) return 'It’s missing the @ between the name and the website.';
+    if ((text.match(/@/g) || []).length > 1) return 'It has more than one @.';
+    if (!/@[^@]+\.[a-z]{2,}$/i.test(text)) return 'It’s missing the ending, like .com or .net.';
+    return '';
+  }
+  if (kind === 'phone') {
+    const count = text.replace(/\D/g, '').length;
+    if (count === 7) return 'Add the 3-digit area code in front, like (913).';
+    if (count < 10) return `It has ${count} digits. US numbers have 10.`;
+    if (count > 11) return `It has ${count} digits. US numbers have 10.`;
+  }
+  return '';
 }

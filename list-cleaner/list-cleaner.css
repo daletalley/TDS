@@ -267,7 +267,7 @@ h1:focus { outline: 0; }
 }
 .compare i { color: var(--muted); }
 .needed { margin: 0 -10px; padding: 10px; background: var(--pink); }
-.compare mark { border-radius: 3px; background: var(--pink); color: var(--pink-ink); }
+.compare mark { border-radius: 3px; background: #fff1b8; color: inherit; box-shadow: inset 0 -2px #e9c233; }
 .both { margin-top: 14px !important; overflow-wrap: anywhere; }
 .both .data { color: var(--ink); font-size: var(--t1); }
 .aside { margin-top: 16px; text-align: center; }
@@ -514,3 +514,4 @@ html:has(.next) { scroll-padding-bottom: 120px; }
 .see-these { display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; font-weight: 600; color: var(--link); }
 .see-these .icon, .see-these svg { width: 14px; height: 14px; }
 .get-hint { max-width: 46ch; margin: 0 auto; font-size: .88rem; color: var(--muted, #667); text-align: center; text-wrap: pretty; }
+.why-wrong { margin: -4px 0 14px; color: var(--muted); font-size: inherit; }
