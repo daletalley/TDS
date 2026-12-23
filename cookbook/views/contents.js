@@ -30,14 +30,14 @@ function cover() {
 /** While the book holds only its samples, three plain ways in: find, add, plan. Gone once the cook has a recipe of their own. */
 function start() {
   const find = () => { const box = document.querySelector('[data-key=search]'); box?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); box?.focus({ preventScroll: true }); };
-  const way = (number, title, text, props) => h(props.href ? 'a' : 'button', { class: 'way', ...(props.href ? {} : { type: 'button' }), ...props },
-    h('span', { class: 'numeral', 'aria-hidden': 'true' }, number), h('span', { class: 'way-text' }, h('strong', {}, title), h('span', {}, text)));
+  const way = (glyph, title, text, props) => h(props.href ? 'a' : 'button', { class: 'way', ...(props.href ? {} : { type: 'button' }), ...props },
+    h('span', { class: 'way-icon', 'aria-hidden': 'true' }, icon(glyph)), h('span', { class: 'way-text' }, h('strong', {}, title), h('span', {}, text)));
   return h('section', { class: 'start', 'aria-labelledby': 'start-title', 'data-move': 'start', 'data-arrive': true },
     h('h2', { id: 'start-title' }, 'Three ways to begin'),
     h('ol', {},
-      h('li', {}, way(1, 'Find something to cook', 'Search over 3,400 recipes, or say what’s in your kitchen.', { key: 'start-find', onclick: find })),
-      h('li', {}, way(2, 'Add a recipe of your own', 'Paste a link, use a photo of the page, or type it in.', { key: 'start-add', onclick: () => openAdd() })),
-      h('li', {}, way(3, 'Plan the week', 'Put dinners on days, then shop for all of them at once.', { key: 'start-week', href: '#week' }))));
+      h('li', {}, way('search', 'Find something to cook', 'Search over 3,400 recipes, or say what’s in your kitchen.', { key: 'start-find', onclick: find })),
+      h('li', {}, way('plus', 'Add a recipe of your own', 'Paste a link, use a photo of the page, or type it in.', { key: 'start-add', onclick: () => openAdd() })),
+      h('li', {}, way('columns', 'Plan the week', 'Put dinners on days, then shop for all of them at once.', { key: 'start-week', href: '#week' }))));
 }
 
 /** A clean board with a few things on it, waiting for the first recipe. */
