@@ -11,7 +11,7 @@ const SAMPLE = [
     [2, link('Email', 'https://mail.google.com/', 'large', 'Inbox and daily replies')], [4, link('Calendar', 'https://calendar.google.com/', 'small')], [1, clock('America/Chicago')],
     [0, list('This week', 'tall', 'x Send the Miller estimate', 'Order door hardware', 'Call the printer', 'Update the price sheet')], [3, link('Canva', 'https://www.canva.com/', 'small')],
     [0, link('Drive', 'https://drive.google.com/', 'small')], [1, link('Google Maps', 'https://www.google.com/maps', 'small')],
-    [4, link('Invoices', 'https://quickbooks.intuit.com/', 'wide', 'Send and track payments')], [0, note('Studio line is (913) 555-0142.\nAsk for Dana about billing.', 'wide')], [3, { ...link('Facebook', 'https://www.facebook.com/', 'small'), mark: 'chat' }], [1, clock('America/New_York')], [4, link('Home Depot', 'https://www.homedepot.com/', 'small')]
+    [4, link('Invoices', 'https://quickbooks.intuit.com/', 'wide', 'Send and track payments')], [0, note('Studio line:\n(913) 555-0142\nAsk for Dana about billing.', 'wide')], [3, { ...link('Facebook', 'https://www.facebook.com/', 'small'), mark: 'chat' }], [1, clock('America/New_York')], [4, link('Home Depot', 'https://www.homedepot.com/', 'small')]
   ]],
   ['Home', 'coral', [
     [0, list('Groceries', 'tall', 'Coffee', 'x Olive oil', 'Lemons', 'Rice', 'Dish soap')], [1, link('Weather', 'https://www.weather.gov/', 'large', 'National Weather Service')], [2, link('Spotify', 'https://open.spotify.com/', 'small')], [3, link('Library', 'https://www.worldcat.org/', 'small', 'Find a book nearby')], [4, link('Photos', 'https://photos.google.com/', 'small')],

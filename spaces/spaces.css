@@ -244,3 +244,5 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
   .find { min-height: 44px; margin-block: 6px calc(6px + env(safe-area-inset-bottom)); } #add { min-height: 44px; margin-top: 6px; }
   .toast { bottom: calc(58px + env(safe-area-inset-bottom)); }
 }
+/* On a phone the empty space keeps its Add button clear of the bottom bar and any message above it. */
+@media (max-width: 599px) { .blank .blocks { --cell: 64px; } }
