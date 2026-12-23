@@ -145,7 +145,7 @@ async function spacesThemselves(page) {
   await page.waitForFunction(() => document.querySelectorAll('.tab-name')[3].innerText === 'Shop');
   assert.equal(await title(page), 'Shop');
   await key(page, 'space-menu').click();
-  await key(page, 'delete-space').click();
+  await key(page, 'delete-space').click(); await key(page, 'delete-space').click();
   await page.waitForFunction(() => document.querySelectorAll('.tab').length === 4);
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
   await page.waitForFunction(() => document.querySelector('#title').innerText === 'Shop');
@@ -154,7 +154,7 @@ async function spacesThemselves(page) {
   await settle(page);
   await here(page).getByRole('button', { name: 'Remove all samples' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.tile').length === 0);
-  for (let left = 5; left > 0; left -= 1) { await key(page, 'space-menu').click(); await key(page, 'delete-space').click(); await page.waitForFunction(count => document.querySelectorAll('.tab').length === count, left - 1); }
+  for (let left = 5; left > 0; left -= 1) { await key(page, 'space-menu').click(); await key(page, 'delete-space').click(); await key(page, 'delete-space').click(); await page.waitForFunction(count => document.querySelectorAll('.tab').length === count, left - 1); }
   await key(page, 'first-space').click();
   await dialog.locator('[name=name]').fill('Fresh');
   await dialog.getByRole('button', { name: 'Create space' }).click();
@@ -271,7 +271,7 @@ async function everydayTasks(page, size) {
   });
   await task('move a tile', async () => {
     await press(tile(page, 'Canva').locator('.tile-menu'));
-    await press(written('Move to'));
+    await press(written('Move to another space'));
     await press(written('Weekend', page.locator('.menu')));
     await page.waitForFunction(() => document.querySelector('#title').innerText === 'Weekend');
     await settle(page);
@@ -427,7 +427,7 @@ async function recentlyDeleted(page) {
   await page.locator('.tab', { hasText: 'Home' }).click();
   await settle(page);
   await key(page, 'space-menu').click();
-  await key(page, 'delete-space').click();
+  await key(page, 'delete-space').click(); await key(page, 'delete-space').click();
   await page.waitForFunction(() => document.querySelectorAll('.tab').length === 3);
   await page.reload();
   await settle(page);

@@ -138,7 +138,7 @@ export function tileMenu(anchor, tileId, { getData, change, sizeIsFixed, edit, t
     const toggle = name => () => { opened = opened === name ? null : name; unfold(opened); };
     return [h('p', { class: 'menu-title', 'aria-hidden': 'true' }, title), h('div', { class: 'menu-rows' },
       row('Edit', () => { close(); edit(tile, folder); }, { icon: 'edit', key: 'edit' }),
-      data.folders.length > 1 && drawer('Move to', 'move', opened === 'move', toggle('move'),
+      data.folders.length > 1 && drawer('Move to another space', 'move', opened === 'move', toggle('move'),
         choices('Spaces', data.folders.filter(entry => entry.id !== folder.id).map(entry => choice(entry.name, null, async () => {
           close();
           if (await change(current => spaces.placeTile(current, tileId, entry.id), `${title} moved to ${entry.name}.`)) travelTo(tileId);
@@ -169,11 +169,18 @@ export function spaceMenu(anchor, folder, { getData, change, dialogs }) {
     return [h('div', { class: 'menu-rows' },
       row('Rename or change color', then(() => dialogs.folder(found)), { icon: 'edit', key: 'edit-space' }),
       row('Open all links', then(() => openLinks(links, change)), { icon: 'external', key: 'open-all', disabled: !links.length }),
-      row('Delete', then(() => change(data => spaces.removeFolder(data, folder.id), `${folder.name} and its tiles deleted.`)), { icon: 'close', kind: 'danger', key: 'delete-space' }))];
+      // A whole space goes in one tap, so the first tap only says what will go; the second does it.
+      row('Delete this space', event => {
+        const pressed = event.currentTarget;
+        if (pressed.dataset.armed) { close(); change(data => spaces.removeFolder(data, folder.id), `${folder.name} and its tiles deleted.`); return; }
+        pressed.dataset.armed = 'yes';
+        const count = found.links.length;
+        pressed.lastChild.textContent = `Tap again to delete ${found.name}${count ? ` and its ${count} ${count === 1 ? 'tile' : 'tiles'}` : ''}`;
+      }, { icon: 'close', kind: 'danger', key: 'delete-space' }))];
   });
 }
 
-const THEMES = [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']];
+const THEMES = [['auto', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']];
 export function appMenu(anchor, { getData, change, dialogs, backup }) {
   openMenu(anchor, 'Settings', ({ close }) => {
     const { settings } = getData();
