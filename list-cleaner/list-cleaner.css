@@ -515,3 +515,5 @@ html:has(.next) { scroll-padding-bottom: 120px; }
 .see-these .icon, .see-these svg { width: 14px; height: 14px; }
 .get-hint { max-width: 46ch; margin: 0 auto; font-size: .88rem; color: var(--muted, #667); text-align: center; text-wrap: pretty; }
 .why-wrong { margin: -4px 0 14px; color: var(--muted); font-size: inherit; }
+/* While answering questions the question counter is the one progress line; the step counter would be a second. */
+.ask-page .step-head .steps { display: none; }

@@ -15,3 +15,4 @@ Branch: makeitbetter (not live until the owner says ship).
 - Round 11 | Homepage project cards | Each business name is now the headline with what the site does underneath in smaller type (was one giant run-on sentence); on wide screens the site screenshots fade out at the edge instead of cutting words.
 - Round 12 | Cookbook search | When none of your recipes match, a "See 7 recipes from the library" link takes you straight to them instead of leaving them below the screen; shopping list items start with a capital letter like the rest of the app.
 - Round 13 | Automation page | Business name is optional on the automation form, as on every other form (was the only page that required it); hero "Get a quote" sits right under the intro on desktop.
+- Round 14 | List Cleaner progress | While answering questions only "Question 1 of 4" shows; the second "Step 2 of 3" counter is hidden there so there is one clear progress line.
