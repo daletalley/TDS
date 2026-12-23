@@ -1,0 +1,111 @@
+/* ==========================================================================
+   Ambient: the TDS look, alive. Paper, ink and brick-red light that drifts,
+   a fine film grain, cards that catch the light under your finger or cursor,
+   and a slow ribbon of what I make. Everything moves on transform and opacity
+   only, and all of it holds still for anyone who has asked for less motion.
+   ========================================================================== */
+
+/* ---------- film grain over the whole page, under the bar ---------- */
+.amb-grain {
+  position: fixed; z-index: 45; inset: -50%; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08  0 0 0 0 .07  0 0 0 0 .06  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: .07; mix-blend-mode: multiply;
+  animation: amb-grain 1.2s steps(6) infinite;
+}
+@keyframes amb-grain {
+  0% { transform: translate(0, 0); } 17% { transform: translate(-3%, 2%); } 33% { transform: translate(2%, -3%); }
+  50% { transform: translate(-2%, -1%); } 67% { transform: translate(3%, 3%); } 83% { transform: translate(-1%, 3%); } 100% { transform: translate(1%, -2%); }
+}
+
+/* ---------- drifting light on the paper sheets ---------- */
+.home :is(.hero, .offer, .about, .faq, .contact), .home .work, .home .apps { isolation: isolate; }
+.home :is(.offer, .about, .faq, .contact) { position: relative; overflow: clip; }
+.home .apps { overflow: clip; }
+.home :is(.hero, .offer, .about, .faq, .contact, .work, .apps)::before,
+.home :is(.hero, .offer, .about, .faq, .contact, .work, .apps)::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 50%;
+  width: min(130vw, 1200px); aspect-ratio: 1;
+  will-change: transform;
+}
+.home :is(.hero, .offer, .about, .faq, .contact)::before {
+  top: -22%; left: -30%; max-height: 140%;
+  background: radial-gradient(closest-side, rgba(198, 59, 34, .24), rgba(198, 59, 34, .07) 55%, transparent);
+  animation: amb-drift-a 34s ease-in-out infinite alternate;
+}
+.home :is(.hero, .offer, .about, .faq, .contact)::after {
+  right: -34%; bottom: -26%; max-height: 140%;
+  background: radial-gradient(closest-side, rgba(233, 160, 82, .28), rgba(233, 160, 82, .08) 55%, transparent);
+  animation: amb-drift-b 41s ease-in-out infinite alternate;
+}
+.home .about::before { animation-duration: 29s; } .home .faq::after { animation-duration: 37s; } .home .contact::before { animation-delay: -12s; }
+/* client colours and the dark apps room get a softer light of their own */
+.home .work::before { top: -30%; right: -40%; background: radial-gradient(closest-side, rgba(255, 255, 255, .13), transparent); animation: amb-drift-b 31s ease-in-out infinite alternate; }
+.home .work::after { bottom: -40%; left: -40%; background: radial-gradient(closest-side, rgba(0, 0, 0, .22), transparent); animation: amb-drift-a 39s ease-in-out infinite alternate; }
+.home .apps::before { top: 30%; left: -45%; background: radial-gradient(closest-side, rgba(198, 59, 34, .3), transparent); animation: amb-drift-a 36s ease-in-out infinite alternate; }
+.home .apps::after { bottom: -10%; right: -45%; background: radial-gradient(closest-side, rgba(233, 160, 82, .16), transparent); animation: amb-drift-b 44s ease-in-out infinite alternate; }
+
+@keyframes amb-drift-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(14vw, 8vh, 0) scale(1.12); }
+  100% { transform: translate3d(4vw, 18vh, 0) scale(.94); }
+}
+@keyframes amb-drift-b {
+  0% { transform: translate3d(0, 0, 0) scale(1.05); }
+  50% { transform: translate3d(-12vw, -10vh, 0) scale(.92); }
+  100% { transform: translate3d(-4vw, -20vh, 0) scale(1.1); }
+}
+
+/* ---------- dark cards: a glow that breathes, and a light that follows you ---------- */
+.amb-card { position: relative; isolation: isolate; overflow: hidden; }
+.amb-card::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; margin: -60% 0 0 -60%; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 150, 112, .26), rgba(255, 150, 112, .08) 50%, transparent);
+  animation: amb-orbit 18s ease-in-out infinite;
+}
+.amb-card::after {
+  content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -30%), rgba(255, 196, 170, .2), transparent 62%);
+  opacity: 0; transition: opacity .5s var(--ease);
+}
+.amb-card.is-lit::after { opacity: 1; }
+.amb-card--light::before { background: radial-gradient(closest-side, rgba(198, 59, 34, .1), transparent); }
+.amb-card--light::after { background: radial-gradient(380px circle at var(--mx, 50%) var(--my, -30%), rgba(198, 59, 34, .09), transparent 62%); }
+@keyframes amb-orbit {
+  0%, 100% { transform: translate(-38%, -42%) scale(.9); } 25% { transform: translate(36%, -30%) scale(1.05); }
+  50% { transform: translate(40%, 38%) scale(.95); } 75% { transform: translate(-34%, 34%) scale(1.08); }
+}
+@media (hover: hover) {
+  .amb-card { transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+  .amb-card:hover { transform: translateY(-4px); }
+}
+
+/* ---------- buttons catch a sheen ---------- */
+.btn { position: relative; overflow: hidden; isolation: isolate; }
+.btn::after {
+  content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .28) 48%, transparent 66%);
+  transform: translateX(-110%);
+}
+.btn--light::after { background: linear-gradient(105deg, transparent 30%, rgba(198, 59, 34, .16) 48%, transparent 66%); }
+@media (hover: hover) { .btn:hover::after { transform: translateX(110%); transition: transform .8s var(--ease); } }
+
+/* ---------- a slow ribbon of what I make ---------- */
+.amb-ribbon { margin-top: 28px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.amb-ribbon__track { display: flex; width: max-content; animation: amb-ribbon var(--ribbon, 48s) linear infinite; }
+.amb-ribbon .chips { flex-wrap: nowrap; margin: 0; padding-right: 8px; }
+.amb-ribbon .chips li { white-space: nowrap; }
+.amb-ribbon:hover .amb-ribbon__track { animation-play-state: paused; }
+@keyframes amb-ribbon { to { transform: translateX(-50%); } }
+
+/* ---------- the dark "Get a quote" band on the subpages ---------- */
+body:not(.home) .go-link a { position: relative; isolation: isolate; overflow: hidden; }
+
+/* ---------- quiet for anyone who asked ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .amb-grain, .home :is(.hero, .offer, .about, .faq, .contact, .work, .apps)::before, .home :is(.hero, .offer, .about, .faq, .contact, .work, .apps)::after,
+  .amb-card::before, .amb-ribbon__track { animation: none !important; }
+  .amb-card:hover { transform: none; }
+  .btn::after { display: none; }
+}
+@media print { .amb-grain, .amb-card::before, .amb-card::after { display: none; } }
