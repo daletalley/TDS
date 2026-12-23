@@ -12,7 +12,7 @@ const BASKET = { title: 'Nothing yet', ingredients: ['2 lemons', '1 onion', '3 t
 const row = item => h('li', { class: item.checked ? 'got' : '', 'data-move': `row-${item.key}`, 'data-arrive': true },
   h('label', {}, h('input', { type: 'checkbox', key: `item-${item.key}`, keep: `item-${item.key}`, checked: item.checked, onchange: () => change(shopping, list => toggleChecked(list, item)) }),
     h('span', { class: 'specimen', 'aria-hidden': 'true' }, ingredientArt(item.label)),
-    h('span', { class: 'item' }, h('strong', {}, h('span', { class: 'stroke', 'data-strike': item.key }, item.label)), item.from.length > 0 && h('span', { class: 'from' }, item.from.join(', ')), item.more && h('span', { class: 'needed', 'data-ink': `needed ${item.key}` }, `You need ${item.more} more`)),
+    h('span', { class: 'item' }, h('strong', {}, h('span', { class: 'stroke', 'data-strike': item.key }, item.label.charAt(0).toLocaleUpperCase() + item.label.slice(1))), item.from.length > 0 && h('span', { class: 'from' }, item.from.join(', ')), item.more && h('span', { class: 'needed', 'data-ink': `needed ${item.key}` }, `You need ${item.more} more`)),
     h('span', { class: 'amount' }, item.amount && h('span', { class: 'stroke', 'data-strike': `amount of ${item.key}` }, rolling(`amount-${item.key}`, 0, item.amount)))),
   item.id && iconButton('close', `Remove ${item.label}`, () => change(shopping, list => dropExtra(list, item.id), `${item.label} removed.`), { key: `drop-${item.id}` }));
 

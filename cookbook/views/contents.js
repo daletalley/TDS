@@ -109,7 +109,7 @@ function results(all, update, pick) {
   return [
     h('p', { class: 'sr-only', role: 'status', key: 'shown-said', keep: 'shown-said' }, `${plural(shown.length, 'recipe')} shown`),
     shown.length ? h('nav', { class: 'recipe-list', 'aria-label': 'Recipes' }, h('ul', {}, shown.map((recipe, index) => entry(recipe, all.indexOf(recipe) + 1, index === 0 && shown.length > 4))))
-      : more ? h('p', { class: 'library-note', 'data-move': 'none-yours' }, 'None of yours match.')
+      : more ? h('p', { class: 'library-note', 'data-move': 'none-yours' }, 'None of yours match. ', found?.length ? linkButton(`See ${plural(found.length, 'recipe')} from the library`, () => document.querySelector('.results .library')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 'to-library') : null)
       : h('div', { class: 'none', 'data-move': 'none' }, picture(EMPTY_PLATE, 'dish'), h('p', {}, `Nothing in your cookbook or the recipe library matches “${view.query}”. `, query && linkButton('Look for it online', () => openAdd({ query }), 'search-online'), ' ', linkButton('Show every recipe', () => { view.query = ''; pick(''); }, 'clear-search'))),
     more,
     !query && all.length < SMALL && browseLibrary(update),
