@@ -196,8 +196,17 @@
       const stop = track.stops[i], inside = boxes[i].offsetWidth / 2;
       const working = !held && wait > 0 && Math.abs(at - stop) < 1;
       const next = at >= stop && !working ? 'done' : at > stop - inside ? 'running' : 'pending';
-      if (step.dataset.state !== next) step.dataset.state = next;
+      if (step.dataset.state !== next) {
+        step.dataset.state = next;
+        // On a phone the steps run down past the screen: follow the one that just started, unless someone is pushing the ball.
+        if (next === 'running' && !held) follow(step);
+      }
     });
+  }
+  function follow(step) {
+    const box = step.getBoundingClientRect();
+    if (box.bottom <= innerHeight - 24 && box.top >= 0) return;
+    step.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' });
   }
 
   // ---- What the visitor sees and hears
