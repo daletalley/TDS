@@ -506,3 +506,11 @@ html:has(.next) { scroll-padding-bottom: 120px; }
   .meter { border: 1px solid CanvasText; }
   .meter i { background: CanvasText; forced-color-adjust: none; }
 }
+
+/* Every fix says what its switch does, and how to see the rows it touched. */
+.switch-box { display: grid; justify-items: center; gap: 4px; align-content: center; }
+.switch-word { font-size: .72rem; font-weight: 650; color: var(--muted, #667); white-space: nowrap; }
+.fix.off .switch-word { color: var(--muted, #667); }
+.see-these { display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; font-weight: 600; color: var(--link); }
+.see-these .icon, .see-these svg { width: 14px; height: 14px; }
+.get-hint { max-width: 46ch; margin: 0 auto; font-size: .88rem; color: var(--muted, #667); text-align: center; text-wrap: pretty; }

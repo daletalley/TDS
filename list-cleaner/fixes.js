@@ -27,19 +27,21 @@ function showSpaces(text) {
 function fixLine(app, { name, before, after }, turn) {
   const { session } = app;
   const words = h('span');
+  const state = h('span', { class: 'switch-word', 'aria-hidden': 'true' });
   const toggle = h('input', { type: 'checkbox', role: 'switch', class: 'switch', key: `fix-${name}`, onchange: () => session.change({ fixes: { ...session.list.fixes, [name]: toggle.checked } }) });
   const fix = h('div', { class: 'fix' },
     h('span', { class: `fix-art ${name}` }, glyph(name)),
     h('button', { type: 'button', class: 'fix-open', 'data-key': `open-${name}`, title: 'See these in the list', onclick: () => app.go('whole', { filter: name }) },
-      h('span', { class: 'fix-text' }, words, h('span', { class: 'unfixed' }, ' (not fixed)')),
+      h('span', { class: 'fix-text' }, words, h('span', { class: 'unfixed' }, ' (not fixed)')), h('span', { class: 'see-these' }, 'See them in your list', glyph('next')),
       h('span', { class: 'example' }, h('del', {}, h('span', { class: 'strike' }, showSpaces(clip(before)))), h('span', { class: 'arrow', 'aria-label': 'became' }, glyph('next')), h('ins', {}, clip(after)), before !== after && before.replace(/\s+/g, ' ').trim() === after.replace(/\s+/g, ' ').trim() && h('span', { class: 'sr-only' }, ' (extra spaces removed)')), h('span', { class: 'sr-only' }, '. See these in the list')),
-    h('label', { class: 'switch-box' }, toggle));
+    h('label', { class: 'switch-box' }, toggle, state));
   return {
     fix, root: h('li', { style: { '--turn': turn } }, fix),
     update({ on, text }) {
       fix.classList.toggle('off', !on);
       words.textContent = text;
       toggle.checked = on;
+      state.textContent = on ? 'Fixed' : 'Left as is';
       toggle.setAttribute('aria-label', `Fix: ${text}`);
     }
   };
@@ -51,7 +53,7 @@ export function fixesScreen(app) {
   const whole = h('p', { class: 'title-links' }, withGlyph(button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' }), 'table'));
   const list = h('ul', { class: 'fixes' });
   const unsure = h('p');
-  const skip = button('Skip to download', () => app.go('done'), { kind: 'text', key: 'skip-questions' });
+  const skip = button('Skip the questions', () => app.go('done'), { kind: 'text', key: 'skip-questions' });
   const onward = h('span');
   const next = h('div', { class: 'next' }, h('div', { class: 'next-in' }, unsure, skip,
     h('button', { type: 'button', class: 'button primary large', 'data-key': 'next', onclick: () => app.go(app.countQuestions() ? 'ask' : 'done') }, onward, glyph('next'))));

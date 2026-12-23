@@ -39,7 +39,7 @@ export function doneScreen(app) {
     const log = changeLog(session);
     finish(every, `${base()}-changes.xlsx`, await writeWorkbook(log.columns, log.rows.map(row => row.map(text => ({ text }))), 'Changes'), WORKBOOK_TYPE);
   }
-  const get = button('Download', saveWorkbook, { kind: 'primary large', icon: 'download', key: 'download' });
+  const get = button('Download Excel file', saveWorkbook, { kind: 'primary large', icon: 'download', key: 'download' });
   const csv = button('Download as CSV', saveCsv, { kind: 'secondary', key: 'download-csv' });
   const every = withGlyph(button('Save a list of every change', saveLog, { kind: 'text', key: 'save-log' }), 'log');
   const links = h('div', { class: 'links' }, withGlyph(button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' }), 'table'), every, withGlyph(button('Start over', () => app.leave(() => app.go('add')), { kind: 'text', key: 'start-over' }), 'restart'));
@@ -69,7 +69,7 @@ export function doneScreen(app) {
     const clean = session.result.rows.length;
     if (view.problem) { trouble.textContent = view.problem; if (!trouble.isConnected) { status.after(trouble); appear(trouble); } } else trouble.remove();
     root.classList.toggle('saved', Boolean(view.saved));
-    const words = view.saved || 'An Excel file that opens in Excel, Numbers and Google Sheets.';
+    const words = view.saved || 'The Excel file opens in Excel, Numbers and Google Sheets. CSV is plain text, for programs that ask for it.';
     if (said.textContent !== words) said.textContent = words;
     if (view.saved && !offer.isConnected) { links.after(offer); appear(offer, { duration: 500, delay: 500 }); }
     drawChanges();

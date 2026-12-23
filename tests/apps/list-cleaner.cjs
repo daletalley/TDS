@@ -92,7 +92,7 @@ async function saved(page, name) {
   return { name: file.suggestedFilename(), data, text: data.toString('utf8') };
 }
 /** Downloads the Excel file and opens it with the app's own reader. */
-async function savedWorkbook(page, name = 'Download') {
+async function savedWorkbook(page, name = 'Download Excel file') {
   const file = await saved(page, name);
   if (process.env.TDS_KEEP) fs.writeFileSync(`${process.env.TDS_KEEP}/${file.name}`, file.data);
   return { ...file, ...await page.evaluate(async bytes => {
@@ -201,7 +201,7 @@ async function asksBeforeLeaving(page) {
   assert.equal(await title(page), 'Clean up a messy customer list');
   await load(page, 'a.csv', messy);
   await press(page, 'Looks good');
-  await saved(page, 'Download');
+  await saved(page, 'Download Excel file');
   await press(page, 'Start over');
   assert.equal(await title(page), 'Clean up a messy customer list', 'Nothing to lose after a download');
   await press(page, 'Try it with a sample list');
@@ -327,7 +327,7 @@ async function nothingIsKept(page) {
   page.on('request', request => sent.push(request));
   await load(page, 'private.csv', 'Name,City\nPRIVATE PERSON,Olathe');
   await press(page, 'Looks good');
-  await saved(page, 'Download');
+  await saved(page, 'Download Excel file');
   assert.deepEqual(sent.map(request => request.url()).filter(address => !address.startsWith('blob:')), [], 'Nothing is uploaded');
   await page.reload();
   assert.equal(await title(page), 'Clean up a messy customer list');

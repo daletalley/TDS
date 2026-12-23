@@ -26,10 +26,10 @@ export function createWholeList(app, only = null) {
   const choices = ['before', 'after'].map(name => button(name === 'before' ? 'Before' : 'After', () => showAs(name), { key: name }));
   // The same link brings the clean list back, so there is always a way out of the removed rows.
   const removed = button('Show removed rows', () => showAs(showing === 'removed' ? 'after' : 'removed'), { kind: 'text', key: 'removed' });
-  const header = button('My first row is headings', () => { session.readAgain({ header: !session.list.source.header }); toast('We read your list again from the start.', { label: 'Undo', run: session.undo }); }, { kind: 'text', key: 'header' });
+  const header = button('My top row is column names', () => { session.readAgain({ header: !session.list.source.header }); toast('We read your list again from the start.', { label: 'Undo', run: session.undo }); }, { kind: 'text', key: 'header' });
   const bar = h('div', { class: 'whole-bar' },
     h('div', { class: 'choice', role: 'group', 'aria-label': 'Show your list' }, choices),
-    button('Undo', () => { if (!session.undo()) toast('There’s nothing to undo.'); }, { kind: 'text', key: 'undo' }), removed, header);
+    button('Undo last change', () => { if (!session.undo()) toast('There’s nothing to undo yet.'); }, { kind: 'text', key: 'undo' }), removed, header);
   const grid = createGrid({
     label: 'Your list',
     canEdit: () => showing === 'after',
@@ -98,7 +98,7 @@ export function createWholeList(app, only = null) {
     removed.setAttribute('aria-pressed', String(showing === 'removed'));
     removed.lastChild.textContent = showing === 'removed' ? 'Hide removed rows' : `Show removed rows (${result.removed.length.toLocaleString()})`;
     header.hidden = !list.source.choosable;
-    header.lastChild.textContent = list.source.header ? 'First row isn’t headings' : 'First row is headings';
+    header.lastChild.textContent = list.source.header ? 'My list has no column names on top' : 'My top row is column names';
     const widths = columnWidths(list, result);
     const rows = { before: () => list.source.rows.map((_, index) => index).filter(row => !filter || isFiltered(row)), after: () => result.rows.map(row => row.index).filter(row => !filter || isFiltered(row)), removed: () => result.removed.map(row => row.index) }[showing]();
     grid.show(list.source.columns.map((name, index) => ({ name, index, width: widths[index] })), rows, lively);

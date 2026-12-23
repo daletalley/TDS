@@ -42,7 +42,7 @@ export function addScreen(app) {
       withGlyph(button('or paste from Excel or Google Sheets', () => app.set({ pasting: true, problem: '' }, 'pasted'), { kind: 'secondary', key: 'paste' }), 'paste')
     ],
     pasting() {
-      const pasted = h('textarea', { key: 'pasted', rows: 6, spellcheck: 'false', 'aria-label': 'Your rows', placeholder: 'Paste your rows here, headings first' });
+      const pasted = h('textarea', { key: 'pasted', rows: 6, spellcheck: 'false', 'aria-label': 'Your rows', placeholder: 'Paste your rows here, with the row of column names on top' });
       // A paste is the whole answer, so there is no need to press anything after it.
       pasted.addEventListener('paste', event => { event.preventDefault(); app.openText(event.clipboardData.getData('text/plain')); });
       return [h('div', { class: 'drop-card pasting' }, h('p', { class: 'drop-hint' }, 'Copy the rows in your spreadsheet, then paste them here.'), pasted,
