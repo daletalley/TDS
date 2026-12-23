@@ -13,7 +13,8 @@
 
 /* The run */
 .run { padding: clamp(36px,3.4vw,48px) 0 clamp(64px,8vw,112px); }
-.run-head { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 18px 32px; }
+.run-head { display: grid; grid-template-columns: minmax(0,1fr); justify-items: start; gap: 18px 32px; }
+.run-head .hero-actions { margin-top: 4px; }
 .run h1 { grid-column: 1 / -1; font-size: var(--t1); line-height: 1; letter-spacing: -.05em; } .run h1 span { display: block; }
 .run-lead { margin: 0; max-width: 46ch; font-size: var(--t4); letter-spacing: -.02em; line-height: 1.4; font-weight: 500; text-wrap: balance; }
 .run-scene { --wide: 1; --r: 38px; position: relative; display: grid; grid-template: "note note-gap one gap two" auto "end end-gap four gap three" auto / minmax(0,1.26fr) 114px minmax(0,1fr) 128px minmax(0,1fr); gap: 34px 0; align-items: end; margin-top: 28px; padding-right: 128px; }

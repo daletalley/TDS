@@ -235,7 +235,7 @@ export function openAdd({ query = '', files: given = [] } = {}) {
         h('div', { class: `add-ways ${canPaste ? 'three' : ''}`.trim(), role: 'group', 'aria-label': 'Other ways to add a recipe' }, camera,
           h('p', { class: 'add-or', 'aria-hidden': 'true' }, 'or'),
           actionButton('camera', 'Photo, screenshot or file', () => camera.click(), { key: 'photo' }),
-          canPaste && actionButton('paste', 'Paste what I copied', pasteIn, { key: 'paste-copied' }),
+          canPaste && actionButton('paste', 'Paste', pasteIn, { key: 'paste-copied' }),
           actionButton('pencil', 'Type it in myself', () => swap(() => openEditor()), { key: 'by-hand' })))
     ];
   } });

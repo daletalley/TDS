@@ -57,8 +57,8 @@ fs.mkdirSync(output, { recursive: true });
     for (const route of ['/', '/automate/']) {
       await fallback.goto(base + route);
       assert.equal(await fallback.locator('#menu').isVisible(), false);
-      // Without the script the menu is simply open: four sections, the two service pages and the phone.
-      assert.equal(await fallback.locator('#nav a:visible').count(), 7);
+      // Without the script the menu is simply open: four sections, the three service pages and the phone.
+      assert.equal(await fallback.locator('#nav a:visible').count(), 8);
       assert.equal(await fallback.locator('a[href="mailto:dale@talleydigitalstudio.com"]:visible').count() > 0, true);
       assert.equal(await fallback.locator('[data-contact-form] [type="submit"]').isDisabled(), true);
     }
