@@ -642,3 +642,9 @@ button, input, textarea { font: inherit; color: inherit; }
 .needs__set input:focus-visible + span { outline: 3px solid rgba(198,59,34,.55); outline-offset: 2px; }
 @media (max-width: 420px) { .needs__set label { flex: 1 1 calc(50% - 4px); } .needs__set span { justify-content: center; padding: 0 10px; } }
 @media (forced-colors: active) { .needs__set input:checked + span { border: 3px solid Highlight; } }
+
+/* Project cards: the business name is the headline; what the site does reads underneath, smaller. */
+.say a { display: block; font-size: .46em; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; text-wrap: pretty; }
+.say b { display: block; margin-bottom: .32em; font-size: 2.18em; line-height: .98; letter-spacing: -.04em; font-weight: 700; text-wrap: balance; }
+/* On wide screens the screenshot bleeds off the edge on purpose; it fades out instead of cutting words. */
+@media (min-width: 1024px) { .work__shot { -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 98%); mask-image: linear-gradient(to right, #000 72%, transparent 98%); } }
