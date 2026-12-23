@@ -163,3 +163,12 @@ input[type=file]::file-selector-button { border-radius: var(--pill); font-family
 @media (max-width: 360px) { .masthead .logo img { display: none; } }
 /* On touch screens a tap leaves a "hover" behind; don't let it look like a choice was made. */
 @media (hover: none) { .pick button:hover strong { color: inherit; } }
+
+/* "More" opens a proper card: rounded, lifted, easy rows, and the one that empties things set apart in red. */
+.more-items { min-width: 220px; padding: 6px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 18px; background: #fffaf3; box-shadow: 0 2px 4px rgb(60 30 10 / .06), 0 18px 40px -12px rgb(60 30 10 / .32); }
+.more-items button { min-height: 48px; padding: 0 14px; border-radius: 12px; font-family: var(--sans); font-size: 1rem; font-weight: 600; color: var(--ink); }
+.more-items button:hover { background: color-mix(in srgb, var(--brand) 7%, transparent); box-shadow: none !important; }
+.more-items [data-key=clear] { margin-top: 6px; color: var(--brand); position: relative; }
+.more-items [data-key=clear]::before { content: ""; position: absolute; inset: -4px 10px auto; height: 1px; background: var(--line); }
+.library-list .unsaved { font-family: var(--sans); font-style: normal; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.shopping .sheet-head .more-items, .sheet-head .more-items { left: auto !important; right: 0 !important; transform-origin: 100% 0 !important; max-width: calc(var(--vw, 100vw) - 32px); }

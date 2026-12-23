@@ -21,7 +21,7 @@ const entry = recipe => h('li', {}, h('a', { class: 'entry listing', href: `#rec
   picture(recipe, 'tile', { 'data-art': recipe.id, 'data-fit': true }),
   h('span', { class: 'entry-text' }, h('strong', {}, recipe.title),
     h('span', {}, [recipe.category, totalTime(recipe) && `${totalTime(recipe)} total`, recipe.fit].filter(Boolean).join(', ')),
-    h('em', { class: 'unsaved' }, 'Not saved yet'))));
+    h('em', { class: 'unsaved' }, 'From the library'))));
 
 function list(found, key, update) {
   const shown = view.more === key ? found : found.slice(0, SHOWN);

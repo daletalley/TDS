@@ -23,7 +23,7 @@ async function searching(page, size) {
     await search(page, query);
     assert.equal(await firstFound(page), title, query);
   }
-  assert.match(await page.locator('.library-list .entry').first().innerText(), /Not saved yet/);
+  assert.match(await page.locator('.library-list .entry').first().innerText(), /From the library/);
   await search(page, 'chili');
   const chili = await page.locator('.library-list .entry strong').allInnerTexts();
   assert(chili.slice(0, 4).every(title => /chili/i.test(title) && !/oil|powder|mix/i.test(title)), chili.slice(0, 4).join('; '));
@@ -82,8 +82,7 @@ async function openingAndSaving(page) {
   assert(!(await saved(page)).includes('wb-pancakes-north-american'), 'One Undo takes both back');
   assert.equal(await page.evaluate(() => window.TDSStorage.get('tds:cookbook:shopping:v1').then(list => (list?.recipes ?? []).length)), 0);
 
-  await key(page, 'more-menu').click();
-  await key(page, 'plan').click();
+  await key(page, 'plan-it').click();
   await key(page, 'day-0').click();
   await page.locator('.toast', { hasText: 'saved to your cookbook' }).waitFor();
   assert((await saved(page)).includes('wb-pancakes-north-american'), 'Planning it saves it');
