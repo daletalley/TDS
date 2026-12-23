@@ -60,8 +60,8 @@ export function recipeView(recipe) {
           shopping.data?.recipes?.some(entry => entry.recipeId === recipe.id)
             ? h('a', { class: 'button on-list', href: '#shopping', key: 'shop-on' }, glyph('check'), 'On the list')
             : actionButton('basket', ['Add to ', h('span', { class: 'long' }, 'shopping '), 'list'], () => changeKeeping(recipe, shopping, list => addRecipes(list, [{ recipeId: recipe.id, factor }]), 'Added to the shopping list.'), { key: 'shop', keep: 'shop' }),
-          saved && actionButton('pencil', 'Edit', () => openEditor(recipe), { key: 'edit', 'aria-label': 'Edit recipe' }),
-          moreMenu([['Plan for a day', () => planDialog(recipe), 'plan'], ['Print', () => window.print(), 'print']]))),
+          actionButton('plan', 'Plan it', () => planDialog(recipe), { key: 'plan-it', 'aria-label': 'Plan it for a day' }),
+          moreMenu([saved && ['Edit recipe', () => openEditor(recipe), 'edit'], ['Print', () => window.print(), 'print']].filter(Boolean)))),
       h('section', { 'aria-labelledby': 'ingredients-title', 'data-move': 'ingredients', 'data-arrive': true },
         h('header', { class: 'section-head' }, h('h2', { id: 'ingredients-title' }, 'Ingredients'), h('div', { class: 'switches' }, unitSwitch(recipe), !servingCount(recipe) && scaleButtons(factor, setFactor, 'How much to make'))),
         h('ul', { class: 'ingredients' }, recipe.ingredients.map((line, index) => (isHeading(line)

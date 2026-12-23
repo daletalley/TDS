@@ -9,7 +9,7 @@ import { glyph, iconButton, linkButton, picture } from './parts.js';
 import { openAdd } from './add.js';
 
 const dayName = (date, weekday = 'long') => date.toLocaleDateString(undefined, { weekday });
-const dayAndDate = date => date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+const dayAndDate = date => date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 const shownWeek = () => weekOf(addDays(new Date(), view.weekOffset * 7));
 const pickList = entries => h('ul', { class: 'pick' }, entries.map(({ key, text, detail, art, run }) => h('li', {}, h('button', { type: 'button', key, onclick: run }, art, h('span', {}, h('strong', {}, text), detail && h('span', {}, detail))))));
 
@@ -53,7 +53,7 @@ export function weekView({ update }) {
     h('header', { class: 'sheet-head' },
       h('div', {}, h('h1', { 'data-arrive': true, 'data-move': `week-${view.weekOffset}` }, view.weekOffset === 0 ? 'This week' : view.weekOffset === 1 ? 'Next week' : `Week of ${month(days[0])}`), h('p', { role: 'status', 'data-move': `dates-${view.weekOffset}` }, `${month(days[0])} to ${month(days[6])}`)),
       h('div', { class: 'actions' },
-        iconButton('back', 'Week before', () => turn(-1), { key: 'week-back', keep: 'week-back', 'data-move': 'week-back' }), view.weekOffset !== 0 && button('Today', () => turn(0), { key: 'week-today', 'data-move': 'week-today', 'data-enter': 'fade' }), iconButton('next', 'Week after', () => turn(1), { key: 'week-next', keep: 'week-next' }),
+        h('button', { type: 'button', class: 'button week-turn', key: 'week-back', keep: 'week-back', 'data-move': 'week-back', 'aria-label': 'Week before', onclick: () => turn(-1) }, glyph('back'), h('span', {}, 'Last week')), view.weekOffset !== 0 && button('Today', () => turn(0), { key: 'week-today', 'data-move': 'week-today', 'data-enter': 'fade' }), h('button', { type: 'button', class: 'button week-turn', key: 'week-next', keep: 'week-next', 'data-move': 'week-next', 'aria-label': 'Week after', onclick: () => turn(1) }, h('span', {}, 'Next week'), glyph('next')),
         // Only offered once there is something planned to shop for.
         meals.length > 0 && button('Shop for this week', shop, { kind: 'primary', key: 'week-shop', keep: 'week-shop', 'data-move': 'week-shop', 'data-enter': 'fade' }))),
     !recipes.data.length && h('p', { class: 'none', 'data-move': 'week-none' }, 'There are no recipes to plan yet. ', linkButton('Add recipe', () => openAdd(), 'week-add')),
@@ -61,7 +61,7 @@ export function weekView({ update }) {
     h('ol', { class: 'days' }, days.map(date => {
       const day = isoDate(date);
       return h('li', { 'data-move': day, 'data-arrive': true, class: day === today ? 'today' : day < today ? 'past' : '', 'aria-current': day === today && 'date' },
-        h('h2', {}, h('span', {}, dayName(date)), h('span', { class: 'numeral' }, date.getDate())),
+        h('h2', {}, h('span', {}, day === today ? h('em', { class: 'today-tag' }, 'Today') : dayName(date)), h('span', { class: 'numeral' }, date.getDate())),
         h('ul', {}, planned(plan.data, day, recipes.data).map(recipe => meal(recipe, date))),
         day >= today && !planned(plan.data, day, recipes.data).length && setting(),
         h('button', { type: 'button', class: 'add-meal', key: `add-${day}`, 'aria-label': `Add a recipe to ${dayName(date)}`, disabled: !recipes.data.length, onclick: () => recipeDialog(date) }, glyph('plus'), h('span', {}, 'Add meal')));

@@ -16,8 +16,7 @@ async function contents(page) {
   await open(page, '#week');
   assert.equal(await page.locator('.meal').count(), 0, 'and nothing planned');
   await open(page, '#recipe/sample-pasta');
-  await key(page, 'more-menu').click();
-  await key(page, 'plan').click();
+  await key(page, 'plan-it').click();
   await key(page, 'day-0').click();
   await open(page, '');
   assert.equal(await page.locator('h1').innerText(), 'Lemon pantry pasta', 'The cover is what is planned for today');
@@ -90,6 +89,7 @@ async function editing(page) {
   await page.waitForFunction(() => document.querySelector('h1')?.textContent === '<b>Test</b> toast');
   await page.reload();
   assert.equal(await page.locator('h1').innerText(), '<b>Test</b> toast', 'Recipe text is never treated as HTML');
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   await dialog.locator('[name=title]').fill('x'.repeat(141));
   await dialog.getByText('141 of 140 characters').waitFor();
@@ -100,6 +100,7 @@ async function editing(page) {
   await dialog.locator('[name=paper]').selectOption('olive');
   await dialog.getByRole('button', { name: 'Save recipe' }).click();
   await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Test toast');
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   await dialog.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -134,14 +135,17 @@ async function nothingLost(page) {
   await key(page, 'by-hand').click();
   assert.equal(await field('title').inputValue(), '', 'A saved recipe leaves no draft');
   await page.keyboard.press('Escape');
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   await field('title').fill('Whole recipe');
   await page.waitForTimeout(500);
   await page.reload();
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   assert.equal(await field('title').inputValue(), 'Whole recipe', 'Edits survive a reload too');
   await key(dialog, 'draft-action').click();
   await page.keyboard.press('Escape');
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   assert.equal(await field('title').inputValue(), 'Half a recipe');
   await dialog.getByRole('button', { name: 'Delete' }).click();

@@ -130,7 +130,7 @@ kitchen.on({
 });
 
 // On a phone it says only “Add”, so it fits beside the name of the book; its name stays “Add recipe”.
-document.querySelector('#new').append(button(['Add', h('span', { class: 'wide' }, ' recipe')], () => openAdd(), { icon: 'plus', key: 'new', 'aria-label': 'Add recipe' }));
+document.querySelector('#new').append(button('Add recipe', () => openAdd(), { icon: 'plus', key: 'new' }));
 document.querySelector('#backup').addEventListener('click', () => backupDialog({
   name: 'TDS Cookbook', data: packBackup(recipes.data, plan.data, shopping.data),
   read: file => {

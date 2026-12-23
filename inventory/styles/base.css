@@ -270,3 +270,4 @@ html { scroll-padding-top: 88px; }
 @media (min-width: 2200px) { html { zoom: 1.2; --vw: calc(100vw / 1.2); --vh1: calc(1vh / 1.2); --svh1: calc(1svh / 1.2); --dvh1: calc(1dvh / 1.2); --lvh1: calc(1lvh / 1.2); } }
 @media (min-width: 2700px) { html { zoom: 1.45; --vw: calc(100vw / 1.45); --vh1: calc(1vh / 1.45); --svh1: calc(1svh / 1.45); --dvh1: calc(1dvh / 1.45); --lvh1: calc(1lvh / 1.45); } }
 @media (min-width: 3300px) { html { zoom: 1.8; --vw: calc(100vw / 1.8); --vh1: calc(1vh / 1.8); --svh1: calc(1svh / 1.8); --dvh1: calc(1dvh / 1.8); --lvh1: calc(1lvh / 1.8); } }
+html:has(dialog[open]) .toast { inset: calc(env(safe-area-inset-top, 0px) + 12px) auto auto 50% !important; }
