@@ -628,3 +628,17 @@ button, input, textarea { font: inherit; color: inherit; }
 /* The grid rises into the empty floor under the landed icons, so there is no dead band after the scene. */
 .scene.is-live + .apps__grid { position: relative; z-index: 1; margin-top: calc(var(--vh) * -20); }
 @media (min-width: 1024px) { .scene.is-live + .apps__grid { margin-top: calc(var(--vh) * -6); } }
+
+/* What it's for: one tap instead of a blank box. */
+.needs { margin: 0; padding: 0; border: 0; min-width: 0; }
+.needs legend { padding: 0; margin-bottom: 10px; font-size: 1rem; font-weight: 600; letter-spacing: -.012em; }
+.needs__set { display: flex; flex-wrap: wrap; gap: 8px; }
+.needs__set label { position: relative; display: block; }
+.needs__set input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; margin: 0; border: 0; opacity: 0; cursor: pointer; }
+.needs__set span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid rgba(20,17,15,.16); border-radius: 999px; background: rgba(255,255,255,.55); font-size: .95rem; font-weight: 550; transition: background .18s, color .18s, border-color .18s, transform .18s; }
+.needs__set label:hover span { border-color: rgba(20,17,15,.4); }
+.needs__set input:checked + span { background: var(--ink, #14110f); border-color: var(--ink, #14110f); color: #fff; }
+.needs__set input:checked + span::before { content: ''; width: 14px; height: 8px; margin: -3px 8px 0 -2px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.needs__set input:focus-visible + span { outline: 3px solid rgba(198,59,34,.55); outline-offset: 2px; }
+@media (max-width: 420px) { .needs__set label { flex: 1 1 calc(50% - 4px); } .needs__set span { justify-content: center; padding: 0 10px; } }
+@media (forced-colors: active) { .needs__set input:checked + span { border: 3px solid Highlight; } }

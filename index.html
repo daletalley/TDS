@@ -52,7 +52,7 @@
       <div class="tds-bar__end">
         <a class="tds-call" href="tel:+19139404441" aria-label="Call 913-940-4441"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a11 11 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>Call</span></a>
         <button class="tds-menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
-        <a class="btn" href="#contact" data-interest="website">Get a quote</a>
+        <a class="btn" href="#contact">Get a quote</a>
       </div>
     </div>
   </header>
@@ -64,7 +64,7 @@
           <h1 class="t1" id="hero-title">Websites for Kansas&nbsp;City businesses<span class="dot">.</span></h1>
           <p class="hero__lede t4">I’m <strong>Dale Talley</strong>. I design and build every site myself, and I answer my own phone. Refreshes start at&nbsp;$950.</p>
           <div class="actions">
-            <a class="btn" href="#contact" data-interest="website">Get a quote</a>
+            <a class="btn" href="#contact">Get a quote</a>
             <a class="link" href="tel:+19139404441"><u>Call 913-940-4441</u></a>
           </div>
         </div>
@@ -163,7 +163,7 @@
               <li>Half to book, half at launch</li>
             </ul>
             <div class="plan__go">
-              <a class="btn btn--light" href="#contact">Get a quote</a>
+              <a class="btn btn--light" href="#contact" data-interest="refresh">Get a quote</a>
               <a class="link" href="tel:+19139404441"><u>Or call 913-940-4441</u></a>
             </div>
           </div>
@@ -178,7 +178,7 @@
               <li>I work through them one at a time</li>
             </ul>
             <div class="plan__go">
-              <a class="btn btn--light" href="#contact">Start a plan</a>
+              <a class="btn btn--light" href="#contact" data-interest="plan">Start a plan</a>
               <a class="link" href="tel:+19139404441"><u>Or call 913-940-4441</u></a>
             </div>
           </div>
@@ -318,14 +318,24 @@
         </div>
         <form class="contact__form" data-contact-form data-source="/" data-endpoint="https://api.web3forms.com/submit" data-key="e9563050-68a3-454c-b00b-8be570f4ca46">
           <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
-          <input type="hidden" name="interest" value="">
           <div class="fields">
+            <fieldset class="field field--wide needs">
+              <legend>What's it for?</legend>
+              <div class="needs__set" data-needs>
+                <label><input type="radio" name="interest" value="refresh" data-note="Refreshes from $950. Half to book, half at launch." data-hint="Your current site's address, and what you'd change about it."><span>Website refresh</span></label>
+                <label><input type="radio" name="interest" value="website" data-note="Priced by pages and features. You approve the price first." data-hint="What the business does, and what the site has to do. A few pages? Booking? Photos?"><span>New website</span></label>
+                <label><input type="radio" name="interest" value="plan" data-note="$1,500 a month. Edits, hosting and upkeep." data-hint="Your site's address, and the kind of changes you usually need."><span>Monthly plan</span></label>
+                <label><input type="radio" name="interest" value="automation" data-note="Setup is quoted for your workflow. You approve it first." data-hint="The task you do over and over, and the tools you use for it now."><span>Automation</span></label>
+                <label><input type="radio" name="interest" value="software" data-note="Quoted for what it has to do. You approve it first." data-hint="What you track on paper or in a spreadsheet today, and who uses it."><span>Custom app</span></label>
+                <label><input type="radio" name="interest" value="unsure" data-note="No cost to talk it through." data-hint="Whatever's bugging you. I'll help sort out what you need."><span>Not sure yet</span></label>
+              </div>
+            </fieldset>
             <div class="field"><label for="contact-name">Name</label><input id="contact-name" name="name" autocomplete="name" maxlength="120" required data-error="Tell me your name."></div>
             <div class="field"><label for="contact-business">Business</label><input id="contact-business" name="business" autocomplete="organization" maxlength="160"></div>
             <div class="field field--wide"><label for="contact-message">What do you need?</label><textarea id="contact-message" name="message" rows="4" maxlength="5000" required data-error="Tell me a little about it."></textarea></div>
             <div class="field field--wide"><label for="contact-email">Email or phone</label><input id="contact-email" name="email" type="text" autocomplete="on" maxlength="254" required data-reach data-error="Add an email or a phone number so I can reply."></div>
           </div>
-          <div class="form-end"><button class="btn" type="submit" disabled>Send</button><p class="t6">Refreshes from $950. Half to book, half at launch.</p></div>
+          <div class="form-end"><button class="btn" type="submit" disabled>Send</button><p class="t6" data-need-note>Refreshes from $950. Half to book, half at launch.</p></div>
           <p class="form-status" data-contact-status role="status" aria-live="polite"></p>
           <noscript><p class="t6 noscript-note">The form needs JavaScript. Call <a href="tel:+19139404441">913-940-4441</a> or email <a href="mailto:dale@talleydigitalstudio.com">dale@talleydigitalstudio.com</a>.</p></noscript>
         </form>

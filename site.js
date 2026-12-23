@@ -114,8 +114,16 @@
   // ?interest=website (from the subpages) is passed along with the message.
   const interest = new URLSearchParams(location.search).get('interest');
   const choose = value => document.querySelectorAll('[name="interest"]').forEach(field => {
+    if (field.type === 'radio') { if (field.value === value) { field.checked = true; field.dispatchEvent(new Event('change', { bubbles: true })); } return; }
     if (field.tagName === 'SELECT' ? [...field.options].some(option => option.value === value) : /^[a-z]+$/.test(value || '')) field.value = value;
   });
+  // Picking what it's for tells you what's worth writing in the message box.
+  document.querySelectorAll('[data-needs]').forEach(set => set.addEventListener('change', event => {
+    const box = set.closest('form')?.querySelector('textarea');
+    if (box && event.target.dataset.hint) box.placeholder = event.target.dataset.hint;
+    const note = set.closest('form')?.querySelector('[data-need-note]');
+    if (note && event.target.dataset.note) note.textContent = event.target.dataset.note;
+  }));
   if (interest) choose(interest);
   document.querySelectorAll('a[data-interest]').forEach(link => link.addEventListener('click', () => choose(link.dataset.interest)));
   if (location.hash === '#offer') location.replace(`${location.pathname}${location.search}#services`);

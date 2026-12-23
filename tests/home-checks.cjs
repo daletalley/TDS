@@ -70,9 +70,10 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
         assert(!cropped, `no half-cut props in the still scene at ${where}`);
       }
 
-      // The contact form: four fields, three required, and one Send.
+      // The contact form: six one-tap choices for what it's for, four fields, three required, and one Send.
       const form = page.locator('form[data-contact-form]');
-      assert.equal(await form.locator('input:not([type=hidden]):not([name=botcheck]), textarea').count(), 4);
+      assert.equal(await form.locator('input[type=radio][name=interest]').count(), 6);
+      assert.equal(await form.locator('input:not([type=hidden]):not([type=radio]):not([name=botcheck]), textarea').count(), 4);
       assert.equal(await form.locator('[required]').count(), 3);
       assert.equal(await form.locator('button[type=submit]').innerText(), 'Send');
 

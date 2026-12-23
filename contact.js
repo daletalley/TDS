@@ -1,7 +1,7 @@
 /* Sends through the form's data-endpoint; falls back to an email draft if delivery is not confirmed. See README.md. */
 (() => {
   const recipient = 'dale@talleydigitalstudio.com';
-  const interests = { website: 'Website', automation: 'Business automation', software: 'Custom software', support: 'Existing project support', unsure: 'Help defining a project' };
+  const interests = { refresh: 'Website refresh', plan: 'Monthly plan', website: 'New website', automation: 'Business automation', software: 'Custom software', support: 'Existing project support', unsure: 'Help defining a project' };
   const relayOrigin = 'https://api.web3forms.com';
   const controllers = new Set();
   const subjectFor = payload => payload.source === '/automate' ? 'Automation workflow inquiry' : 'Project inquiry — Talley Digital Studio';

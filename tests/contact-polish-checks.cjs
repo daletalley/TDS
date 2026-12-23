@@ -38,9 +38,10 @@ async function contactCheck(page, route, width) {
     await form.locator('[name="business"]').fill('Fictional & Co');
     await form.locator('[name="tools"]').fill('Example calendar + email');
   } else {
-    // The homepage asks less: the "Get a quote" button says it's about a website, and the business name is optional.
-    await page.locator('.hero a.btn[data-interest="website"]').click();
-    assert.equal(await form.locator('[name="interest"]').inputValue(), 'website');
+    // The homepage asks less: the refresh card's "Get a quote" picks Website refresh for you, and the business name is optional.
+    await page.locator('a.btn[data-interest="refresh"]').click();
+    assert.equal(await form.locator('[name="interest"]:checked').inputValue(), 'refresh');
+    assert.match(await form.locator('[data-need-note]').innerText(), /\$950/);
     await form.locator('[name="business"]').fill('Fictional & Co');
   }
   await email.fill('not-an-email');
