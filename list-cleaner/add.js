@@ -27,8 +27,7 @@ export function addScreen(app) {
   const trouble = h('p', { class: 'trouble', role: 'alert' });
   const body = h('div', { class: 'add-body' });
   const below = h('div', { class: 'add-foot' },
-    h('p', { class: 'sample' }, 'Just looking? ', button('Try it with a sample list', app.openSample, { kind: 'text', key: 'sample' })),
-    h('p', { class: 'promise' }, glyph('lock'), 'Your list stays on this device. Nothing is uploaded.'));
+    h('p', { class: 'sample' }, 'Just looking? ', button('Try it with a sample list', app.openSample, { kind: 'text', key: 'sample' })));
   /** The whole screen is the place to drop a file. */
   const drop = h('section', { class: 'add drop', 'aria-label': 'Add your list' }, h('span', { class: 'wash', 'aria-hidden': 'true' }),
     h('div', { class: 'add-grid' }, body, preview()), file);
@@ -39,7 +38,7 @@ export function addScreen(app) {
         h('span', { class: 'drop-art', 'aria-hidden': 'true' }, glyph('file')),
         h('div', { class: 'drop-words' }, h('p', { class: 'drop-hint' }, 'Drop your spreadsheet here'), h('p', { class: 'fine' }, 'Excel (.xlsx) or .csv')),
         withGlyph(button('Choose a file', () => file.click(), { kind: 'primary large', key: 'choose' }), 'file')),
-      withGlyph(button('or paste from Excel or Google Sheets', () => app.set({ pasting: true, problem: '' }, 'pasted'), { kind: 'secondary', key: 'paste' }), 'paste')
+      withGlyph(button('Paste from a spreadsheet', () => app.set({ pasting: true, problem: '' }, 'pasted'), { kind: 'secondary', key: 'paste' }), 'paste')
     ],
     pasting() {
       const pasted = h('textarea', { key: 'pasted', rows: 6, spellcheck: 'false', 'aria-label': 'Your rows', placeholder: 'Paste your rows here, with the row of column names on top' });
@@ -54,16 +53,24 @@ export function addScreen(app) {
   let inside = null;
 
   function change(next) {
+    if (next !== showing) {
+      const old = inside;
+      inside = h('div', { class: 'inside' }, CONTENTS[next]());
+      if (old) leave(old, {}, { duration: 120 });
+      below.before(inside);
+      if (old) appear(inside, { delay: 70 });
+      showing = next;
+      // While pasting, the picture beside the words is only in the way.
+      drop.classList.toggle('pasting', next === 'pasting');
+    }
     if (trouble.textContent !== view.problem) trouble.textContent = view.problem;
-    if (!view.problem) trouble.remove();
-    else if (!trouble.isConnected) { body.insertBefore(trouble, inside); appear(trouble); }
-    if (next === showing) return;
-    const old = inside;
-    inside = h('div', { class: 'inside' }, CONTENTS[next]());
-    if (old) leave(old, {}, { duration: 120 });
-    below.before(inside);
-    if (old) appear(inside, { delay: 70 });
-    showing = next;
+    if (!view.problem) { trouble.remove(); return; }
+    // A problem with the pasted rows is said right under the box they go in.
+    const box = inside.querySelector('textarea');
+    if (box ? trouble.previousElementSibling !== box : trouble.nextElementSibling !== inside) {
+      if (box) box.after(trouble); else body.insertBefore(trouble, inside);
+      appear(trouble);
+    }
   }
   function update({ arriving = false } = {}) {
     const next = view.busy ? 'reading' : view.pasting ? 'pasting' : 'choosing';

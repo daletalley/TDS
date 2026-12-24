@@ -14,6 +14,13 @@ function readingNotes({ session }) {
   ].filter(Boolean).map(([text, label, choices]) => h('p', { class: 'reading-note' }, glyph('info'), text, ' ', label && button(label, () => session.readAgain(choices), { kind: 'text', key: 'read-again' })));
 }
 
+/** The fixes switched off, in words: "phone numbers", "names and dates". */
+const OFF_NAMES = { spaces: 'extra spaces', names: 'capitals', emails: 'emails', phones: 'phone numbers', dates: 'dates', states: 'states', duplicates: 'exact copies' };
+function offNames(fixes) {
+  const off = Object.keys(OFF_NAMES).filter(name => fixes[name] === false).map(name => OFF_NAMES[name]);
+  return off.length > 1 ? `${off.slice(0, -1).join(', ')} and ${off.at(-1)}` : off[0];
+}
+
 /** An example only needs to be recognized. A cell can hold a whole letter. */
 const clip = text => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
 
@@ -52,12 +59,17 @@ export function fixesScreen(app) {
   const title = h('h1', { class: 'result', tabindex: -1 });
   const whole = h('p', { class: 'title-links' }, withGlyph(button('See the whole list', () => app.go('whole'), { kind: 'text', key: 'whole' }), 'table'));
   const list = h('ul', { class: 'fixes' });
-  const unsure = h('p');
+  const unsure = h('span', { class: 'unsure' });
+  // Turning a fix off can change what is left to ask about, so the bar says why the number of questions moved.
+  const why = h('span', { class: 'why-more' });
+  const context = h('p', { class: 'next-words', role: 'status' }, unsure, why);
   const skip = button('Skip the questions', () => app.go('done'), { kind: 'text', key: 'skip-questions' });
+  // Phones have no room beside the main button, so there the skip waits under the list, as it does under a question.
+  const skipBelow = h('p', { class: 'aside skip-below' }, button('Skip the questions', () => app.go('done'), { kind: 'text', key: 'skip-questions-below' }));
   const onward = h('span');
-  const next = h('div', { class: 'next' }, h('div', { class: 'next-in' }, unsure, skip,
+  const next = h('div', { class: 'next' }, h('div', { class: 'next-in' }, context, skip,
     h('button', { type: 'button', class: 'button primary large', 'data-key': 'next', onclick: () => app.go(app.countQuestions() ? 'ask' : 'done') }, onward, glyph('next'))));
-  const root = h('div', { class: 'page fixes-page' }, app.stepHead(2), title, whole, list, next);
+  const root = h('div', { class: 'page fixes-page' }, app.stepHead(2), title, whole, list, skipBelow, next);
   let source = null;
   let notes = [];
   let lines = [];
@@ -103,11 +115,17 @@ export function fixesScreen(app) {
     }
     if (fixed !== view.shown.fixed || !title.hasChildNodes()) drawTitle(fixed);
     fixes.forEach((fix, index) => lines[index].update(fix));
+    // The number to compare with is the one with every fix on.
+    const allOn = Object.values(session.list.fixes).every(Boolean);
+    if (allOn || view.shown.questions === undefined) view.shown.questions = questions;
+    const moved = allOn ? 0 : questions - view.shown.questions;
     // Phones keep the bar pinned to the bottom short, so the reason after the comma is only shown where there is room.
-    if (questions) unsure.replaceChildren(glyph('question'), `We weren’t sure about ${questions === 1 ? 'one thing' : 'a few things'}`, h('span', { class: 'because' }, `, so we left ${questions === 1 ? 'it' : 'them'} alone`), '.');
-    else unsure.replaceChildren();
-    unsure.hidden = skip.hidden = !questions;
+    if (questions) unsure.replaceChildren(glyph('question'), `${questions.toLocaleString()} ${questions === 1 ? 'thing' : 'things'} we weren’t sure of`, h('span', { class: 'because' }, `, so we left ${questions === 1 ? 'it' : 'them'} alone`), '.');
+    else unsure.replaceChildren(...(moved ? [glyph('question'), 'Nothing left to ask about.'] : []));
+    why.textContent = moved ? `${Math.abs(moved).toLocaleString()} ${moved > 0 ? 'more' : 'fewer'} ${Math.abs(moved) === 1 ? 'question' : 'questions'} with ${offNames(session.list.fixes)} left as is.` : '';
+    context.hidden = !questions && !moved;
+    skip.hidden = skipBelow.hidden = !questions;
     onward.textContent = questions ? `Answer ${questions} ${questions === 1 ? 'question' : 'questions'}` : 'Looks good';
   }
-  return { root, update: ({ arriving = false } = {}) => (arriving ? change() : glide([whole, ...notes, ...lines.map(line => line.root), next], change)) };
+  return { root, update: ({ arriving = false } = {}) => (arriving ? change() : glide([whole, ...notes, ...lines.map(line => line.root), skipBelow, next], change)) };
 }

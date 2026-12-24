@@ -5,6 +5,7 @@ import { createGrid } from './grid.js';
 import { withEdits } from './session.js';
 import { highlightCells, wipeTable } from './motion.js';
 import { countFixes, describeFixes } from './summary.js';
+import { withGlyph } from './art.js';
 
 /** Fingers tap and mice click, so the help says whichever this screen is for. */
 const coarse = matchMedia('(pointer: coarse)');
@@ -26,10 +27,13 @@ export function createWholeList(app, only = null) {
   const choices = ['before', 'after'].map(name => button(name === 'before' ? 'Before' : 'After', () => showAs(name), { key: name }));
   // The same link brings the clean list back, so there is always a way out of the removed rows.
   const removed = button('Show removed rows', () => showAs(showing === 'removed' ? 'after' : 'removed'), { kind: 'text', key: 'removed' });
-  const header = button('My top row is column names', () => { session.readAgain({ header: !session.list.source.header }); toast('We read your list again from the start.', { label: 'Undo', run: session.undo }); }, { kind: 'text', key: 'header' });
+  // Whether the first row holds the column names is a setting, so it is a switch that says which way it is.
+  const headerSwitch = h('input', { type: 'checkbox', role: 'switch', class: 'switch', key: 'header', onchange: () => { session.readAgain({ header: headerSwitch.checked }); toast('We read your list again from the start.', { label: 'Undo', run: session.undo }); } });
+  const header = h('label', { class: 'header-switch' }, h('span', {}, 'First row is column names'), headerSwitch);
+  const undo = withGlyph(button('Undo', () => { if (!session.undo()) toast('There’s nothing to undo yet.'); }, { kind: 'text', key: 'undo', 'aria-label': 'Undo last change' }), 'undo');
   const bar = h('div', { class: 'whole-bar' },
     h('div', { class: 'choice', role: 'group', 'aria-label': 'Show your list' }, choices),
-    button('Undo last change', () => { if (!session.undo()) toast('There’s nothing to undo yet.'); }, { kind: 'text', key: 'undo' }), removed, header);
+    h('div', { class: 'whole-actions' }, undo, removed), header);
   const grid = createGrid({
     label: 'Your list',
     canEdit: () => showing === 'after',
@@ -98,7 +102,9 @@ export function createWholeList(app, only = null) {
     removed.setAttribute('aria-pressed', String(showing === 'removed'));
     removed.lastChild.textContent = showing === 'removed' ? 'Hide removed rows' : `Show removed rows (${result.removed.length.toLocaleString()})`;
     header.hidden = !list.source.choosable;
-    header.lastChild.textContent = list.source.header ? 'My list has no column names on top' : 'My top row is column names';
+    headerSwitch.checked = list.source.header;
+    // Nothing to take back until something has changed.
+    undo.disabled = !session.canUndo;
     const widths = columnWidths(list, result);
     const rows = { before: () => list.source.rows.map((_, index) => index).filter(row => !filter || isFiltered(row)), after: () => result.rows.map(row => row.index).filter(row => !filter || isFiltered(row)), removed: () => result.removed.map(row => row.index) }[showing]();
     grid.show(list.source.columns.map((name, index) => ({ name, index, width: widths[index] })), rows, lively);
@@ -106,6 +112,6 @@ export function createWholeList(app, only = null) {
     if (arriving && filter) showFilteredColumn(rows);
     drawNote();
   }
-  const root = h('div', { class: 'whole' }, h('div', { class: 'whole-head' }, app.stepHead(0), h('h1', { tabindex: -1 }, 'Your whole list'), bar, note), grid.root);
+  const root = h('div', { class: 'whole' }, h('div', { class: 'whole-head' }, app.stepHead(app.from), h('h1', { tabindex: -1 }, 'Your whole list'), bar, note), grid.root);
   return { root, update };
 }

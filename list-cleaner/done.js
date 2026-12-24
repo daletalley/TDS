@@ -35,9 +35,18 @@ export function doneScreen(app) {
     finish(csv, `${base()}-clean.csv`, BYTE_ORDER_MARK + writeTable(result.rows, list.source.columns.map((name, index) => ({ name, index }))), FORMATS.csv.type, describeGuarded(guardedValues(result.rows)));
     session.markSaved(list);
   }
+  /** The list of changes is saved from far below the main buttons, so it says so right where it was pressed. */
+  const logSaved = h('p', { class: 'log-saved', role: 'status' });
   async function saveLog() {
     const log = changeLog(session);
-    finish(every, `${base()}-changes.xlsx`, await writeWorkbook(log.columns, log.rows.map(row => row.map(text => ({ text }))), 'Changes'), WORKBOOK_TYPE);
+    const name = `${base()}-changes.xlsx`;
+    try {
+      download(name, await writeWorkbook(log.columns, log.rows.map(row => row.map(text => ({ text }))), 'Changes'), WORKBOOK_TYPE);
+      logSaved.replaceChildren(glyph('check'), `Saved as ${name}. Look in your Downloads folder.`);
+      if (!logSaved.isConnected) { links.after(logSaved); appear(logSaved); }
+      logSaved.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      handOver(every);
+    } catch (error) { app.set({ problem: error.message }); }
   }
   const get = button('Download Excel file', saveWorkbook, { kind: 'primary large', icon: 'download', key: 'download' });
   const csv = button('Download as CSV', saveCsv, { kind: 'secondary', key: 'download-csv' });
@@ -71,7 +80,7 @@ export function doneScreen(app) {
     root.classList.toggle('saved', Boolean(view.saved));
     const words = view.saved || 'The Excel file opens in Excel, Numbers and Google Sheets. CSV is plain text, for programs that ask for it.';
     if (said.textContent !== words) said.textContent = words;
-    if (view.saved && !offer.isConnected) { links.after(offer); appear(offer, { duration: 500, delay: 500 }); }
+    if (view.saved && !offer.isConnected) { (logSaved.isConnected ? logSaved : links).after(offer); appear(offer, { duration: 500, delay: 500 }); }
     drawChanges();
     if (clean !== view.shown.clean || !title.hasChildNodes()) drawTitle(clean);
     view.shown.clean = clean;

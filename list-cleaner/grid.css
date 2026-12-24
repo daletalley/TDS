@@ -33,3 +33,4 @@
 .wipe-inner { position: absolute; inset: 0; }
 .wipe::after { content: ""; position: absolute; inset: 0; border: solid var(--marker-strong); border-width: 0 0 0 4px; }
 .wipe.left::after { border-width: 0 4px 0 0; }
+.sheet:not(.touched) .sheet-cell.active:not(:focus-visible) { box-shadow: none; }

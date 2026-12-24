@@ -237,7 +237,7 @@ async function uncertain(page) {
   await press(page, 'Start over');
   await load(page, 'skipped.csv', 'Name,Visit\nAnn Lee,3/4/2026\nBo Dee,2026-02-28\nCY DEE,"Mar 2, 2026"');
   await press(page, 'Answer 1 question');
-  await press(page, 'Skip the rest');
+  await press(page, 'Skip the questions');
   assert.equal((await saved(page, 'Download as CSV')).text, '\uFEFFName,Visit\r\nAnn Lee,3/4/2026\r\nBo Dee,2026-02-28\r\nCy Dee,"Mar 2, 2026"', 'A skipped column is not touched');
   await press(page, 'Start over');
   await load(page, 'report.csv', 'Customer report,\nName,Note\nJosé,- call first\nBo,=1+1');
@@ -260,7 +260,7 @@ async function openingFiles(page) {
   assert.deepEqual(stored, [[], [[2, { raw: '46090', code: 'm/d/yyyy', date: '2026-03-09' }]], []]);
   assert.equal((await saved(page, 'Download as CSV')).text, '\uFEFFName,Phone,Last Visit,Zip,Customer ID\r\nAnn Lee,(816) 555-0100,3/9/2026,02139,4100293847\r\nJosé Núñez,,,,4100293848');
   await press(page, 'Start over');
-  await press(page, 'or paste from Excel or Google Sheets');
+  await press(page, 'Paste from a spreadsheet');
   await paste(page, 'Name\tCity\nANN LEE\tOLATHE');
   assert.equal((await title(page)).replace(/\s+/g, ' '), 'We fixed 2 things in 1 row', 'A paste is the whole answer');
   await page.evaluate(() => {
@@ -346,7 +346,7 @@ async function longFile(page) {
   assert.match(await title(page), /phone numbers have no area code/);
   await press(page, 'Go through them one by one');
   assert.equal(await title(page), 'This phone number has no area code.');
-  await press(page, 'Skip the rest');
+  await press(page, 'Skip the questions');
   await press(page, 'See the whole list');
   assert((await page.locator('.sheet-body .sheet-row').count()) < 70, 'Only rows near the screen are built');
   const timing = await page.evaluate(async () => {
@@ -384,7 +384,7 @@ async function layout(page) {
     await check('pair');
     for (let left = 2; left; left -= 1) await press(page, 'No, keep both');
     await check('cell');
-    await press(page, 'Skip the rest');
+    await press(page, 'Skip the questions');
     await check('done');
     await press(page, 'See the whole list');
     await check('whole');
@@ -413,7 +413,7 @@ async function layout(page) {
 
 /** Small things a first visit runs into: an empty paste, a list with nothing to fix, the removed rows, and First/Last headings. */
 async function smallTouches(page) {
-  await press(page, 'or paste from Excel or Google Sheets');
+  await press(page, 'Paste from a spreadsheet');
   await press(page, 'Clean these rows');
   assert.equal(await page.locator('.trouble').innerText(), 'Paste your rows into the box first.');
   assert.equal(await page.evaluate(() => document.activeElement.dataset.key), 'pasted');
