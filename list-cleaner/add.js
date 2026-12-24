@@ -18,7 +18,7 @@ function preview() {
     h('div', { class: 'preview-sheet' },
       h('div', { class: 'preview-row head' }, ['Name', 'Phone', 'City'].map(name => h('span', { class: 'cell' }, name))),
       ROWS.map((row, line) => h('div', { class: `preview-row${line === 2 ? ' repeat' : ''}` }, row.map((pair, column) => cell(pair, line * 3 + column)), line === 2 && h('span', { class: 'repeat-tag' }, 'Repeat removed')))),
-    h('figcaption', { class: 'preview-foot' }, h('span', { class: 'chip' }, glyph('names'), 'Names'), h('span', { class: 'chip' }, glyph('phones'), 'Phones'), h('span', { class: 'chip' }, glyph('emails'), 'Emails'), h('span', { class: 'chip' }, glyph('dates'), 'Dates'), h('span', { class: 'chip' }, glyph('duplicates'), 'Repeats')));
+    h('figcaption', { class: 'preview-foot' }, h('span', { class: 'fixes-word' }, 'Fixes'), h('span', { class: 'chip' }, glyph('names'), 'Names'), h('span', { class: 'chip' }, glyph('phones'), 'Phones'), h('span', { class: 'chip' }, glyph('emails'), 'Emails'), h('span', { class: 'chip' }, glyph('dates'), 'Dates'), h('span', { class: 'chip' }, glyph('duplicates'), 'Repeats')));
 }
 
 export function addScreen(app) {

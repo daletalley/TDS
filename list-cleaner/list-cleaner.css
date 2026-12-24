@@ -517,3 +517,7 @@ html:has(.next) { scroll-padding-bottom: 120px; }
 .why-wrong { margin: -4px 0 14px; color: var(--muted); font-size: inherit; }
 /* While answering questions the question counter is the one progress line; the step counter would be a second. */
 .ask-page .step-head .steps { display: none; }
+/* The picture's caption is a list, not buttons: no pill, just a mark and a word. */
+.preview-foot { align-items: center; gap: 6px 16px; }
+.preview-foot .fixes-word { color: var(--muted); font: 600 0.8125rem/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.preview-foot .chip { padding: 0; background: none; box-shadow: none; gap: 5px; cursor: default; }
