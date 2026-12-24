@@ -650,3 +650,12 @@ button, input, textarea { font: inherit; color: inherit; }
 @media (min-width: 1024px) { .work__shot { -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 98%); mask-image: linear-gradient(to right, #000 72%, transparent 98%); } }
 /* iPad Pro and small laptops: the front phone tucks in so it never sits on the words. */
 @media (min-width: 1024px) and (max-width: 1279px) { .hero .phone--a { left: -6%; } .hero__lede { max-width: 27ch; } }
+
+/* The apps: a light desk that carries on from the page above, not a dark stage that reads like the end.
+   The question, one plain line, the five icons, then the apps straight away. No pinned scroll. */
+.apps { background: var(--paper-deep); color: var(--ink); box-shadow: 0 -1px 0 rgba(0,0,0,.04), 0 -22px 44px -30px rgba(40,30,20,.28); }
+.apps .scene__pin { padding-bottom: clamp(28px, 4vw, 48px); }
+.apps .tile__name { display: block; color: var(--ink-2); }
+.scene__lead { max-width: 34em; margin-top: clamp(14px, 1.6vw, 22px); font-size: var(--t5, 1.125rem); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.apps .scene__deco .scrap { filter: drop-shadow(0 10px 18px rgba(40,30,20,.18)); }
+.apps .app__shot picture { box-shadow: 0 -16px 32px -22px rgba(40,30,20,.35); }

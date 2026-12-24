@@ -30,10 +30,9 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
       assert.equal(await quote.getAttribute('href'), '#contact');
       assert.equal(await page.locator('a[href="tel:+19139404441"]').first().count(), 1);
 
-      // The paper scene: pinned and moving only with motion and room; otherwise the landed row of icons.
-      const short = height <= 500;
+      // The apps section is a still, light desk: never pinned, the landed row of icons straight away.
       const live = await page.locator('.scene').evaluate(node => node.classList.contains('is-live'));
-      assert.equal(live, reducedMotion !== 'reduce' && !short, `scene live at ${where}`);
+      assert.equal(live, false, `scene is not pinned at ${where}`);
       const tilesShown = () => page.locator('.tile').evaluateAll(tiles => tiles.filter(tile => +getComputedStyle(tile).opacity > .95).length);
       if (live) {
         const { top, pin } = await page.locator('.scene').evaluate(node => ({ top: node.getBoundingClientRect().top + scrollY, pin: parseFloat(getComputedStyle(node).getPropertyValue('--pin')) }));
