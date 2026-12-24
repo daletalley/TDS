@@ -89,7 +89,7 @@ async function messages(page) {
   for (const name of ['Front brake pads', 'Coolant']) {
     const minus = row(page, name).getByText('−');
     await minus.click();
-    await toast(page, 'Used 1');
+    await toast(page, '(−1)');
     const [button, message] = [await minus.boundingBox(), await page.locator('.toast').boundingBox()];
     assert(message.y >= button.y + button.height || message.y + message.height <= button.y, `${name}: the message covers the button`);
     await page.locator('.toast button').click();
@@ -170,14 +170,14 @@ async function undoing(page) {
   await open(page);
   const minus = row(page, 'Brake cleaner').getByText('−');
   for (let taps = 0; taps < 3; taps += 1) await minus.click({ delay: 0 });
-  await toast(page, 'Used 3. Brake cleaner: 18 cans left.');
+  await toast(page, 'Brake cleaner: 18 cans left (−3).');
   await page.locator('.toast button').click();
   await toast(page, 'Undone. Brake cleaner: 21 cans left.');
   await shows(page, 'Brake cleaner', 21);
   await minus.click();
   await minus.click();
   await row(page, 'Coolant').getByText('+').click();
-  await toast(page, 'Added 1. Coolant: 14 gal left.');
+  await toast(page, 'Coolant: 14 gal left (+1).');
   await page.locator('#more').click();
   await page.getByText('Undo: added 1 Coolant').click();
   await toast(page, 'Undone. Coolant: 13 gal left.');

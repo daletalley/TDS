@@ -180,7 +180,7 @@ export function spaceMenu(anchor, folder, { getData, change, dialogs }) {
   });
 }
 
-const THEMES = [['auto', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']];
+const THEMES = [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']];
 export function appMenu(anchor, { getData, change, dialogs, backup }) {
   openMenu(anchor, 'Settings', ({ close }) => {
     const { settings } = getData();

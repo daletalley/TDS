@@ -109,3 +109,5 @@ body:not(.home) .go-link a { position: relative; isolation: isolate; overflow: h
   .btn::after { display: none; }
 }
 @media print { .amb-grain, .amb-card::before, .amb-card::after { display: none; } }
+/* Phones: a wider fade, so the moving chips read as a gliding strip, not cut-off words. */
+@media (max-width: 700px) { .amb-ribbon { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); } }
