@@ -33,7 +33,7 @@ export function focusFirstField(dialog) {
 }
 
 /** A dialog around one form. `save` gets the typed values; field errors are shown beside their fields. */
-function formDialog({ title, detail, fields, submit, save, remove, draft }) {
+function formDialog({ title, detail, fields, submit, save, remove, draft, focus }) {
   // A new part's typing is kept for this tab, so a reload or a swipe back and return doesn't lose it.
   const kept = draft && (() => { try { return JSON.parse(sessionStorage.getItem(draft)); } catch { return null; } })();
   const forget = () => { if (draft) try { sessionStorage.removeItem(draft); } catch { /* Nothing kept. */ } };
@@ -72,6 +72,7 @@ function formDialog({ title, detail, fields, submit, save, remove, draft }) {
   if (kept) for (const [name, value] of Object.entries(kept)) { const input = dialog.element.querySelector(`form [name="${CSS.escape(name)}"]`); if (input && value && !input.value) input.value = value; }
   if (kept && Object.entries(kept).some(([name, value]) => value && ['sku', 'cost', 'unit', 'category'].includes(name))) dialog.element.querySelector('details')?.setAttribute('open', '');
   focusFirstField(dialog);
+  if (focus) dialog.element.querySelector(`form [name="${CSS.escape(focus)}"]`)?.focus();
 }
 
 function spotField(item) {
@@ -94,8 +95,18 @@ function showAdded(itemId) {
   });
 }
 
+/** A new part needs a starting count: a blank box would quietly save none, and the part would show as out at once. */
+function askForCount(input) {
+  if (String(input.quantity ?? '').trim() !== '') return;
+  let fields = {};
+  try { stock.validateItem(store.data, { ...input, sku: input.sku.trim() || stock.suggestSku(store.data), quantity: 0 }); }
+  catch (error) { if (!(error instanceof stock.ValidationError)) throw error; fields = error.fields; }
+  // Problems are listed in the order of the boxes, so the first one gets the focus.
+  throw new stock.ValidationError({ ...(fields.name && { name: fields.name }), quantity: 'How many do you have now? Enter 0 if none.', ...fields });
+}
+
 /** The few things everyone needs come first. The rest waits under “More details”. */
-export function itemForm(item, { name = '' } = {}) {
+export function itemForm(item, { name = '', focus } = {}) {
   // “No supplier” and “General” are what blank means, so a blank box shows them, not the words.
   const BLANK = { supplier: 'No supplier', category: 'General' };
   const shown = key => (item?.[key] === BLANK[key] ? '' : item?.[key]);
@@ -105,13 +116,14 @@ export function itemForm(item, { name = '' } = {}) {
     title: item ? 'Edit part' : 'Add a part', submit: item ? 'Save' : 'Add part',
     fields: [
       field('name', 'Name', item?.name ?? name, { wide: true, maxlength: 80 }),
-      !item && field('quantity', 'How many you have now', '', { ...whole, placeholder: 'e.g. 12' }), field('minimum', 'Order more when down to (optional)', item?.minimum || '', whole),
+      !item && field('quantity', 'How many you have now', '', { ...whole, placeholder: 'e.g. 12', 'aria-required': 'true' }), field('minimum', 'Order more when down to (optional)', item?.minimum || '', whole),
       field('supplier', 'Supplier (optional)', shown('supplier'), { options: used('supplier'), maxlength: 60 }), !item && store.data.bays.length > 0 && shelfField(),
       h('details', { class: 'wide' }, h('summary', {}, 'More details'), h('div', { class: 'form-grid' },
         field('sku', 'Part number', item && stock.partNumber(item), { maxlength: 40, autocapitalize: 'characters', spellcheck: 'false' }), field('cost', 'Cost of one ($)', item?.cost || '', { inputmode: 'decimal', placeholder: 'optional' }),
         field('unit', 'Counted in', item?.unit === 'each' ? '' : item?.unit, { placeholder: 'box, jug, set', maxlength: 20 }), field('category', 'Category', shown('category'), { options: used('category'), maxlength: 40 })))
     ],
-    save: (input, close) => change(workspace => stock.saveItem(workspace, { ...input, sku: input.sku.trim() || (item?.autoSku && item.sku) || stock.suggestSku(workspace), autoSku: !input.sku.trim() }, item?.id), `${input.name.trim().replace(/\s+/g, ' ')} ${item ? 'saved' : 'added'}.`, { onSaved: () => { close(); if (!item) showAdded(store.data.items.at(-1).id); } }),
+    save: (input, close) => { if (!item) askForCount(input); return change(workspace => stock.saveItem(workspace, { ...input, sku: input.sku.trim() || (item?.autoSku && item.sku) || stock.suggestSku(workspace), autoSku: !input.sku.trim() }, item?.id), `${input.name.trim().replace(/\s+/g, ' ')} ${item ? 'saved' : 'added'}.`, { onSaved: () => { close(); if (!item) showAdded(store.data.items.at(-1).id); } }); },
+    focus,
     draft: !item && 'tds:inventory:new-part-draft',
     remove: item && { label: 'Delete part', run: close => change(workspace => stock.removeItem(workspace, item.id), `${item.name} deleted.`, { onSaved: () => { close(); location.hash = '#/parts'; } }) }
   });
@@ -151,7 +163,7 @@ export function confirmChange({ title, detail, submit, run, danger }) {
   const dialog = openDialog({
     label: title,
     build: ({ close }) => [dialogHeader(title, null, close), h('div', { class: 'dialog-body' }, h('p', {}, detail)),
-      h('footer', { class: 'dialog-foot' }, button('Cancel', close, { key: 'keep' }), button(submit, () => { close(); run(); }, { kind: danger ? 'danger' : 'primary', key: 'confirm' }))]
+      h('footer', { class: 'dialog-foot' }, button('Cancel', close, { key: 'keep' }), button(submit, () => { close(); run(); }, { kind: danger ? 'danger solid' : 'primary', key: 'confirm' }))]
   });
   dialog.element.querySelector('[data-key=keep]').focus();
 }
@@ -160,7 +172,7 @@ export function shopForm() {
   const { shop } = store.data;
   formDialog({
     title: 'Shop details', detail: 'Printed on your orders.', submit: 'Save',
-    fields: [field('name', 'Shop name', shop.name, { wide: true }), field('address', 'Address', shop.address, { wide: true }), field('phone', 'Phone', shop.phone, { wide: true, inputmode: 'tel' })],
+    fields: [field('name', 'Shop name', shop.name, { wide: true }), field('address', 'Address', shop.address, { wide: true }), field('phone', 'Phone', shop.phone, { wide: true, type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: 'e.g. 913-555-0142' })],
     save: (input, close) => change(workspace => stock.saveShop(workspace, input), 'Shop details saved.', { onSaved: close })
   });
 }

@@ -11,6 +11,18 @@ import { flies, lasts, moves, rolls } from './motion.js';
 
 const RECENT = 6;
 
+/** The part's own menu: three dots and its name, set apart from the bar's “More”, which is for the whole shop. */
+function optionsButton(item) {
+  const dots = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  dots.setAttribute('viewBox', '0 0 24 24');
+  dots.setAttribute('class', 'icon dots');
+  dots.setAttribute('aria-hidden', 'true');
+  dots.innerHTML = '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';
+  const control = button('Part options', () => moreMenu(item), { kind: 'part-options', key: 'part-more', keep: 'part-more', 'aria-haspopup': 'dialog' });
+  control.prepend(dots);
+  return control;
+}
+
 function outlook(item) {
   const { days } = currentTimeline().parts.get(item.id);
   const coming = stock.onTheWay(store.data, item.id);
@@ -57,7 +69,7 @@ export function partPage(itemId, from) {
   const problem = amount === null ? (/^\d{8,}$/.test(view.amount.trim()) ? 'Enter a number up to 9,999,999.' : 'Enter a whole number.') : amount === 0 ? 'Enter 1 or more.' : amount > item.quantity && item.quantity > 0 ? `Only ${whole(item.quantity)} left to use.` : '';
   const kind = [item.category !== 'General' && item.category, item.supplier !== 'No supplier' && item.supplier].filter(Boolean).join(' · ');
   return [h('div', { class: 'part-page', keep: `page-${item.id}` },
-    h('div', { class: 'part-top' }, from === 'past' ? backLink('#/past', 'Back to the last 90 days') : backLink('#/parts', 'All parts'), button('Part options', () => moreMenu(item), { key: 'part-more', keep: 'part-more', 'aria-haspopup': 'dialog' })),
+    h('div', { class: 'part-top' }, from === 'past' ? backLink('#/past', 'Back to the last 90 days') : backLink('#/parts', 'All parts'), optionsButton(item)),
     from === 'past' && h('p', { class: 'notice calm' }, `This is what you have today, ${longDate(Date.now())}.`),
     h('section', { class: 'part-hero', 'aria-label': 'Stock', ...lasts('part-hero', 'stay') },
       h('div', { class: 'hero-top' },

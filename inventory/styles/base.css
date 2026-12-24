@@ -57,12 +57,13 @@ main:focus, h1[tabindex="-1"]:focus { outline: 0; }
 .bar::before { content: ""; position: absolute; z-index: -1; inset: 0; background: rgb(246 241 231 / .86); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); pointer-events: none; }
 .brand-row { display: inline-flex; align-items: center; min-width: 0; }
 .home-arrow { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -12px; border-radius: 50%; color: var(--muted); }
-.home-arrow:hover { color: var(--ink); background: var(--sunk); }
+@media (hover: hover) { .home-arrow:hover { color: var(--ink); background: var(--sunk); } }
 .logo { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--text-l); letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
 .logo img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 1px 2px rgb(42 68 201 / .3), 0 4px 10px -4px rgb(42 68 201 / .5); }
 #nav { position: relative; display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--sunk); box-shadow: var(--well); }
 #nav a { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px 0 14px; border-radius: 999px; color: var(--muted); font-weight: 650; text-decoration: none; white-space: nowrap; }
-#nav a:hover, #nav a[aria-current] { color: var(--ink); }
+#nav a[aria-current] { color: var(--ink); }
+@media (hover: hover) { #nav a:hover { color: var(--ink); } }
 /* Before the app fills it, the bar keeps the height of its links and stays out of sight, so nothing moves when they arrive. */
 #nav:empty { visibility: hidden; } #nav:empty::before { content: ''; min-height: 44px; }
 .nav-name { min-width: 0; }
@@ -71,8 +72,9 @@ main:focus, h1[tabindex="-1"]:focus { outline: 0; }
 /* The plate under the current place, which slides to the next one. */
 .here { position: absolute; z-index: -1; inset: 0; border-radius: 999px; background: var(--card); box-shadow: var(--raised); pointer-events: none; }
 .tally { display: inline-block; min-width: 26px; padding: 0 7px; border-radius: 13px; background: var(--accent); color: var(--on-accent); font: 700 var(--text-s)/26px var(--display); text-align: center; font-variant-numeric: tabular-nums; }
+/* Waiting to be ordered is a job to do, so it is amber; the cobalt counts are just how many. */
+.tally.warn { background: var(--low-fill); color: var(--low-chip-text); box-shadow: inset 0 0 0 1px rgb(217 149 28 / .45); }
 #more { margin-left: auto; }
-[data-page=part]:has([data-key=part-more]) #more { visibility: hidden; }
 
 main { flex: 1; width: 100%; max-width: calc(var(--page) + 2 * var(--gutter)); min-width: 0; margin: 0 auto; padding: 28px var(--gutter) 64px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 28px; }
 .status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding: 18px var(--edge-x) calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); }
@@ -81,21 +83,24 @@ main { flex: 1; width: 100%; max-width: calc(var(--page) + 2 * var(--gutter)); m
 
 /* ---- Buttons ---- */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--touch); padding: 0 20px; border: 1px solid var(--line-strong); border-radius: var(--radius-s); background: var(--card); box-shadow: var(--raised); font-weight: 650; text-align: center; text-decoration: none; white-space: nowrap; }
-.button:hover { background: #fff; border-color: #c9baa2; }
+@media (hover: hover) { .button:hover { background: #fff; border-color: #c9baa2; } }
 .button.primary { border-color: var(--accent-deep); background: var(--accent) linear-gradient(180deg, rgb(255 255 255 / .12), transparent); color: var(--on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 1px rgb(31 54 168 / .3), 0 6px 16px -6px rgb(42 68 201 / .55); }
-.button.primary:hover { background-color: #3350db; }
+@media (hover: hover) { .button.primary:hover { background-color: #3350db; } }
 .button.quiet { border-color: transparent; background: none; box-shadow: none; }
-.button.quiet:hover { background: var(--sunk); }
+@media (hover: hover) { .button.quiet:hover { background: var(--sunk); } }
 .button.danger { color: var(--out-text); }
 .button.danger:not(.quiet) { border-color: var(--out-edge); }
+/* Confirming something that takes things away: the same red everywhere. */
+.button.danger.solid { border-color: #8f2914; background: var(--out-text) linear-gradient(180deg, rgb(255 255 255 / .1), transparent); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 1px 1px rgb(143 41 20 / .3), 0 6px 16px -6px rgb(168 50 27 / .5); }
+@media (hover: hover) { .button.danger.solid:hover { background-color: #bd3a20; border-color: #8f2914; } }
 .button.square { width: var(--touch); padding: 0; flex: none; border-radius: 50%; }
 .button .icon { width: 20px; height: 20px; }
 button:disabled, button[aria-disabled=true] { opacity: .42; cursor: not-allowed; }
 .button.primary:disabled { opacity: 1; border-color: transparent; background: var(--sunk-deep); color: #7d7060; box-shadow: none; }
 .link { text-decoration-color: rgb(42 68 201 / .35); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
-.link:hover { color: var(--accent); text-decoration-color: currentColor; }
+@media (hover: hover) { .link:hover { color: var(--accent); text-decoration-color: currentColor; } }
 .text-button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 650; text-align: left; text-decoration: underline; text-decoration-color: rgb(42 68 201 / .35); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-.text-button:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .text-button:hover { text-decoration-color: currentColor; } }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 /* ---- Fields ---- */
@@ -131,7 +136,7 @@ details[open] summary { margin-bottom: 10px; }
 /* ---- Minus, a number, plus: two keys set in a sunken housing ---- */
 .stepper { display: grid; grid-template-columns: 48px minmax(56px, 72px) 48px; align-items: center; flex: none; padding: 4px; border-radius: 999px; background: var(--sunk); box-shadow: var(--well); }
 .stepper button, .count-by-one button { display: grid; place-items: center; width: 100%; min-height: 48px; padding: 0 0 2px; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--raised); font: 500 1.625rem/1 var(--display); touch-action: manipulation; }
-.stepper button:hover, .count-by-one button:hover { background: #fff; color: var(--accent); }
+@media (hover: hover) { .stepper button:hover, .count-by-one button:hover { background: #fff; color: var(--accent); } }
 .stepper input { min-height: 48px !important; padding: 0 2px !important; border: 0 !important; border-radius: 10px !important; background: none !important; box-shadow: none !important; font: 700 var(--text-l)/1 var(--display); text-align: center; font-variant-numeric: tabular-nums; }
 .stepper input:focus-visible { outline: 3px solid var(--accent); outline-offset: -1px; }
 .stepper input[aria-invalid=true] { color: var(--out-text); }
@@ -168,19 +173,18 @@ details[open] summary { margin-bottom: 10px; }
 .dialog-head h2 { font-size: var(--text-l); letter-spacing: -.02em; }
 .dialog-head p { margin-top: 4px; color: var(--muted); }
 .dialog-head .button.square { background: var(--sunk); }
-.dialog-head .button.square:hover { background: var(--sunk-deep); }
+@media (hover: hover) { .dialog-head .button.square:hover { background: var(--sunk-deep); } }
 .dialog-body { display: grid; gap: 18px; padding: 14px 26px 24px; }
 .dialog-body.form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* A long form scrolls under its buttons, so Save is always in reach. */
-.dialog-foot { position: sticky; z-index: 1; bottom: 0; flex-wrap: wrap; justify-content: flex-end; padding: 16px 26px 20px; border-top: 1px solid var(--line); background: rgb(255 253 248 / .96); }
+.dialog-foot { position: sticky; z-index: 1; bottom: 0; flex-wrap: nowrap; justify-content: flex-end; padding: 16px 26px 20px; border-top: 1px solid var(--line); background: rgb(255 253 248 / .96); }
 .push { margin-right: auto; }
 .menu { width: min(420px, calc(100vw - 32px)); }
 .menu ul { padding: 4px 12px 14px; }
 .menu li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-radius: 14px; background: none; font-size: var(--text-m); font-weight: 550; text-align: left; }
+@media (hover: hover) { .menu li button:hover { background: var(--paper); } .menu li:has(+ li button:hover), .menu li:has(button:hover) + li { border-color: transparent; } }
 .menu li button::after { content: ""; flex: none; width: 8px; height: 8px; border: solid #b5a690; border-width: 2px 2px 0 0; rotate: 45deg; }
-.menu li button:hover { background: var(--paper); }
 .menu li + li { border-top: 1px solid var(--line); }
-.menu li:has(+ li button:hover), .menu li:has(button:hover) + li { border-color: transparent; }
 .menu :focus-visible { outline-offset: -3px; }
 
 /* ---- Messages: a dark slip that rises from the bottom ---- */
@@ -239,7 +243,10 @@ details[open] summary { margin-bottom: 10px; }
   .dialog-head { padding: 16px 14px 4px 20px; }
   .dialog-body { padding: 12px 20px 20px; }
   .dialog-foot { padding: 14px 20px 18px; }
-  .dialog-foot .button:not(.push), .dialog-foot .primary { flex: 1 0 auto; }
+  /* Every footer is the same two halves: Cancel on the left, the action on the right. Delete gets its own row below. */
+  .dialog-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dialog-foot > .button { width: 100%; padding-inline: 12px; }
+  .dialog-foot > .push { grid-column: 1 / -1; grid-row: 2; margin: 0; }
 }
 /* Tablets in portrait: the tabs stay in the header, so they draw in until the shop's name fits whole beside them. */
 @media (min-width: 701px) and (max-width: 860px) {
@@ -270,4 +277,8 @@ html { scroll-padding-top: 88px; }
 @media (min-width: 2200px) { html { zoom: 1.2; --vw: calc(100vw / 1.2); --vh1: calc(1vh / 1.2); --svh1: calc(1svh / 1.2); --dvh1: calc(1dvh / 1.2); --lvh1: calc(1lvh / 1.2); } }
 @media (min-width: 2700px) { html { zoom: 1.45; --vw: calc(100vw / 1.45); --vh1: calc(1vh / 1.45); --svh1: calc(1svh / 1.45); --dvh1: calc(1dvh / 1.45); --lvh1: calc(1lvh / 1.45); } }
 @media (min-width: 3300px) { html { zoom: 1.8; --vw: calc(100vw / 1.8); --vh1: calc(1vh / 1.8); --svh1: calc(1svh / 1.8); --dvh1: calc(1dvh / 1.8); --lvh1: calc(1lvh / 1.8); } }
+/* A message never covers the sticky button at the bottom of the order screens: it rises above it. */
+body:has(.main-action) > .toast:not(.high) { bottom: calc(112px + env(safe-area-inset-bottom)); }
+@media (max-width: 700px) { body:has(.main-action) > .toast:not(.high) { bottom: calc(var(--nav) + 102px + env(safe-area-inset-bottom)); } }
+
 html:has(dialog[open]) .toast { inset: calc(env(safe-area-inset-top, 0px) + 12px) auto auto 50% !important; }

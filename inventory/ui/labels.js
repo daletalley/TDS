@@ -33,8 +33,8 @@ export function labelsPage(itemId) {
   if (!items.length) return [backLink('#/parts', 'All parts'), h('div', { class: 'empty' }, emptyBin(), h('h1', {}, 'No labels to print'), h('p', {}, 'Add a part, and its label is ready here.'), button('Add a part', () => itemForm(), { kind: 'primary', key: 'add' }))];
   return [
     h('div', { class: 'part-top' }, backLink(one ? `#/part/${one.id}` : '#/parts', one ? one.name : 'All parts'), button('Print', () => window.print(), { kind: 'primary', key: 'print', disabled: !items.length })),
-    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, plural(items.length, 'label')), h('p', { class: 'quiet' }, 'Fits sheets of 30 address labels, 2⅝ × 1 inch. Print at 100% size.')),
-      h('label', { class: 'inline' }, h('span', {}, 'Labels already used on the sheet'), h('select', { key: 'used', onchange: event => { used = Number(event.target.value); refresh(); } }, Array.from({ length: PER_SHEET }, (_, index) => h('option', { value: index, selected: index === used }, index))))),
+    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, one ? 'Shelf label' : 'Shelf labels'), h('p', { class: 'page-sub' }, `${plural(items.length, 'label')}. Fits sheets of 30 address labels, 2⅝ × 1 inch. Print at 100% size.`)),
+      h('label', { class: 'inline' }, h('span', {}, 'Skip labels already used on this sheet'), h('select', { key: 'used', onchange: event => { used = Number(event.target.value); refresh(); } }, Array.from({ length: PER_SHEET }, (_, index) => h('option', { value: index, selected: index === used }, index))))),
     h('div', { class: 'label-sheets' }, sheets.map((sheet, index) => h('div', { class: 'paper label-paper', ...moves(`sheet-${index}`) }, sheet.map(item => (item ? label(item) : h('div', { class: 'bin-label blank' }))))))
   ];
 }

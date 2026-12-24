@@ -193,13 +193,17 @@ async function undoing(page) {
 /** Nothing large happens at once, and nothing of the visitor’s own is lost. */
 async function sampleAndOwn(page) {
   await open(page);
-  const menu = async () => { await page.locator('#more').click(); await page.getByText('Save or load a list').click(); await page.locator('.menu li').first().waitFor(); };
+  const menu = async () => { await page.locator('#more').click(); await page.getByText('Import, export and backup').click(); await page.locator('.menu li').first().waitFor(); };
   await page.locator('.sample').getByText('Start with your own').click();
   await page.locator('dialog').getByText('Cancel').click();
   await page.waitForTimeout(50);
   assert.equal(await page.locator('.part-row').count(), 16, 'asks first');
   await key(page, 'add').click();
   await page.keyboard.type('My part');
+  await page.keyboard.press('Enter');
+  await page.locator('dialog small', { hasText: 'How many do you have now? Enter 0 if none.' }).waitFor();
+  assert.equal(await focused(page), 'quantity', 'a blank count is asked for, not saved as none');
+  await page.keyboard.type('0');
   await page.keyboard.press('Enter');
   await shows(page, 'My part', 0);
   await menu();
@@ -257,7 +261,8 @@ async function addingParts(page) {
   const dialog = page.locator('dialog');
   assert.equal(await focused(page), 'name', 'typing starts in the first field');
   await dialog.locator('[type=submit]').click();
-  assert.equal(await dialog.locator('[aria-invalid]').count(), 1);
+  assert.equal(await dialog.locator('[aria-invalid]').count(), 2, 'the name and the count are both asked for');
+  assert.equal(await focused(page), 'name');
   await dialog.locator('[name=name]').fill('<b>Clamp</b>');
   await dialog.locator('[name=quantity]').fill('10');
   await dialog.getByText('More details').click();
@@ -353,7 +358,7 @@ async function shelves(page) {
   assert.equal(await page.locator('.spot').count(), 16);
   assert.equal(await page.locator('input[type=range]').count(), 0, 'shelves only show today');
   const today = await page.locator('.racks').innerText();
-  const lookBack = async () => { await page.locator('#more').click(); await page.getByText('What you used, last 90 days').click(); await page.locator('#past-day').waitFor(); };
+  const lookBack = async () => { await page.locator('#more').click(); await page.getByText('Usage, last 90 days').click(); await page.locator('#past-day').waitFor(); };
   const levels = () => page.locator('.spot-count').allInnerTexts();
   const now = await levels();
   await lookBack();
@@ -398,7 +403,7 @@ async function counting(page) {
 
 async function files(page) {
   await open(page);
-  const choose = async name => { await page.locator('#more').click(); await page.getByText('Save or load a list').click(); await page.locator('.menu').last().getByText(name, { exact: true }).click(); };
+  const choose = async name => { await page.locator('#more').click(); await page.getByText('Import, export and backup').click(); await page.locator('.menu').last().getByText(name, { exact: true }).click(); };
   const saved = async name => { const [file] = await Promise.all([page.waitForEvent('download'), choose(name)]); return fs.readFileSync(await file.path(), 'utf8'); };
   const pick = (name, text) => page.locator('dialog input[type=file]').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
   assert.match(await saved('Save the list'), /^\uFEFFname,sku,category,location,bin/, 'marked as UTF-8 for Excel');
@@ -453,6 +458,7 @@ async function emptyShop(page) {
   }
   await key(page, 'add').click();
   await page.keyboard.type('Bolt');
+  await page.locator('dialog [name=quantity]').fill('0');
   await page.keyboard.press('Enter');
   await shows(page, 'Bolt', 0);
   assert.equal(await page.getByText('sample parts').count(), 0);
@@ -487,6 +493,7 @@ async function refusedSave(page) {
   await shows(page, 'Coolant', 13);
   await key(page, 'add').click();
   await page.locator('dialog [name=name]').fill('Keep me');
+  await page.locator('dialog [name=quantity]').fill('3');
   await page.locator('dialog [type=submit]').click();
   await toast(page, 'Couldn’t save');
   assert.equal(await page.locator('dialog [name=name]').inputValue(), 'Keep me');
@@ -531,7 +538,7 @@ async function finishing(page) {
   await page.locator('.part-row').first().waitFor();
   assert.equal(await page.locator('.big-count').count(), 0, 'going back to the bare address shows the list');
   await page.locator('#more').click();
-  await page.getByText('Save or load a list').click();
+  await page.getByText('Import, export and backup').click();
   await page.locator('.menu').last().getByText('Start the sample over', { exact: true }).waitFor();
   await page.locator('.menu').last().getByText('Load a list', { exact: true }).click();
   await page.locator('dialog input[type=file]').setInputFiles({ name: 'parts.csv', mimeType: 'text/plain', buffer: Buffer.from('name,sku\nBolt,B-1') });

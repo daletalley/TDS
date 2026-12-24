@@ -6,9 +6,9 @@
 /* Uprights at the sides, a plank under every row of spots. */
 .frame { display: grid; grid-template-columns: repeat(var(--slots), minmax(0, 1fr)); padding: 0 10px; border-radius: 10px 10px 4px 4px; background: linear-gradient(90deg, #dcc7a3 0 10px, #f7f1e6 10px calc(100% - 10px), #dcc7a3 calc(100% - 10px)); }
 .spot { position: relative; display: grid; grid-template-rows: 112px auto auto; align-content: start; gap: 6px; min-width: 0; padding: 14px 8px 14px; color: inherit; text-decoration: none; }
+@media (hover: hover) { .spot:hover .spot-name { color: var(--accent); } }
 .frame .spot::after { content: ""; position: absolute; z-index: 1; inset: auto -10px 0; height: 10px; background: linear-gradient(#ead9bb, #d4bd96); box-shadow: 0 3px 4px -2px rgb(74 52 28 / .3); }
 .frame .spot:nth-child(n) { padding-bottom: 22px; }
-.spot:hover .spot-name { color: var(--accent); }
 .well { position: relative; display: grid; place-items: center; border-radius: 18px 18px 12px 12px; background: var(--sunk); box-shadow: var(--well); overflow: hidden; isolation: isolate; }
 .well .art { position: relative; z-index: 1; width: 72px; height: 72px; }
 .fill { position: absolute; inset: 0; --fill-c: var(--ok-fill); --stripe-c: var(--ok-stripe); --line-c: var(--ok-line); clip-path: inset(calc((1 - var(--fill, 0)) * 100%) 0 0); background: linear-gradient(var(--line-c), var(--line-c)) 0 calc((1 - var(--fill, 0)) * 100%) / 100% 3px no-repeat, repeating-linear-gradient(0deg, var(--fill-c) 0 14px, var(--stripe-c) 14px 15px); }

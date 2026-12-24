@@ -55,7 +55,9 @@ export function notify(message, action) {
   }
   toast(message, action);
   // Never on top of what was just pressed: someone taking three off the shelf presses the same button again.
-  const pressed = document.activeElement?.getBoundingClientRect();
+  // The sticky button at the bottom is the exception: the message already rises above it there.
+  const active = document.activeElement;
+  const pressed = active?.closest('.main-action') ? null : active?.getBoundingClientRect();
   document.querySelector('.toast').classList.toggle('high', pressed?.height < 200 && pressed.bottom > window.innerHeight - NEAR_BOTTOM);
   shownAt = Date.now();
 }

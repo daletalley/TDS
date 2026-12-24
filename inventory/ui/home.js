@@ -80,7 +80,7 @@ export function homePage() {
   }
   return [
     h('h1', { class: 'sr-only' }, 'Parts'),
-    hasSample(workspace) && h('p', { class: 'sample', ...moves('sample') }, h('span', { class: 'sample-tag' }, 'Sample shop'), h('span', {}, 'These are sample parts. '), h('button', { type: 'button', class: 'text-button', key: 'start-own', onclick: startOwn }, 'Start with your own')),
+    hasSample(workspace) && h('p', { class: 'sample', ...moves('sample') }, h('span', { class: 'sample-tag' }, 'Sample shop'), h('span', { class: 'sample-dot', 'aria-hidden': 'true' }, '·'), h('button', { type: 'button', class: 'text-button', key: 'start-own', onclick: startOwn }, 'Start with your own')),
     h('div', { class: 'home', keep: 'home' },
       // What needs ordering leads, and stays in view beside the list on a wide screen.
       h('div', { class: 'home-rail', keep: 'home-rail' },
