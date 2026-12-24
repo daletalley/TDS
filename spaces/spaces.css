@@ -247,3 +247,11 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 }
 /* On a phone the empty space keeps its Add button clear of the bottom bar and any message above it. */
 @media (max-width: 599px) { .blank .blocks { --cell: 64px; } }
+/* Phones: every space fits in the row. Tabs are a touch smaller, and Edit is a round pencil beside them. */
+@media (max-width: 600px) {
+  .tab-name { font-size: 20px; } .tab { padding-inline: 5px; }
+  .strip { gap: 4px; padding-right: 14px; mask-image: linear-gradient(to left, transparent 2px, #000 30px); -webkit-mask-image: linear-gradient(to left, transparent 2px, #000 30px); }
+  #space-menu { width: 44px; min-width: 44px; padding: 0; justify-content: center; border-radius: 50%; margin-left: 0; }
+  #space-menu > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 360px) { .tab-name { font-size: 19px; } .tab { padding-inline: 5px; } }
