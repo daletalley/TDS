@@ -118,9 +118,10 @@ export function createDialogs({ getData, change, isDark, revealTile, addTile, ad
       const data = getData();
       const selected = folder ? spaces.colorOf(data, folder) : spaces.nextColor(data);
       formDialog({
-        title: folder ? 'Edit space' : 'New space', typing: !folder, submitLabel: folder ? 'Save changes' : 'Create space',
+        // Named after the menu row that opens it, so the words carry through.
+        title: folder ? 'Rename or change color' : 'New space', typing: !folder, submitLabel: folder ? 'Save changes' : 'Create space',
         fields: () => [
-          field('Name', input('name', { maxlength: 60, value: folder?.name ?? '' })),
+          field('Name', input('name', { maxlength: 60, value: folder?.name ?? '', placeholder: 'e.g. Taxes' })),
           h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Color'), h('div', { class: 'worlds' }, radios('color', WORLD_KEYS.map(key => { const colors = world(key, isDark()); return { value: key, label: worldLabel(key), face: h('span', { class: 'world-chip', style: { background: colors.page } }, colors.tiles.slice(0, 4).map(tile => h('i', { style: { background: tile.face } }))) }; }), selected))),
           placeField(data.folders, folder)
         ],
@@ -138,7 +139,7 @@ export function createDialogs({ getData, change, isDark, revealTile, addTile, ad
         const row = entry => {
           const entryId = spaces.deletedId(entry);
           const name = entry.folder?.name ?? spaces.titleOf(entry.tile);
-          return h('li', {}, h('div', {}, h('strong', { class: 'truncate' }, name), h('span', { class: 'muted' }, `${entry.folder ? `Space with ${plural(entry.folder.links.length, 'tile')}` : `From ${entry.folderName || 'a space'}`}, ${when(entry.at)}`)),
+          return h('li', {}, h('div', {}, h('strong', { class: 'truncate' }, name), h('span', { class: 'muted' }, `${entry.folder ? (entry.folder.links.length ? `Space with ${plural(entry.folder.links.length, 'tile')}` : 'Empty space') : `From ${entry.folderName || 'a space'}`}, ${when(entry.at)}`)),
             button('Put back', async () => {
               if (!await change(data => spaces.restoreDeleted(data, entryId), `${name} is back.`)) return;
               close();
@@ -150,7 +151,8 @@ export function createDialogs({ getData, change, isDark, revealTile, addTile, ad
           samples.length > 0 && h('details', { class: 'deleted-samples' }, h('summary', { key: 'deleted-samples' }, `Sample tiles (${samples.length})`),
             button('Put them all back', async () => { if (await change(data => samples.reduce((next, entry) => spaces.restoreDeleted(next, spaces.deletedId(entry)), data), 'Sample tiles are back.')) close(); }, { key: 'restore-samples' }),
             h('ul', { class: 'deleted' }, samples.map(row))),
-          h('footer', { class: 'dialog-foot' }, entries.length > 0 && button('Clear this list', async () => { if (await change(spaces.forgetDeleted, 'List cleared.')) refresh(); }, { kind: 'quiet push', key: 'clear-deleted' }), button('Close', close, { key: 'deleted-close' }))];
+          // The X closes it. Clearing can't be undone from here, so it looks like what it is.
+          entries.length > 0 && h('footer', { class: 'dialog-foot' }, button('Clear this list', async () => { if (await change(spaces.forgetDeleted, 'List cleared.')) refresh(); }, { kind: 'quiet danger', key: 'clear-deleted' }))];
       } });
     },
     /** A button for the browser's own bookmarks bar. The page goes in the part of the address that is never sent to a server. */

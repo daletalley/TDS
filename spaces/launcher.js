@@ -23,17 +23,21 @@ export function createLauncher({ getData, isDark, opened, goTo, add }) {
     const glide = createSpring({ y: 0, h: 0 }, ({ y, h: high }) => { pill.style.transform = `translateY(${y.toFixed(1)}px)`; pill.style.height = `${high.toFixed(1)}px`; }, { speed: 44, give: .12, near: .1 });
     let rows = new Map(); // What a row shows → its element.
     const hint = h('p', { class: 'launch-hint', role: 'status' });
+    // Names what the list is before any words are typed. Once there are words, the rows speak for themselves.
+    const heading = h('p', { class: 'launch-heading', id: 'launch-heading' });
 
     const act = result => {
       if (result.type !== 'tile' || !result.tile.url) dialog.close();
       if (result.type === 'space') goTo(result.folder.id);
       else if (result.type === 'add') add(result.source);
+      else if (result.type === 'open') window.open(result.url, '_blank', 'noopener');
       else if (result.type === 'web') window.open(`https://duckduckgo.com/?q=${encodeURIComponent(result.query)}`, '_blank', 'noopener');
       else if (!result.tile.url) goTo(result.folder.id, result.tile.id);
       else { window.open(result.tile.url, spaces.isEmail(result.tile.url) ? '_self' : '_blank', 'noopener'); opened(result.tile.id); dialog.close(); }
     };
     const rowFace = ({ type, tile, folder, source, count, query: words }) => {
       if (type === 'add') return [h('span', { class: 'chip' }, icon('plus')), h('span', { class: 'row-name' }, count > 1 ? `Add ${count} links` : `Add ${spaces.parseLines(source)[0].title || spaces.domainOf(spaces.parseLines(source)[0].url)}`), h('span', { class: 'row-note' }, `to ${spaces.activeFolder(getData())?.name ?? 'a new space'}`)];
+      if (type === 'open') return [h('span', { class: 'chip' }, icon('external')), h('span', { class: 'row-name' }, `Open ${spaces.domainOf(source)}`), h('span', { class: 'row-note' }, 'in a new tab')];
       if (type === 'web') return [h('span', { class: 'chip' }, icon('search')), h('span', { class: 'row-name' }, `Search the web for “${words}”`), h('span', { class: 'row-note web-note' }, 'DuckDuckGo')];
       const colors = world(spaces.colorOf(getData(), folder), isDark());
       const title = type === 'space' ? folder.name : spaces.titleOf(tile);
@@ -46,13 +50,20 @@ export function createLauncher({ getData, isDark, opened, goTo, add }) {
     };
     const draw = () => {
       results = launch(getData(), query);
+      // A pasted web address can also just be visited, without saving it.
+      const pasted = results[0]?.type === 'add' && results[0].count === 1 && spaces.safeUrl(results[0].source);
+      if (pasted && !spaces.isEmail(pasted)) results.splice(1, 0, { type: 'open', url: pasted, source: pasted });
       active = Math.min(active, Math.max(0, results.length - 1));
       showRows();
-      const found = results.filter(result => result.type === 'tile' || result.type === 'space').length;
-      hint.textContent = results[0]?.type === 'add' ? '' : query.trim() ? (found ? `${found} found` : 'Nothing in your spaces matches. Try fewer letters.') : results.some(result => result.tile.lastOpened) ? 'Links you open most' : results.length ? 'Some of your links' : 'Nothing saved yet';
+      const found = results.some(result => result.type === 'tile' || result.type === 'space');
+      const typed = Boolean(query.trim());
+      heading.textContent = typed ? '' : results.some(result => result.tile.lastOpened) ? 'Links you open most' : results.length ? 'Some of your links' : '';
+      heading.hidden = !heading.textContent;
+      if (heading.hidden) list.removeAttribute('aria-labelledby'); else list.setAttribute('aria-labelledby', 'launch-heading');
+      hint.textContent = results[0]?.type === 'add' ? '' : typed ? (found ? '' : 'Nothing in your spaces matches. Try fewer letters.') : results.length ? '' : 'Nothing saved yet. Paste a link here to add it.';
       box.setAttribute('aria-activedescendant', results.length ? `launch-${active}` : '');
     };
-    const keyOf = ({ type, tile, folder }) => `${type} ${tile?.id ?? folder?.id ?? ''}`;
+    const keyOf = ({ type, tile, folder, url }) => `${type} ${tile?.id ?? folder?.id ?? url ?? ''}`;
     /** Results that still match stay and slide to their new place. The rest fade out under them. */
     function showRows() {
       const known = rows, opening = !known.size, high = list.offsetHeight;
@@ -111,7 +122,7 @@ export function createLauncher({ getData, isDark, opened, goTo, add }) {
       if (event.key === 'Enter') { event.preventDefault(); act(results[active]); }
     });
     dialog = openDialog({ label: 'Search', className: 'launcher', build: ({ close }) => [
-      h('div', { class: 'launch-head' }, icon('search'), box, h('button', { type: 'button', class: 'launch-close', onclick: close }, 'Close')), list, hint
+      h('div', { class: 'launch-head' }, icon('search'), box, h('button', { type: 'button', class: 'launch-close', onclick: close }, 'Close')), heading, list, hint
     ] });
     dialog.element.addEventListener('close', () => { dialog = null; });
     draw();

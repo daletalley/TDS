@@ -49,7 +49,8 @@
 .tile-menu { position: absolute; z-index: 2; top: 8px; right: 8px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--face) 82%, transparent); color: var(--ink); }
 .tile-menu:hover { background: color-mix(in srgb, var(--ink) 16%, var(--face)); }
 .grip { position: absolute; z-index: 2; right: 0; bottom: 0; width: 34px; height: 34px; cursor: nwse-resize; touch-action: none; }
-.grip::after { content: ""; position: absolute; right: 9px; bottom: 9px; width: 12px; height: 12px; border: solid var(--ink); border-width: 0 3px 3px 0; border-radius: 0 0 10px; }
+/* Two short diagonal strokes in the corner, the usual sign for "drag to resize" (a curved corner read as a spinner). */
+.grip::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 13px; height: 13px; opacity: .7; background: linear-gradient(135deg, transparent calc(50% - 1.250px), var(--ink) calc(50% - 1.250px) calc(50% + 1.250px), transparent calc(50% + 1.250px)), linear-gradient(135deg, transparent calc(80% - 1.250px), var(--ink) calc(80% - 1.250px) calc(80% + 1.250px), transparent calc(80% + 1.250px)); }
 @media (hover: hover) and (pointer: fine) {
   .tile-menu { opacity: .62; background: none; }
   .grip { opacity: 0; }
@@ -73,9 +74,9 @@
 .list-head { flex: none; padding-right: 30px; }
 .list-head .tile-meta { flex: none; }
 .list-items { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0 -6px; padding: 0 6px; position: relative; overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; }
-.item { display: flex; flex: none; align-items: center; gap: 10px; min-height: 32px; font-size: var(--text); font-weight: 550; line-height: 1.25; cursor: pointer; }
-.item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[data-size=large] .item, [data-size=tall] .item { align-items: flex-start; padding-block: 5px; } [data-size=tall] .item span { white-space: normal; }
+/* The whole row is the tick: at least 44px tall. Words wrap onto a second line before they are cut, and the circle stays by the first. */
+.item { display: flex; flex: none; align-items: flex-start; gap: 10px; min-height: 44px; padding-block: 12px; font-size: var(--text); font-weight: 550; line-height: 1.25; cursor: pointer; }
+.item > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; white-space: normal; }
 .item input { flex: none; appearance: none; width: 20px; height: 20px; margin: 0; border: 2px solid var(--muted); border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
 .item { --tick: 0; --struck: 0; } .item:has(:checked) { --tick: 1; --struck: 1; }
 /* The tick is drawn down its short stroke, then up the long one. */
@@ -102,6 +103,8 @@
 .rename::selection { background: var(--face); color: var(--ink); }
 .shell .rename-hint { position: relative; z-index: 3; display: inline-block; margin: 0 0 4px -8px; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: var(--face); font-size: 12px; font-weight: 650; line-height: 1.3; }
 [data-size=wide] .list-head { display: flex; align-items: baseline; gap: 10px; }
+/* While a new checklist is named, the field takes the whole line. */
+.shell .list-head:has(.rename) { display: block; padding-right: 34px; }
 
 /* Clock */
 .tile .clock { overflow: visible; }
@@ -144,7 +147,7 @@
   .tile[data-size=wide][data-kind=link] .tile-meta { font-size: var(--text-small); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .tile .tile-meta { font-size: var(--text-small); }
   .shell .note { padding-right: 28px; } [data-size=small] .note { font-size: var(--text); } [data-length=short]:not([data-size=small]) .note { font-size: var(--text); } .shell .note:focus { font-size: var(--text); }
-  .list-head { padding-right: 28px; } .item { gap: 9px; min-height: 44px; } [data-size] .item { align-items: center; padding-block: 0; }
+  .list-head { padding-right: 28px; } .item { gap: 9px; }
   .shell .list-add, .list-more, .list-save { min-height: 44px; }
   .list-head, [data-size] .list-head { display: flex; align-items: baseline; gap: 10px; }
   [data-size=large][data-kind=list] .tile-body { gap: 4px; padding-bottom: 8px; }

@@ -11,7 +11,12 @@ export const blocks = tiles => h('div', { class: 'blocks', 'aria-hidden': 'true'
 /* Icons the shared set doesn't have. */
 const GLYPHS = {
   dots: '<circle cx="5" cy="12" r="1.100"/><circle cx="12" cy="12" r="1.100"/><circle cx="19" cy="12" r="1.100"/>',
-  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>'
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+  // An arrow into another place: moving, not opening.
+  move: '<path d="M3.500 12h12M11 7l5 5-5 5M20.500 5v14"/>',
+  // A screen with an arrow coming down into it: putting the app on this device.
+  install: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M12 7v7m0 0-3-3m3 3 3-3M10 18h4"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.650 1.650 0 0 0 .33 1.820l.06.06a2 2 0 1 1-2.830 2.830l-.06-.06a1.650 1.650 0 0 0-1.820-.33 1.650 1.650 0 0 0-1 1.510V21a2 2 0 1 1-4 0v-.09A1.650 1.650 0 0 0 9 19.400a1.650 1.650 0 0 0-1.820.33l-.06.06a2 2 0 1 1-2.830-2.830l.06-.06a1.650 1.650 0 0 0 .33-1.820 1.650 1.650 0 0 0-1.510-1H3a2 2 0 1 1 0-4h.09A1.650 1.650 0 0 0 4.600 9a1.650 1.650 0 0 0-.33-1.820l-.06-.06a2 2 0 1 1 2.830-2.830l.06.06a1.650 1.650 0 0 0 1.820.33H9a1.650 1.650 0 0 0 1-1.510V3a2 2 0 1 1 4 0v.09a1.650 1.650 0 0 0 1 1.510 1.650 1.650 0 0 0 1.820-.33l.06-.06a2 2 0 1 1 2.830 2.830l-.06.06a1.650 1.650 0 0 0-.33 1.820V9a1.650 1.650 0 0 0 1.510 1H21a2 2 0 1 1 0 4h-.09a1.650 1.650 0 0 0-1.510 1Z"/>'
 };
 export function glyph(name) {
   const svg = icon('plus');
@@ -174,11 +179,11 @@ function listView(tile, { toggleItem, addItem }) {
 }
 
 /** Put a name field over a tile's title. Saves on Enter or on leaving the field, and Escape keeps the old name. */
-export function nameField(element, tile, { save, pasted }) {
+export function nameField(element, tile, { save, pasted, done, hint: words = 'Tile name' }) {
   const title = element.querySelector('.tile-title');
   if (!title) return;
-  const field = h('input', { class: 'rename', type: 'text', 'aria-label': `Name for ${tile.title}`, maxlength: 120, value: tile.title, enterkeyhint: 'done', placeholder: 'Name this tile' });
-  const hint = h('span', { class: 'rename-hint', 'aria-hidden': 'true' }, 'Tile name');
+  const field = h('input', { class: 'rename', type: 'text', 'aria-label': `Name for ${spaces.titleOf(tile)}`, maxlength: 120, value: tile.title, enterkeyhint: 'done', placeholder: 'Name this tile' });
+  const hint = h('span', { class: 'rename-hint', 'aria-hidden': 'true' }, words);
   let finished = false;
   const finish = keep => {
     if (finished) return;
@@ -195,7 +200,7 @@ export function nameField(element, tile, { save, pasted }) {
     if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
     event.preventDefault(); event.stopPropagation();
     finish(event.key === 'Enter');
-    title.focus({ preventScroll: true });
+    if (done) done(); else title.focus({ preventScroll: true });
   });
   // Someone pasting links one after another is adding the next one, not naming this one.
   field.addEventListener('paste', event => {
@@ -250,9 +255,16 @@ export function setClock(element, tile, now = new Date()) {
 }
 
 const VIEWS = { link: linkView, note: noteView, list: listView, clock: clockView };
+/** What a tile's options button is called. A note says it is one, and its first line loses trailing punctuation, so it reads as a name. */
+const KIND_WORDS = { note: 'note', list: 'checklist' };
+export function optionsLabel(tile) {
+  const title = spaces.titleOf(tile).replace(/[\s:;,.!?–—-]+$/u, '') || spaces.titleOf(tile);
+  const kind = KIND_WORDS[spaces.kindOf(tile)];
+  return kind ? `Options for ${kind} “${title}”` : `Options for ${title}`;
+}
 export const tileBody = (tile, actions) => [
   ...VIEWS[spaces.kindOf(tile)](tile, actions),
-  h('button', { type: 'button', class: 'tile-menu', key: `menu-${tile.id}`, 'aria-label': `Options for ${spaces.titleOf(tile)}`, 'aria-haspopup': 'dialog', onclick: event => actions.menu(tile.id, event.currentTarget) }, glyph('dots')),
+  h('button', { type: 'button', class: 'tile-menu', key: `menu-${tile.id}`, 'aria-label': optionsLabel(tile), 'aria-haspopup': 'dialog', onclick: event => actions.menu(tile.id, event.currentTarget) }, glyph('dots')),
   h('span', { class: 'grip', 'aria-hidden': 'true' })
 ];
 
@@ -284,7 +296,7 @@ export function patchBody(body, tile, before, actions) {
   }
   const title = body.querySelector('.list-head .tile-title');
   if (title && title.textContent !== spaces.titleOf(tile)) swapText(title, spaces.titleOf(tile));
-  options.setAttribute('aria-label', `Options for ${spaces.titleOf(tile)}`);
+  options.setAttribute('aria-label', optionsLabel(tile));
   body.querySelector('.list-add')?.setAttribute('aria-label', `Add to ${spaces.titleOf(tile)}`);
   return true;
 }

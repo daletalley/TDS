@@ -141,7 +141,7 @@ const updateFolder = (data, folderId, change) => ({ ...data, folders: withOrder(
 
 export function saveFolder(data, { name, color }, folderId) {
   const clean = text(name, 60);
-  if (!clean) throw new Error('Give the space a name.');
+  if (!clean) throw new Error('Type a name for the space, like Taxes or Home.');
   const picked = WORLD_KEYS.includes(color) ? color : null;
   if (folderId) return updateFolder(data, folderId, () => ({ name: clean, ...(picked && { color: picked }) }));
   const folder = { id: id(), name: clean, emoji: '', createdAt: Date.now(), color: picked ?? unusedColor(data), links: [] };
@@ -252,7 +252,7 @@ export function saveLink(data, input, linkId) {
   if (!folder) throw new Error('Choose a space.');
   const named = text(input.title, 120);
   const others = folder.links.filter(tile => tile.id !== linkId);
-  const fields = { title: named || guessName(others, url), url, ...(input.notes !== undefined && { notes: input.notes }), ...(input.mark !== undefined && { mark: input.mark }) };
+  const fields = { title: named || guessName(others, url, { readable: input.readable }), url, ...(input.notes !== undefined && { notes: input.notes }), ...(input.mark !== undefined && { mark: input.mark }) };
   if (!linkId) return addTile(data, folder.id, { ...fields, id: input.id });
   refuseRepeat(folder, url, linkId);
   const next = patchTile(data, linkId, fields);
@@ -260,11 +260,11 @@ export function saveLink(data, input, linkId) {
 }
 export const markOpened = (data, linkIds) => ({ ...data, folders: data.folders.map(folder => ({ ...folder, links: folder.links.map(tile => (linkIds.includes(tile.id) ? { ...tile, lastOpened: Date.now(), opens: (tile.opens ?? 0) + 1 } : tile)) })) });
 
-export function addLines(data, folderId, source) {
+export function addLines(data, folderId, source, { readable = false } = {}) {
   let added = 0;
   const skipped = [];
   for (const entry of parseLines(source)) {
-    try { data = saveLink(data, { title: entry.title, url: entry.url, folderId }); added += 1; } catch { skipped.push(entry.line); }
+    try { data = saveLink(data, { title: entry.title, url: entry.url, folderId, readable }); added += 1; } catch { skipped.push(entry.line); }
   }
   return { data, added, skipped };
 }

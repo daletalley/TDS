@@ -125,7 +125,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     .round:hover:not(:active) { translate: 0 -1px; }
-    #add:hover .icon, #new-space:hover .icon, .first .button:hover .icon, .blank .button:hover .icon { rotate: 90deg; }
+    #add:hover .icon, #new-space:hover .icon, .first .button:hover .icon, .blank .slot:hover .icon { rotate: 90deg; }
     #space-menu:hover .icon { rotate: -14deg; translate: 0 -1px; }
     .find:hover .icon { scale: 1.12; rotate: -8deg; }
     .home-arrow:hover svg { translate: 0 -2px; }

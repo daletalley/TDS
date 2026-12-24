@@ -48,7 +48,7 @@ textarea.address { field-sizing: content; min-height: 46px; max-height: 8em; res
 .menu :focus-visible, .dialog :focus-visible { outline: 2.500px solid var(--brand); outline-offset: 2px; }
 
 .launcher { width: min(640px, calc(100vw - 32px)); margin-top: calc(12 * var(--vh1, 1vh)); border-radius: 30px; overflow: hidden; }
-.launcher[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.launcher[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .launch-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 24px; } .launch-head .icon { width: 24px; height: 24px; }
 .launcher .launch-input { flex: 1; min-height: 60px; padding: 0; border: 0 !important; background: none; font-size: var(--text-title); font-weight: 600; letter-spacing: -.02em; min-width: 0; text-overflow: ellipsis; } .launcher .launch-input:focus { outline: 0; }
 .launch-input::placeholder { color: var(--muted); opacity: 1; }
@@ -63,6 +63,8 @@ textarea.address { field-sizing: content; min-height: 46px; max-height: 8em; res
 .row-site { margin-left: 10px; font-size: var(--text-small); font-weight: 500; opacity: .78; }
 .row-note { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-small); font-weight: 600; } .row-note .dot { margin-right: 7px; }
 .launch-hint { padding: 12px 24px 16px; font-size: var(--text); color: var(--muted); }
+.launch-heading[hidden] { display: none; }
+.launch-heading { padding: 2px 24px 8px; font-size: var(--text-small); font-weight: 700; color: var(--muted); }
 .toast { font-size: var(--text); border-radius: 24px; background: #17121f; } .toast button { min-height: 32px; color: #ffd166; }
 
 @media (max-width: 800px) {

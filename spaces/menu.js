@@ -2,7 +2,7 @@
 import { h, button, icon, render, toast } from '../app-kit/ui.js';
 import * as spaces from './domain.js';
 import { world } from './palette.js';
-import { glyph } from './tile-views.js';
+import { glyph, optionsLabel } from './tile-views.js';
 import { play, GLIDE } from './springs.js';
 
 let open = null;
@@ -86,7 +86,7 @@ const choice = (label, pressed, onclick, key, face = label) => h('button', { typ
 const choices = (label, ...children) => h('div', { class: 'menu-choices', role: 'group', 'aria-label': label }, children);
 /** A row that opens its choices underneath, so the menu starts short. Opening one closes the other, and the menu grows to fit. */
 const drawer = (label, name, opened, toggle, ...children) => [
-  h('button', { type: 'button', class: 'button row', key: name, 'aria-expanded': String(opened), onclick: toggle }, icon(name === 'size' ? 'overview' : 'external'), h('span', {}, label), icon('down')),
+  h('button', { type: 'button', class: 'button row', key: name, 'aria-expanded': String(opened), onclick: toggle }, name === 'size' ? icon('overview') : glyph('move'), h('span', {}, label), icon('down')),
   h('div', { class: 'drawer-inside', inert: !opened, 'data-drawer': name }, children)];
 function openDrawer(menu, name, place) {
   const drawers = [...menu.querySelectorAll('.drawer-inside')];
@@ -118,7 +118,8 @@ export function addMenu(anchor, { dialogs, folder, addTile, tiles = [] }) {
       h('div', { class: 'menu-rows' },
         kind('add-link', icon('link'), 'Link', 'A website you visit often', () => dialogs.link(folder), wear(2)),
         kind('add-note', icon('edit'), 'Note', 'A few lines to keep in sight', () => addTile({ kind: 'note', text: '' }), wear(4)),
-        kind('add-list', icon('check'), 'Checklist', 'Things to tick off', () => addTile({ kind: 'list', title: 'Checklist', items: [] }), wear(3)),
+        // A new checklist starts one row tall where the board is wide, so it isn't a big empty block. On a phone a tall one is the narrow one.
+        kind('add-list', icon('check'), 'Checklist', 'Things to tick off', () => addTile({ kind: 'list', title: 'Checklist', items: [], ...(matchMedia('(min-width: 632px)').matches && { size: 'wide' }) }), wear(3)),
         kind('add-clock', glyph('clock'), 'Clock', 'The time somewhere else', () => dialogs.clock(folder), wear(1)))];
   });
 }
@@ -129,7 +130,7 @@ const SIZE_LABELS = { small: 'Small', wide: 'Wide', tall: 'Tall', large: 'Large'
 export function tileMenu(anchor, tileId, { getData, change, sizeIsFixed, edit, travelTo }) {
   const find = () => spaces.findTile(getData(), tileId);
   let opened = null;
-  openMenu(anchor, `Options for ${spaces.titleOf(find().tile)}`, ({ close, unfold }) => {
+  openMenu(anchor, optionsLabel(find().tile), ({ close, unfold }) => {
     const found = find();
     if (!found) return null;
     const { tile, folder } = found;
@@ -166,7 +167,7 @@ export function spaceMenu(anchor, folder, { getData, change, dialogs }) {
     if (!found) return null;
     const links = found.links.filter(tile => tile.url && !spaces.isEmail(tile.url));
     const then = run => () => { close(); run(); };
-    return [h('div', { class: 'menu-rows' },
+    return [h('p', { class: 'menu-title', 'aria-hidden': 'true' }, found.name), h('div', { class: 'menu-rows' },
       row('Rename or change color', then(() => dialogs.folder(found)), { icon: 'edit', key: 'edit-space' }),
       row('Open all links', then(() => openLinks(links, change)), { icon: 'external', key: 'open-all', disabled: !links.length }),
       // A whole space goes in one tap, so the first tap only says what will go; the second does it.
@@ -191,7 +192,7 @@ export function appMenu(anchor, { getData, change, dialogs, backup }) {
       h('div', { class: 'menu-rows' },
         row('Recently deleted', then(dialogs.deleted), { icon: 'undo', key: 'deleted' }),
         row('Backup and restore', then(backup), { icon: 'download', key: 'backup', id: 'backup' }),
-        window.TDSShell?.canInstall() && row('Install app', then(() => window.TDSShell.install()), { icon: 'plus', key: 'install' }),
+        window.TDSShell?.canInstall() && h('button', { type: 'button', class: 'button row', key: 'install', onclick: then(() => window.TDSShell.install()) }, glyph('install'), h('span', {}, 'Install app')),
         matchMedia('(hover: hover) and (min-width: 801px)').matches && row('Save pages as you browse', then(dialogs.savePages), { icon: 'link', key: 'save-pages' }),
         row('Keyboard shortcuts', then(dialogs.shortcuts), { icon: 'columns', kind: 'keys-row', key: 'shortcuts' }))
     ];

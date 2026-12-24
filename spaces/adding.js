@@ -10,20 +10,21 @@ export function createAdding({ getData, change, say, currentId, revealTile, boar
 
   async function addTile(tile) {
     const tileId = crypto.randomUUID();
-    const add = (data, folderId) => (tile.url ? spaces.saveLink(data, { ...tile, folderId, id: tileId }) : spaces.addTile(data, folderId, { ...tile, id: tileId }));
+    const add = (data, folderId) => (tile.url ? spaces.saveLink(data, { ...tile, folderId, id: tileId, readable: true }) : spaces.addTile(data, folderId, { ...tile, id: tileId }));
     if (!await change(into(currentId(), add), tile.url && `Link added to ${spaceNamed(currentId())}.`, tile.url ? {} : { label: `${{ note: 'Note', list: 'Checklist', clock: 'Clock' }[tile.kind]} added` })) return false;
-    revealTile(tileId, { write: !tile.url });
+    // A new checklist asks for its name first. Enter then moves on to its first item.
+    if (tile.kind === 'list') { revealTile(tileId); board.nameList(tileId); } else revealTile(tileId, { write: !tile.url });
     return true;
   }
 
   /** Add addresses, one per line. `name` opens the new tile's name for typing when there is just one. */
   async function addAddresses(source, { folderId = currentId(), name = false } = {}) {
     const known = new Set(getData().folders.flatMap(folder => folder.links.map(tile => tile.id)));
-    const { added, skipped } = into(folderId, (data, target) => spaces.addLines(data, target, source))(getData());
+    const { added, skipped } = into(folderId, (data, target) => spaces.addLines(data, target, source, { readable: true }))(getData());
     const place = spaceNamed(folderId);
     if (!added) { say(`Already saved in ${place}.`); return; }
     const repeats = skipped.length ? ` ${skipped.length} skipped, already there or not an address.` : '';
-    if (!await change(into(folderId, (data, target) => spaces.addLines(data, target, source).data), `${plural(added, 'link')} added to ${place}.${repeats}`)) return;
+    if (!await change(into(folderId, (data, target) => spaces.addLines(data, target, source, { readable: true }).data), `${plural(added, 'link')} added to ${place}.${repeats}`)) return;
     const arrived = getData().folders.flatMap(folder => folder.links).filter(tile => !known.has(tile.id));
     if (!arrived.length) return;
     board.welcome(arrived[0].id);
@@ -44,7 +45,7 @@ export function createAdding({ getData, change, say, currentId, revealTile, boar
     history.replaceState(null, '', location.pathname);
     const wanted = getData().folders.find(folder => folder.id === params.get('space'))?.id ?? currentId();
     const tileId = crypto.randomUUID();
-    const save = into(wanted, (data, folderId) => spaces.selectFolder(spaces.saveLink(data, { url: params.get('addUrl'), title: params.get('addTitle') ?? '', folderId, id: tileId }), folderId));
+    const save = into(wanted, (data, folderId) => spaces.selectFolder(spaces.saveLink(data, { url: params.get('addUrl'), title: params.get('addTitle') ?? '', folderId, id: tileId, readable: true }), folderId));
     try { save(getData()); } catch (error) { say(error.message); return; }
     if (await change(save, `Saved to ${spaceNamed(wanted)}.`)) board.welcome(tileId);
   }
