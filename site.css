@@ -282,3 +282,37 @@ body:not(.home) {
 @media (min-width: 2200px) { html { zoom: 1.2; --vw: calc(100vw / 1.2); --vh1: calc(1vh / 1.2); --svh1: calc(1svh / 1.2); --dvh1: calc(1dvh / 1.2); --lvh1: calc(1lvh / 1.2); } }
 @media (min-width: 2700px) { html { zoom: 1.45; --vw: calc(100vw / 1.45); --vh1: calc(1vh / 1.45); --svh1: calc(1svh / 1.45); --dvh1: calc(1dvh / 1.45); --lvh1: calc(1lvh / 1.45); } }
 @media (min-width: 3300px) { html { zoom: 1.8; --vw: calc(100vw / 1.8); --vh1: calc(1vh / 1.8); --svh1: calc(1svh / 1.8); --dvh1: calc(1dvh / 1.8); --lvh1: calc(1lvh / 1.8); } }
+
+/* ==========================================================================
+   Audit pass (Dec 24)
+   ========================================================================== */
+/* Nav jumps and form validation never tuck a heading under the floating bar. */
+section[id], [id$="-title"] { scroll-margin-top: calc(var(--bar-h) + var(--bar-top) + var(--safe-t) + 16px); }
+/* Card and section headings never leave one word alone on the last line. */
+h1, h2, h3 { text-wrap: balance; }
+
+/* The menu sheet: a quiet label over the other pages; no second Call row (the bar already has Call); the page behind dims. */
+.tds-nav__group { display: none; }
+@media (max-width: 1023px) {
+  .js .tds-nav .tds-nav__group { display: block; margin: 12px 12px 2px; padding-top: 14px; border-top: 1px solid var(--rule); font: 600 .75rem/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+  .js .tds-nav .tds-nav__group + .tds-nav__more { margin-top: 0; border-top: 0; border-radius: 10px; padding-top: 0; min-height: 48px; }
+  .js .tds-nav a.tds-nav__more[href^="tel:"] { display: none; }
+  .js body::after { content: ""; position: fixed; z-index: 40; inset: 0; background: rgba(20, 19, 17, .32); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--t-menu) var(--ease), visibility 0s linear var(--t-menu); }
+  .js.menu-open body::after { opacity: 1; visibility: visible; transition: opacity var(--t-menu) var(--ease), visibility 0s; }
+}
+
+/* One inline text link, everywhere a link sits inside a sentence: ink coloured, underlined, a full 44px tap area. */
+:where(main) p > a:not([class]), .text-link, .lost-else a {
+  color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .22em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  padding-block: 12px; margin-block: -12px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+@media (hover: hover) { :where(main) p > a:not([class]):hover, .text-link:hover, .lost-else a:hover { text-decoration-color: currentColor; } }
+
+/* Footer: Snake's squares stay inside the page width, not out at the screen edge. */
+.tds-foot .hero-ambient { right: max(0px, calc((100% - var(--max)) / 2)); }
+/* Phones: the two link lists side by side, then how to reach me on its own row. */
+@media (max-width: 599px) { .tds-foot__grid > div.tds-foot__col { grid-column: 1 / -1; } }
+.tds-foot__col a { white-space: nowrap; }
+/* One page width everywhere: the subpages line up with the homepage and the bar at every screen size. */
+:root { --tds-content: calc(var(--max) - 2 * 72px); }

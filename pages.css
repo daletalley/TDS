@@ -168,7 +168,7 @@
 .policy-sheet { padding: clamp(36px,5vw,72px) 0 clamp(72px,9vw,130px); border-radius: 36px 36px 0 0; background: #fff; }
 .policy section { position: relative; display: grid; grid-template-columns: minmax(0,.62fr) minmax(0,1fr); gap: 18px clamp(32px,5vw,80px); padding: clamp(28px,3.4vw,48px) 0 clamp(32px,4vw,60px); } .policy section::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: var(--ink); transform-origin: 0 0; }
 .policy h2 { font-size: var(--t3); line-height: 1.08; letter-spacing: -.03em; } .policy section p { max-width: 36em; margin: 0 0 1.1em; font-size: var(--t5); line-height: 1.6; text-wrap: pretty; } .policy section p:last-child { margin: 0; }
-.policy .text-link { display: inline; min-height: 0; font-size: inherit; text-decoration-color: currentColor; text-decoration-thickness: 2px; transition: text-underline-offset .3s var(--tds-ease); } .policy .text-link:hover { text-underline-offset: 8px; }
+.policy .text-link { display: inline; min-height: 0; font-size: inherit; }
 .policy section::before { animation: rule-in 1.1s .15s var(--slow) backwards; } .policy section + section::before { animation-delay: .35s; } @keyframes rule-in { from { transform: scaleX(0); } }
 @media (max-width: 760px) { .policy section { grid-template-columns: minmax(0,1fr); } }
 
@@ -272,3 +272,64 @@
 .quick-quote h2 { font-size: clamp(44px,5.2vw,76px); }
 @media (max-width: 480px) { .quick-quote__grid { padding: 26px 20px; } .quick-quote .needs__set span { font-size: .9rem; white-space: nowrap; } .quick-quote .needs__set input:checked + span::before { width: 10px; height: 6px; margin-right: 6px; } }
 .quick-quote .quick-quote__intro p { margin-left: 0; margin-right: 0; font-weight: 450; letter-spacing: 0; } .quick-quote .quick-quote__intro > p:first-of-type { margin-top: 18px; } .quick-quote .quick-quote__small { margin-top: 12px; }
+
+/* ==========================================================================
+   Audit pass (Dec 24)
+   ========================================================================== */
+/* The hero pair, the same as the homepage: Get a quote, then the number. */
+.hero-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; }
+.hero-pair .link, .price-go .link { font-size: 1.0625rem; }
+.town-copy .town-cap { margin: 20px 0 0; max-width: 30em; font-size: .9375rem; font-weight: 500; opacity: .8; }
+/* The map's screenshots are pictures of client sites, not buttons. */
+.lot { pointer-events: none; }
+
+/* Kansas City: less empty river between the cards and the price. */
+@media (min-width: 900px) {
+  .river { padding: clamp(110px,11vw,170px) 0 clamp(80px,8vw,130px); }
+  .river h3 { font-size: var(--t2); }
+  .river-list > div { align-items: center; }
+}
+
+/* The price is a card: rounded all round, with the next section showing under its corners. */
+.price { border-radius: 36px; }
+.price + section { margin-top: -36px; border-top: 36px solid transparent; }
+.price-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 28px; }
+
+/* Auto shops: no stray route line, no glow over the Inventory screenshot. */
+.shop-route, .parts-shot::after { display: none !important; }
+.shop-stage { align-content: center; }
+.shop .shop-cap { max-width: none; margin: 16px 0 0; font-size: .875rem; font-weight: 600; letter-spacing: -.005em; opacity: .75; text-align: center; }
+
+/* Auto shops on phones and tablets: each answer brings a small, framed piece of the real phone screen,
+   with the button it is about lifted and ringed, so it reads as part of a site and not a loose button. */
+.shop-mini { display: none; }
+@media (max-width: 899px) {
+  .shop-mini { display: block; width: min(100%, 340px); margin: 32px 0 0; }
+  .shop-mini--open { --w: 59; } .shop-mini--call { --w: 92; } .shop-mini--where { --w: 110; }
+  .shop-mini__screen { position: relative; display: block; container-type: inline-size; aspect-ratio: 100 / 62; overflow: hidden; border: 8px solid var(--ink); border-radius: 26px; background: #0b1626; box-shadow: 0 30px 50px -24px rgb(16 20 28 / .55); }
+  .shop-mini__screen::before { content: ""; position: absolute; inset: 0; background: url("assets/dales-auto-body-phone.jpg?v=20261215g") no-repeat 0 calc(var(--w) * -1cqw) / 100% auto; }
+  .shop-mini__screen::after { content: ""; position: absolute; inset: 0; background: rgb(11 22 38 / .5); }
+  .shop-steps .shop-mini .piece { --u: 1cqw; position: absolute; z-index: 1; left: calc(4 * var(--u)); top: calc(-1 * var(--at) - var(--w) * var(--u)); margin: 0; background-position: calc(-4 * var(--u)) var(--at); box-shadow: 0 0 0 3px #fff, 0 14px 30px -10px rgb(0 0 0 / .7); }
+  .shop-mini figcaption { margin-top: 10px; font-size: .875rem; font-weight: 600; opacity: .75; }
+}
+
+/* The quote form: the same fields as the homepage, Business beside Name. */
+.qq-row { display: grid; gap: 18px; min-width: 0; }
+@media (min-width: 600px) { .qq-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+.qq-field .opt { font-weight: 500; color: rgba(255,255,255,.62); }
+.qq-field ::placeholder { color: rgba(255,255,255,.6); }
+.quick-quote .needs__note { margin: 12px 0 0; padding: 0; min-height: 1.45em; font-size: .92rem; line-height: 1.45; color: rgba(255,255,255,.78); }
+.quick-quote .needs__set { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.quick-quote .needs__set label { flex: none; }
+.quick-quote .needs__set span { justify-content: center; padding: 0 10px; white-space: nowrap; }
+.quick-quote .needs__set span::before { content: ""; flex: none; width: 12px; height: 7px; margin: -3px 8px 0 0; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); opacity: 0; }
+.quick-quote .needs__set input:checked + span::before { width: 12px; height: 7px; margin: -3px 8px 0 0; opacity: 1; }
+@media (max-width: 480px) { .quick-quote .needs__set { grid-template-columns: repeat(2, minmax(0,1fr)); } .quick-quote .needs__set span { padding: 0 6px; } }
+.quick-quote__phone { max-width: 100%; overflow-wrap: anywhere; }
+
+/* Privacy: one rule per section, never a second edge right under the sheet's own edge. */
+.policy section:first-child::before { display: none; }
+.policy section:first-child { padding-top: 0; }
+.quick-quote .needs__set span::after { content: ""; flex: none; width: 20px; }
+/* With the dashed divider gone, the two client cards keep an even gap. */
+.page-kc .block-dale + .block-cms { margin-top: clamp(24px,3vw,40px); }

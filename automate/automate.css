@@ -134,3 +134,19 @@
 /* QA pass: share the homepage paper and ink. */
 .automation-page { --ink: #141311; }
 .chores { background: var(--paper); }
+
+/* Audit pass (Dec 24) */
+/* The ball and its track stay inside the demo. */
+.run { overflow: clip; }
+/* The quote: a plain heading and one line under it. */
+.ask .ask-dot { color: var(--hot); }
+.ask-intro { margin: 18px 0 0; max-width: 40ch; font-size: var(--t4); line-height: 1.35; font-weight: 500; letter-spacing: -.02em; }
+/* Placeholders dark enough to read (at least #6b6b6b on white). */
+.ask-lines ::placeholder { color: #5c6470; }
+/* The four steps line up row by row, however long each line runs. */
+.plan ol { grid-auto-rows: auto; }
+.plan li { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.plan h3 { align-self: end; }
+/* Phone numbers never break. */
+.ask-else a, .automation-page a[href^="tel:"] { white-space: nowrap; }
+.ask-else a { border-bottom: 0; }

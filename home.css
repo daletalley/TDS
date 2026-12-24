@@ -141,7 +141,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .hero__text, .work__words { container-type: inline-size; }
 .hero__text .t1 { font-size: min(var(--t1), 100cqi / 6.5); }
 .say { font-size: min(var(--t2), 100cqi / 7.4); } /* "Squarespace. ↗" fits on one line */
-.say a { color: var(--c-soft); }
+.say a, .say .say__sub { color: var(--c-soft); }
 /* Medium screens set these in a half-width column: with Larger Text, the longest word still fits it. */
 @media (min-width: 600px) and (max-width: 1023px) { .say, .about__words .t2 { font-size: min(var(--t2), calc(50vw / 6.6)); } }
 @media (min-width: 600px) and (max-width: 1023px) { .say { font-size: min(var(--t2), calc(50vw / 6.6), 100cqi / 7.4); } }
@@ -644,7 +644,7 @@ button, input, textarea { font: inherit; color: inherit; }
 @media (forced-colors: active) { .needs__set input:checked + span { border: 3px solid Highlight; } }
 
 /* Project cards: the business name is the headline; what the site does reads underneath, smaller. */
-.say a { display: block; font-size: .46em; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; text-wrap: pretty; }
+.say a, .say .say__sub { display: block; font-size: .46em; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; text-wrap: pretty; }
 .say b { display: block; margin-bottom: .32em; font-size: 2.18em; line-height: .98; letter-spacing: -.04em; font-weight: 700; text-wrap: balance; }
 /* On wide screens the screenshot bleeds off the edge on purpose; it fades out instead of cutting words. */
 @media (min-width: 1024px) { .work__shot { -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 98%); mask-image: linear-gradient(to right, #000 72%, transparent 98%); } }
@@ -663,3 +663,75 @@ button, input, textarea { font: inherit; color: inherit; }
 .apps .apps__grid { padding-bottom: calc(var(--section) * .55 + var(--sheet)); }
 /* Phones: Design, Build, Launch, Support as a tidy two-by-two, never three and one. */
 @media (max-width: 599px) { .about__does { display: grid; grid-template-columns: repeat(2, max-content); } }
+
+/* ==========================================================================
+   Audit pass (Dec 24)
+   ========================================================================== */
+/* The pictures in the hero are client sites, said in plain words. */
+.hero__cap { margin-top: 20px; max-width: 36ch; color: var(--ink-2); }
+
+/* Client cards: name, what it is, then the address as an explicit link. The tags are plain facts, not buttons. */
+.work__link { margin-top: 14px; color: var(--c-ink); font-size: var(--t5); }
+.work__link:focus-visible { outline-color: var(--c-ink); }
+@media (hover: hover) { .work__link:hover .arrow { transform: translate(3px, -3px); } }
+.work__link .arrow { transition: transform var(--t-hover) var(--ease); }
+.work__tags { gap: 4px 0; }
+.work__tags li { padding: 0; border: 0; border-radius: 0; background: none; color: var(--c-soft); font-size: .9375rem; font-weight: 500; }
+.work__tags li + li::before { content: "·"; margin: 0 .55em; color: var(--c-soft); }
+/* Every screenshot sits the same way: inside the page width, the same rounded top, the same shadow, no fade over its text. */
+.work__shot picture { border-radius: var(--radius) var(--radius) 0 0; box-shadow: 0 -24px 48px -28px rgba(0,0,0,.5); }
+@media (min-width: 1024px) {
+  .work__shot { -webkit-mask-image: none; mask-image: none; margin-right: 0; }
+  .work__shot picture { border-radius: var(--radius) var(--radius) 0 0; }
+}
+
+/* How it works: one neutral surface for all three steps, the step number in the house colour.
+   The orange and black stay with the prices below. */
+.step, .step--one, .step--two, .step--three { background: var(--field); color: var(--ink); border: 1px solid var(--rule); box-shadow: none; }
+.step p, .step--one p, .step--two p { color: var(--ink-2); }
+.step__num { background: color-mix(in srgb, var(--house) 12%, transparent); color: var(--house); }
+
+/* The app icons: equal columns, names top-aligned on one line, no hover growth on touch screens. */
+.tiles { align-items: flex-start; }
+.tiles li { flex: 1 1 0; min-width: 0; max-width: 160px; }
+@media (min-width: 600px) { .tiles li { flex: 0 0 auto; width: clamp(88px, 11.5vw, 160px); } }
+.apps .tile__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(.75rem, 2.9vw, var(--t6)); }
+@media (hover: none) { .tile, .tiles li { transform: none !important; scale: none !important; } }
+
+/* What I make: a still, muted list of words, not a strip of buttons. */
+.chips { gap: 6px 0; margin-top: 32px; }
+.chips li { padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink-2); font-size: .9375rem; }
+.chips li + li::before { content: "·"; margin: 0 .6em; }
+
+/* Common questions: the call card heading in the same size as before, just shorter. */
+.faq__call-h { margin-bottom: 4px; }
+
+/* The phone number fits its column on one line, at every width. */
+.contact__reach { container-type: inline-size; }
+.big-phone { white-space: nowrap; overflow-wrap: normal; font-size: min(var(--t2), 14.5cqi); }
+
+/* The form: what it costs shows right under the choice; "(optional)" is quiet. */
+.needs__note { margin-top: 12px; font-size: var(--t6); line-height: 1.45; color: var(--ink-2); min-height: 1.45em; }
+.field .opt { font-weight: 500; color: var(--ink-2); }
+.form-end .form-note { max-width: 34ch; }
+/* Pills: the tick has its space from the start, so picking one never shifts the row. Three across from tablet up, two on phones. */
+.needs__set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.needs__set label { flex: none; }
+.needs__set span { justify-content: center; padding: 0 12px; white-space: nowrap; }
+.needs__set span::before { content: ""; flex: none; width: 12px; height: 7px; margin: -3px 8px 0 0; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); opacity: 0; }
+.needs__set input:checked + span::before { width: 12px; height: 7px; margin: -3px 8px 0 0; opacity: 1; }
+@media (max-width: 420px) { .needs__set { grid-template-columns: repeat(2, minmax(0, 1fr)); } .needs__set span { padding: 0 8px; font-size: .9rem; } }
+/* The name sits straight in the heading now (the link moved to its own line), so it keeps the heading's own size. */
+.say > b { font-size: 1em; }
+/* Pills: a spacer the width of the tick on the other side, so the words sit centred whether picked or not. */
+.needs__set span::after { content: ""; flex: none; width: 20px; }
+/* Phones: the icon names may use the gap beside their icon, so "List Cleaner" fits whole on one line. */
+.apps .tile__name { overflow: visible; text-overflow: clip; }
+@media (max-width: 599px) { .apps .tile__name { margin-inline: -8px; font-size: .6875rem; letter-spacing: -.015em; } }
+@media (max-width: 359px) { .apps .tile__name { font-size: .625rem; letter-spacing: -.02em; } }
+/* Tags wrap cleanly: spacing instead of dots, so no line ever starts with a stray separator. */
+.chips li + li::before, .work__tags li + li::before { content: none; }
+.chips { gap: 6px 22px; }
+.work__tags { gap: 6px 20px; }
+/* The three service tiles: titles always on the same line, whatever the length of the text under them. */
+.plan__tile { justify-content: flex-start; align-content: start; }

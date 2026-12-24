@@ -234,7 +234,7 @@
     const facts = { ...SAMPLES[scenario.value], message: inquiry.value.trim() };
     scene.querySelectorAll('[data-fill]').forEach(node => { if (node.textContent !== facts[node.dataset.fill]) node.textContent = facts[node.dataset.fill]; });
   }
-  function reset(text = 'Or grab the ball and push it yourself.') {
+  function reset(text = 'Drag the ball along the track to run the steps.') {
     cancelAnimationFrame(frame);
     frame = speed = wait = settle = 0;
     held = null;

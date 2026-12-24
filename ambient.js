@@ -1,10 +1,9 @@
-/* Ambient: grain, cards that follow the pointer, and the ribbon of chips. Nothing here is needed to use the page. */
+/* Ambient: grain and cards that follow the pointer. Nothing here is needed to use the page. */
 (() => {
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
   if (!document.querySelector('.amb-grain')) document.body.append(Object.assign(document.createElement('div'), { className: 'amb-grain', ariaHidden: 'true' }));
 
-  const dark = '.plan__card, .faq__call, .about__card, .step--one, .step--two, .go-link a, .app';
-  const light = '.plan__tile, .step--three';
+  const dark = '.plan__card, .faq__call, .about__card, .go-link a, .app';
+  const light = '.plan__tile';
   document.querySelectorAll(dark).forEach(card => card.classList.add('amb-card'));
   document.querySelectorAll(light).forEach(card => card.classList.add('amb-card', 'amb-card--light'));
 
@@ -30,15 +29,5 @@
     if (card && !card.contains(event.relatedTarget)) card.classList.remove('is-lit');
   }, { passive: true });
 
-  // The chips become a slow ribbon, with a hidden copy so the loop has no seam.
-  const ribbon = () => document.querySelectorAll('.chips').forEach(list => {
-    if (still.matches || list.closest('.amb-ribbon')) return;
-    const wrap = document.createElement('div'); wrap.className = 'amb-ribbon';
-    const track = document.createElement('div'); track.className = 'amb-ribbon__track';
-    track.style.setProperty('--ribbon', `${Math.max(30, list.children.length * 4.5)}s`);
-    list.before(wrap); wrap.append(track);
-    const copy = list.cloneNode(true); copy.setAttribute('aria-hidden', 'true'); copy.removeAttribute('aria-label');
-    track.append(list, copy);
-  });
-  ribbon();
+  // The list of what I make stays a still list of words (no moving ribbon).
 })();
