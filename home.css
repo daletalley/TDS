@@ -659,3 +659,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .scene__lead { max-width: 34em; margin-top: clamp(14px, 1.6vw, 22px); font-size: var(--t5, 1.125rem); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
 .apps .scene__deco .scrap { filter: drop-shadow(0 10px 18px rgba(40,30,20,.18)); }
 .apps .app__shot picture { box-shadow: 0 -16px 32px -22px rgba(40,30,20,.35); }
+/* Light apps section into the light About sheet: just enough room for the sheet's edge, no dead band. */
+.apps .apps__grid { padding-bottom: calc(var(--section) * .55 + var(--sheet)); }
+/* Phones: Design, Build, Launch, Support as a tidy two-by-two, never three and one. */
+@media (max-width: 599px) { .about__does { display: grid; grid-template-columns: repeat(2, max-content); } }

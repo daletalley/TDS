@@ -26,3 +26,4 @@ Branch: makeitbetter (not live until the owner says ship).
 - Round 22 | List Cleaner on laptops and desktops | The review and question pages scale up 14% at 1280px+ and 28% at 1680px+, so the text and choices are no longer small in a narrow column on big screens.
 - Round 23 | Cookbook text boxes | A box you are typing in gets a dark outline instead of red, so an empty search no longer looks like an error; red is kept for buttons and real problems.
 - Round 24 | Homepage apps section, rebuilt | Owner: the black "sticky notes" block read like the end of the site. Now a light warm desk that carries on from the page, no pinned scroll, one plain line under the question ("Four of them are free to use right here, no sign-up"), icons labelled, and the app cards straight after.
+- Round 25 | Homepage, apps to About | Removed the dead band below the apps now that both sections are light; Design/Build/Launch/Support is a tidy 2×2 on phones instead of three and one leftover.
