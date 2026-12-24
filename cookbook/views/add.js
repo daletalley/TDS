@@ -1,4 +1,4 @@
-import { h, button, dialogHeader, icon, openDialog, render } from '../../app-kit/ui.js';
+import { h, button, dialogHeader, openDialog, render } from '../../app-kit/ui.js';
 import { draftOf } from '../drafts.js';
 import { isRecipe, readRecipe } from '../importer.js';
 import { ACCEPT, isPicture, readFiles } from '../files.js';
@@ -10,6 +10,8 @@ import { findInLibrary, loadLibrary } from '../library.js';
 import { totalTime } from '../domain.js';
 
 const SHOWN = 8;
+/** "Failed to fetch" and its cousins in other browsers: the request didn't get out, which is about the connection, not the site. */
+const unreached = error => error instanceof TypeError && /fetch|network|load failed/i.test(error.message);
 const hostOf = address => { try { return new URL(address).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
 /** What went wrong with a link, in plain words, by the reason the reader gave. */
@@ -104,6 +106,8 @@ export function openAdd({ query = '', files: given = [] } = {}) {
       review(recipe, { from: hostOf(recipe.source ?? link) || hostOf(link) });
     }, error => {
       if (!online()) return help('You’re offline', 'Getting a recipe from a link needs the internet. Connect, then try again.', button('Try again', () => openLink(link), { kind: 'primary', key: 'try-again' }));
+      // The request never got anywhere, so the site isn't to blame.
+      if (unreached(error)) return help('We couldn’t reach the internet', 'Check your connection and try again.', button('Try again', () => openLink(link), { kind: 'primary', key: 'try-again' }));
       const [title, words] = LINK_SORRY[error.reason] ?? LINK_SORRY.blocked;
       return help(title, words,
         actionButton('camera', 'Add a screenshot', () => camera.click(), { key: 'link-screenshot', class: 'button primary' }),
@@ -121,7 +125,7 @@ export function openAdd({ query = '', files: given = [] } = {}) {
         ...ours.map(recipe => ({ key: `library-${recipe.id}`, art: picture(recipe, 'dish'), title: recipe.title, detail: [recipe.category, totalTime(recipe), 'From the recipe library'].filter(Boolean).join(', '), run: () => swap(() => goTo(`#recipe/${recipe.id}`)) })),
         ...meals.map(meal => ({ key: `meal-${meal.idMeal}`, art: h('img', { src: mealPhoto(meal), alt: '', width: 64, height: 64, loading: 'lazy' }), title: meal.strMeal, detail: [meal.strArea, meal.strCategory === 'Miscellaneous' ? '' : meal.strCategory, 'TheMealDB'].filter(Boolean).join(', '), run: () => review(fromMeal(meal), { from: 'TheMealDB', back: () => openAdd({ query: words }) }) }))];
       let count = SHOWN;
-      const draw = () => render(list, rows().slice(0, count).map(row => h('li', {}, h('button', { type: 'button', key: row.key, onclick: row.run }, row.art, h('span', {}, h('strong', {}, row.title), h('span', {}, row.detail)), icon('plus')))));
+      const draw = () => render(list, rows().slice(0, count).map(row => h('li', {}, h('button', { type: 'button', key: row.key, onclick: row.run }, row.art, h('span', {}, h('strong', {}, row.title), h('span', {}, row.detail)), h('span', { class: 'found-open', 'aria-hidden': 'true' }, 'Open')))));
       const more = () => { const total = rows().length; return total > count && linkButton(`Show all ${total}`, event => { const before = count; count = total; draw(); bringIn([...list.children].slice(before)); event.target.closest('button').remove(); list.children[before]?.querySelector('button').focus(); }, 'more-meals'); };
       const credits = () => h('p', { class: 'credit' }, ours.length > 0 && ['Library recipes from the ', h('a', { href: 'https://en.wikibooks.org/wiki/Cookbook:Table_of_Contents', target: '_blank', rel: 'noopener noreferrer' }, 'Wikibooks Cookbook'), meals.length ? '. ' : '.'], meals.length > 0 && ['Recipes and photos from ', h('a', { href: 'https://www.themealdb.com/', target: '_blank', rel: 'noopener noreferrer' }, 'TheMealDB'), '.']);
       const drawAll = () => { draw(); render(out, list, more(), credits()); };
@@ -148,7 +152,7 @@ export function openAdd({ query = '', files: given = [] } = {}) {
       drawAll();
       bringIn([...list.children].slice(before));
       if (!ours.length) status.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-    }, () => help(online() ? 'The recipe search isn’t answering' : 'You’re offline', 'You can still paste a recipe, add a photo of one, or type it in.', button('Try again', () => lookUp(words), { kind: 'primary', key: 'try-again' })));
+    }, error => unreached(error) ? help('We couldn’t reach the internet', 'Check your connection and try again. You can still paste a recipe, add a photo of one, or type it in.', button('Try again', () => lookUp(words), { kind: 'primary', key: 'try-again' })) : help(online() ? 'The recipe search isn’t answering' : 'You’re offline', 'You can still paste a recipe, add a photo of one, or type it in.', button('Try again', () => lookUp(words), { kind: 'primary', key: 'try-again' })));
 
     /** Photos, screenshots (several at once, in any order) or a file: an email, a PDF, a Word document, a saved page or an export. */
     function photos(files) {
@@ -163,7 +167,7 @@ export function openAdd({ query = '', files: given = [] } = {}) {
         review(recipe, { from: pictures ? `your ${files.length > 1 ? 'photos' : 'photo'}` : files[0].name, own: true });
       }, error => {
         const again = actionButton('camera', pictures ? 'Try another picture' : 'Choose another file', () => camera.click(), { key: 'photo-again' });
-        const type = actionButton('pencil', 'Type it in myself', () => typeIt(copy), { key: 'type-instead', class: `button ${error.reason === 'handwriting' ? 'primary' : ''}`.trim() });
+        const type = actionButton('pencil', 'Type it in', () => typeIt(copy), { key: 'type-instead', class: `button ${error.reason === 'handwriting' ? 'primary' : ''}`.trim() });
         if (!online() && !['format', 'kind', 'handwriting'].includes(error.reason)) return help('You’re offline', `Reading a ${pictures ? 'picture' : 'file like this'} needs the internet the first time. Connect, then try again.`, button('Try again', () => photos(files), { kind: 'primary', key: 'try-again' }), type);
         if (error.reason === 'handwriting') return help('This looks handwritten', 'Handwriting is too hard for us to read, so the words would come out wrong. You can type it in instead, with your picture right there to copy from.', type, again);
         const [title, words] = error.reason === 'format' ? ['We couldn’t open that picture', 'Open it on your phone and take a screenshot of it, then add the screenshot here.']
@@ -194,7 +198,7 @@ export function openAdd({ query = '', files: given = [] } = {}) {
           if (files.length) { photos(files); return; }
         } else text = await clip.readText();
         text = text.trim();
-        if (!text) { show(help('Nothing is copied yet', 'Copy the recipe, the link, or a picture first, then come back and tap Paste.')); return; }
+        if (!text) { show(help('Nothing is copied yet', 'Copy the recipe, the link, or a picture first, then come back and tap Paste from clipboard.')); return; }
         box.value = text;
         label();
         start();
@@ -235,8 +239,8 @@ export function openAdd({ query = '', files: given = [] } = {}) {
         h('div', { class: `add-ways ${canPaste ? 'three' : ''}`.trim(), role: 'group', 'aria-label': 'Other ways to add a recipe' }, camera,
           h('p', { class: 'add-or', 'aria-hidden': 'true' }, 'or'),
           actionButton('camera', 'Photo, screenshot or file', () => camera.click(), { key: 'photo' }),
-          canPaste && actionButton('paste', 'Paste', pasteIn, { key: 'paste-copied' }),
-          actionButton('pencil', 'Type it in myself', () => swap(() => openEditor()), { key: 'by-hand' })))
+          canPaste && actionButton('paste', 'Paste from clipboard', pasteIn, { key: 'paste-copied' }),
+          actionButton('pencil', 'Type it in', () => swap(() => openEditor()), { key: 'by-hand' })))
     ];
   } });
   element.addEventListener('close', () => working.abort());

@@ -50,7 +50,8 @@ function foodsIn(line) {
 }
 
 function amountOf({ kind, unit, size, pack, amount, mixed }, label, food, system, alone) {
-  if (kind !== 'count') return totalText(amount, kind, food, system, mixed);
+  // A total is read at the shop, not measured, so a sum only appears when both its parts matter ("6 tbsp", not "⅓ cup + 1¼ tsp").
+  if (kind !== 'count') return totalText(amount, kind, food, system, mixed, true);
   if (unit === 'inch') return withUnit(amount, unit);
   const whole = Math.ceil(amount - .01); // Nobody sells part of a can or two thirds of an onion.
   if (unit) return `${withUnit(whole, unit, size)} ${pack}`.trim();

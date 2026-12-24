@@ -60,7 +60,7 @@ async function recipe(page) {
   await open(page, '#recipe/sample-pasta');
   await key(page, 'more').click();
   await key(page, 'cook').click();
-  await page.locator('.step', { hasText: 'Amounts written inside the steps are for the original size.' }).waitFor();
+  await page.locator('.step', { hasText: 'Amounts written in this step are for the original size.' }).waitFor();
 }
 
 async function editing(page) {
@@ -104,6 +104,8 @@ async function editing(page) {
   await key(page, 'edit').click();
   await dialog.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForFunction(() => location.hash.startsWith('#recipe/') && document.querySelector('h1')?.textContent === 'Test toast');
+  await open(page, '');
   await page.locator('.entry', { hasText: 'Test toast' }).waitFor();
 }
 
@@ -360,6 +362,11 @@ async function cooking(page) {
   await key(page, 'resume').click();
   await key(page, 'next').click();
   await key(page, 'next').click();
+  await page.locator('.served-note', { hasText: 'Marked as cooked today.' }).waitFor();
+  await page.clock.runFor(10000);
+  assert(await key(page, 'served-close').isVisible(), 'The finished dish stays until the cook goes back');
+  assert.equal(await page.locator('.toast:popover-open', { hasText: 'cooked' }).count(), 0, 'It says once that it was marked, on the table');
+  await key(page, 'served-close').click();
   await page.locator('.cooked', { hasText: 'Cooked once' }).waitFor();
 }
 
@@ -489,7 +496,7 @@ async function firstVisit(page) {
   });
   await task('Put a recipe on the shopping list', async () => {
     await tap('Plum tart');
-    await tap('Add to shopping list');
+    await tap('Add to list');
     await tap('Shopping list');
     await page.locator('.aisles li', { hasText: 'plums' }).waitFor();
   });

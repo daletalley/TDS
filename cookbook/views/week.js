@@ -10,6 +10,13 @@ import { openAdd } from './add.js';
 
 const dayName = (date, weekday = 'long') => date.toLocaleDateString(undefined, { weekday });
 const dayAndDate = date => date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+/** "Wed, Dec 30": short enough to stay on one line in the day picker on the smallest phones. */
+const shortDate = date => date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+/** "Dec 21 – 27", or "Dec 28 – Jan 3" when the week runs into the next month. */
+const weekSpan = (first, last) => {
+  const month = date => date.toLocaleDateString(undefined, { month: 'short' });
+  return `${month(first)} ${first.getDate()} – ${month(first) === month(last) ? '' : `${month(last)} `}${last.getDate()}`;
+};
 const shownWeek = () => weekOf(addDays(new Date(), view.weekOffset * 7));
 const pickList = entries => h('ul', { class: 'pick' }, entries.map(({ key, text, detail, art, run }) => h('li', {}, h('button', { type: 'button', key, onclick: run }, art, h('span', {}, h('strong', {}, text), detail && h('span', {}, detail))))));
 
@@ -18,7 +25,7 @@ export function planDialog(recipe) {
   openDialog({ label: `Plan ${recipe.title}`, className: 'picker', build: ({ close }) => [
     dialogHeader('Which day?', recipe.title, close),
     h('div', { class: 'dialog-body' }, pickList(Array.from({ length: 7 }, (_, index) => addDays(new Date(), index)).map((date, index) => ({
-      key: `day-${index}`, art: h('span', { class: 'numeral', 'aria-hidden': 'true' }, date.getDate()), text: index === 0 ? 'Today' : dayAndDate(date), detail: planned(plan.data, isoDate(date), recipes.data).map(meal => meal.title).join(', '),
+      key: `day-${index}`, art: h('span', { class: 'numeral', 'aria-hidden': 'true' }, date.getDate()), text: index === 0 ? 'Today' : shortDate(date), detail: planned(plan.data, isoDate(date), recipes.data).map(meal => meal.title).join(', '),
       run: () => { close(); changeKeeping(recipe, plan, week => addMeal(week, isoDate(date), recipe.id), `Planned for ${index === 0 ? 'today' : dayName(date)}.`); }
     })))) ] });
 }
@@ -51,7 +58,7 @@ export function weekView({ update }) {
   const shop = () => change(shopping, list => addRecipes(list, [...new Set(meals.map(recipe => recipe.id))].map(recipeId => ({ recipeId, factor: kitchen.sizeOf(recipeId) * meals.filter(entry => entry.id === recipeId).length }))), 'The week is on your shopping list.');
   return [h('div', { class: 'sheet' },
     h('header', { class: 'sheet-head' },
-      h('div', {}, h('h1', { 'data-arrive': true, 'data-move': `week-${view.weekOffset}` }, view.weekOffset === 0 ? 'This week' : view.weekOffset === 1 ? 'Next week' : `Week of ${month(days[0])}`), h('p', { role: 'status', 'data-move': `dates-${view.weekOffset}` }, `${month(days[0])} to ${month(days[6])}`)),
+      h('div', {}, h('h1', { 'data-arrive': true, 'data-move': `week-${view.weekOffset}` }, view.weekOffset === 0 ? 'This week' : view.weekOffset === 1 ? 'Next week' : `Week of ${month(days[0])}`), h('p', { role: 'status', 'data-move': `dates-${view.weekOffset}` }, weekSpan(days[0], days[6]))),
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'button week-turn', key: 'week-back', keep: 'week-back', 'data-move': 'week-back', 'aria-label': 'Week before', onclick: () => turn(-1) }, glyph('back'), h('span', {}, 'Last week')), view.weekOffset !== 0 && button('Today', () => turn(0), { key: 'week-today', 'data-move': 'week-today', 'data-enter': 'fade' }), h('button', { type: 'button', class: 'button week-turn', key: 'week-next', keep: 'week-next', 'data-move': 'week-next', 'aria-label': 'Week after', onclick: () => turn(1) }, h('span', {}, 'Next week'), glyph('next')),
         // Only offered once there is something planned to shop for.
@@ -64,6 +71,7 @@ export function weekView({ update }) {
         h('h2', {}, h('span', {}, day === today ? h('em', { class: 'today-tag' }, 'Today') : dayName(date)), h('span', { class: 'numeral' }, date.getDate())),
         h('ul', {}, planned(plan.data, day, recipes.data).map(recipe => meal(recipe, date))),
         day >= today && !planned(plan.data, day, recipes.data).length && setting(),
+        // A day already gone can still be filled in, so the button stays, but quietly.
         h('button', { type: 'button', class: 'add-meal', key: `add-${day}`, 'aria-label': `Add a recipe to ${dayName(date)}`, disabled: !recipes.data.length, onclick: () => recipeDialog(date) }, glyph('plus'), h('span', {}, 'Add meal')));
     })))];
 }

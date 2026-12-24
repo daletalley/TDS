@@ -314,7 +314,7 @@ test('ingredients before a lone Method heading are kept', () => {
 });
 test('sums scale as sums, and an amount we cannot place is left alone and marked', () => {
   for (const [line, factor, expected] of [
-    ['2 tablespoons plus 1 teaspoon chili powder', 2, '¼ cup + 2 tsp chili powder'], ['4 cups water + 1 cup extra', 2, '8 cups water + 2 cups extra'], ['2 eggs plus 1 yolk', 2, '4 eggs plus 2 yolks'],
+    ['2 tablespoons plus 1 teaspoon chili powder', 2, '4 tbsp + 2 tsp chili powder'], ['4 cups water + 1 cup extra', 2, '8 cups water + 2 cups extra'], ['2 eggs plus 1 yolk', 2, '4 eggs plus 2 yolks'],
     ['1 (28-ounce) can crushed tomatoes', 2, '2 cans (28 oz) crushed tomatoes'], ['2 15-oz cans kidney beans', .5, '1 can (15 oz) kidney beans'], ['1 inch piece ginger', 2, '2-inch piece ginger'], ['pinch of salt', 2, '2 pinches of salt'],
     ['1 lb 4 oz carrots', 2, '2½ lb carrots'], ['½–¾ cup sour cream', 2, '1–1½ cups sour cream'], ['For the chili:', 2, 'For the chili:']
   ]) { assert.equal(scaleLine(line, factor), expected); assert(!isUnscaled(line, factor), line); }
@@ -323,7 +323,7 @@ test('sums scale as sums, and an amount we cannot place is left alone and marked
   assert(isUnscaled(odd, 2) && !isUnscaled(odd, 1));
 });
 test('amounts come out in units a cook would use', () => {
-  assert.equal(shop([recipe('a', '6¾ tsp salt')]).salt, '2 tbsp + ¾ tsp');
+  assert.equal(shop([recipe('a', '6¾ tsp salt')]).salt, '2¼ tbsp');
   assert.equal(scaleLine('2000 g potatoes', 1, 'us'), '4 lb 6½ oz potatoes');
   assert.equal(scaleLine('1/3 cup milk', 1, 'metric'), '80 ml milk');
   assert.equal(shop([recipe('a', '1 cup olive oil'), recipe('b', '100 g olive oil')], 'metric')['olive oil'], '320 g', 'never ml and g together');

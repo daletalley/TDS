@@ -185,3 +185,73 @@ input[type=file]::file-selector-button { border-radius: var(--pill); font-family
 .dialog-head [data-key=dialog-close] .icon { width: 18px; height: 18px; }
 /* A text box you're typing in gets a dark ring, not red, so it never looks like a mistake. Red stays for real problems. */
 :is(input:not([type=checkbox]):not([type=radio]), textarea, select):focus-visible { outline-color: var(--ink); }
+
+/* ——— Fixes from the December audit ——— */
+/* Cooking fills the whole window: no strip kept for a scrollbar the cooking view never shows. */
+html:has(body.cooking) { scrollbar-gutter: auto; }
+/* Tablets held upright (and anything 600 to 1100 wide and taller than wide): the step is the thing to read, set large,
+   with what to pick up below it in a card that takes at most two-fifths of the screen. */
+@media (min-width: 600px) and (max-width: 1100px) and (max-aspect-ratio: 1/1) {
+  .cooking .stage { grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+  .cooking .stage .step { align-content: start; gap: 0 24px; padding: 40px var(--edge) 28px; overflow-y: auto; }
+  .cooking .step .numeral { width: 60px; height: 60px; font-size: 1.7rem; }
+  .cooking .step p:not(.caution) { font-size: calc(clamp(2.1rem, 5.8vw, 3.4rem) * max(var(--fit), .88)); line-height: 1.22; }
+  .cooking .tight .step p:not(.caution) { font-size: calc(clamp(1.6rem, 3.8vw, 2.4rem) * max(var(--fit), .8)); }
+  .cooking .step .caution { font-size: 1.05rem; }
+  .cooking .pulled { height: calc(40 * var(--dvh1, 1dvh)); min-height: 0; overflow-y: auto; margin: 0 var(--edge) 16px; }
+  .cooking .pulled h2 { padding-top: 14px; font-size: 1.5rem; }
+  .cooking .few { --specimen: 96px; --food: 1.4rem; --amount: 2.2rem; }
+  .cooking .some { --specimen: 72px; --food: 1.25rem; }
+  .cooking .pulled .few li:only-child:not(.going li) { --amount: 2.6rem; --food: 1.4rem; }
+  .cooking .pulled .few li:only-child:not(.going li) .specimen { width: clamp(72px, calc(100cqh - 230px), 220px); }
+}
+/* "More below": a small rounded pill in the sans, centred, lifted off whatever is under it. */
+.scroll-on { place-self: end center; gap: 6px; min-height: 44px; margin: 0 0 12px; padding: 0 18px 0 14px; border-radius: var(--pill); background: var(--ink); color: var(--page); font: 600 .95rem/1 var(--sans); box-shadow: 0 6px 18px -6px rgb(30 15 5 / .55); }
+.scroll-on .icon { width: 16px; height: 16px; }
+@media (max-width: 820px), (max-aspect-ratio: 1/1) { .scroll-on { margin: 0 0 10px; } }
+/* The finished dish: cream on the dish's paper, and a plain way back that stays put. */
+.served .button.solid, .served .button.solid:hover { border-color: var(--on-paper); background: var(--on-paper); color: var(--paper); font-family: var(--sans); font-weight: 700; }
+.served .button.solid:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--on-paper) 40%, transparent); }
+.served-note { font-family: var(--sans); font-size: 1.1rem; line-height: 1.45; }
+.served-note .link { min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+/* Sheets start at their own rounded top, with no red band above it. */
+.dialog { border-top: 0; }
+@media (max-width: 480px) {
+  /* Adding a recipe on a phone: the sheet is as tall as what is in it, and grows as results come in. */
+  .dialog.add { height: fit-content; max-height: calc(100 * var(--dvh1, 1dvh)); margin: 0 0 auto; border-radius: 0 0 var(--dialog-corner) var(--dialog-corner); }
+}
+/* A search result opens when any part of its row is tapped; the word says so, where the plus sign didn't. */
+.found-list button { grid-template-columns: 64px minmax(0, 1fr) auto; }
+.found-open { padding: 0 2px; font: 600 .95rem var(--sans); color: var(--brand); white-space: nowrap; }
+/* Today's recipe: "See the recipe" is drawn on the cover's own paper, in its ink, so it is as readable as the title. */
+.cover-read { border-color: color-mix(in srgb, var(--on-paper) 60%, transparent); background: transparent; color: var(--on-paper); }
+@media (max-width: 820px) { .cover-read { display: inline-flex; align-items: center; padding: 0 12px; background: transparent; } }
+/* Every tap target is at least 44px: the tabs, and the small links under the recipes. */
+#nav a { min-height: 44px; line-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.samples .link { display: inline-flex; align-items: center; min-height: 44px; vertical-align: middle; }
+/* Plan it, once planned, says for when. */
+.button.planned .icon { color: var(--brand); }
+/* The week on a wide screen: an empty day is no taller than it needs to be, and days already gone don't offer much. */
+@media (min-width: 821px) {
+  .days { align-items: start; }
+  .days > li { min-height: 0; }
+  .days > li .add-meal { margin-top: 10px; }
+  .days ul:empty { display: none; }
+  .setting { flex: 0 0 auto; min-height: 0; padding: 18px 0 22px; }
+  .setting svg { width: min(100%, 92px); }
+  .days > li.past .add-meal { border-color: transparent; background: none; color: var(--muted); font-weight: 500; }
+  .days > li.past .add-meal .icon { color: inherit; }
+}
+/* Shopping: the whole row, picture and amount included, ticks the item off. */
+.to-buy label { width: 100%; }
+/* The recipe's buttons fit one row on a wide screen, so "More" never sits alone on a second line. */
+@media (min-width: 801px) {
+  .recipe-head .actions { gap: 8px; }
+  .recipe-head .actions > .button.primary { padding-inline: 22px; }
+  .recipe-head .actions > .button:not(.primary), .recipe-head .more summary { padding-inline: 14px; }
+}
+/* Narrower desktops: "More" becomes its round "···" button, still named More for screen readers. */
+@media (min-width: 801px) and (max-width: 1399px) {
+  .recipe-head .more summary { width: 52px; padding: 0 !important; justify-content: center; }
+  .recipe-head .more summary > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

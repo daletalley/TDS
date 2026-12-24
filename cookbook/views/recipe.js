@@ -4,8 +4,9 @@ import { saveRecipe, servingCount, yieldText } from '../domain.js';
 import { convertStep, headingText, isHeading, isUnscaled, scaleLine, stepHasAmounts } from '../measure.js';
 import { addRecipes } from '../shopping.js';
 import { kitchen } from '../kitchen.js';
-import { recipes, shopping, change, changeKeeping, isSaved } from '../state.js';
-import { ORIGINAL_SIZE, actionButton, glyph, iconButton, moreMenu, picture, rolling, rollingLine, scaleButtons, stepText, titleText, unitsFor } from './parts.js';
+import { recipes, shopping, plan, change, changeKeeping, isSaved } from '../state.js';
+import { isoDate } from '../plan.js';
+import { actionButton, glyph, iconButton, moreMenu, picture, rolling, rollingLine, scaleButtons, stepText, titleText, unitsFor } from './parts.js';
 import { openEditor } from './editor.js';
 import { planDialog } from './week.js';
 import { credit } from './library.js';
@@ -16,6 +17,11 @@ export const narrow = matchMedia('(max-width: 800px)');
 
 const niceDate = day => new Date(`${day}T12:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
 const cookedText = cooked => `Cooked ${cooked.length === 1 ? 'once' : `${cooked.length} times`}, last on ${niceDate([...cooked].sort().at(-1))}.`;
+
+/** The steps that say an amount of their own, such as "add 1 cup of the water", by number. */
+const amountsIn = recipe => recipe.steps.map((step, index) => stepHasAmounts(step) && index + 1).filter(Boolean);
+/** Only the steps that hold an amount are named, so the note never points at a step with nothing to change. */
+const cautionText = numbers => (numbers.length === 1 ? `Amounts written in step ${numbers[0]} are for the original size.` : `Amounts written in steps ${new Intl.ListFormat('en').format(numbers.map(String))} are for the original size.`);
 
 function facts(recipe, factor, setFactor) {
   const count = servingCount(recipe);
@@ -38,6 +44,20 @@ const sourceLine = recipe => {
 const unitSwitch = recipe => h('div', { class: 'scale', role: 'group', 'aria-label': 'Units' }, [['us', 'US'], ['metric', 'Metric']].map(([value, label]) =>
   h('button', { type: 'button', key: `units-${value}`, keep: `units-${value}`, 'aria-pressed': String(unitsFor(recipe) === value), onclick: () => kitchen.setUnits(value) }, label)));
 
+/** The next day this recipe is planned for, from today on, so Plan it can say it is done and still offer another day. */
+function nextPlanned(recipe) {
+  const today = isoDate(new Date());
+  const day = Object.keys(plan.data ?? {}).filter(date => date >= today && plan.data[date].includes(recipe.id)).sort()[0];
+  return day && { today: day === today, date: new Date(`${day}T12:00`) };
+}
+function planButton(recipe) {
+  const next = nextPlanned(recipe);
+  if (!next) return actionButton('plan', 'Plan it', () => planDialog(recipe), { key: 'plan-it', 'aria-label': 'Plan it for a day' });
+  const day = next.today ? 'today' : next.date.toLocaleDateString(undefined, { weekday: 'short' });
+  const long = next.today ? 'today' : next.date.toLocaleDateString(undefined, { weekday: 'long' });
+  return h('button', { type: 'button', class: 'button planned', key: 'plan-it', 'aria-label': `Planned for ${long}. Plan it for another day`, onclick: () => planDialog(recipe) }, glyph('check'), h('span', {}, `Planned ${day}`));
+}
+
 export function recipeView(recipe) {
   const factor = kitchen.sizeOf(recipe.id);
   const { paper, ink } = paperFor(recipe);
@@ -59,8 +79,8 @@ export function recipeView(recipe) {
           // Once it's on the list the button says so and leads there, so a second press can't quietly double the amounts.
           shopping.data?.recipes?.some(entry => entry.recipeId === recipe.id)
             ? h('a', { class: 'button on-list', href: '#shopping', key: 'shop-on' }, glyph('check'), 'On the list')
-            : actionButton('basket', ['Add to ', h('span', { class: 'long' }, 'shopping '), 'list'], () => changeKeeping(recipe, shopping, list => addRecipes(list, [{ recipeId: recipe.id, factor }]), 'Added to the shopping list.'), { key: 'shop', keep: 'shop' }),
-          actionButton('plan', 'Plan it', () => planDialog(recipe), { key: 'plan-it', 'aria-label': 'Plan it for a day' }),
+            : actionButton('basket', 'Add to list', () => changeKeeping(recipe, shopping, list => addRecipes(list, [{ recipeId: recipe.id, factor }]), 'Added to the shopping list.'), { key: 'shop', keep: 'shop', 'aria-label': 'Add to shopping list' }),
+          planButton(recipe),
           moreMenu([saved && ['Edit recipe', () => openEditor(recipe), 'edit'], ['Print', () => window.print(), 'print']].filter(Boolean)))),
       h('section', { 'aria-labelledby': 'ingredients-title', 'data-move': 'ingredients', 'data-arrive': true },
         h('header', { class: 'section-head' }, h('h2', { id: 'ingredients-title' }, 'Ingredients'), h('div', { class: 'switches' }, unitSwitch(recipe), !servingCount(recipe) && scaleButtons(factor, setFactor, 'How much to make'))),
@@ -70,7 +90,7 @@ export function recipeView(recipe) {
       h('section', { 'aria-labelledby': 'method-title', 'data-move': 'method', 'data-arrive': true },
         h('header', { class: 'section-head' }, h('h2', { id: 'method-title' }, 'Method'), h('p', { class: 'hint' }, glyph('clock'), 'Tap a time to start a timer')),
         h('ol', { class: 'method' }, recipe.steps.map((_, index) => h('li', {}, h('p', { 'data-ink': convertStep(recipe.steps[index], unitsFor(recipe)) }, stepText(recipe, index))))),
-        factor !== 1 && recipe.steps.some(stepHasAmounts) && h('p', { class: 'caution', 'data-ink': 'caution' }, ORIGINAL_SIZE)),
+        factor !== 1 && amountsIn(recipe).length > 0 && h('p', { class: 'caution', 'data-ink': 'caution' }, cautionText(amountsIn(recipe)))),
       recipe.notes && h('section', { class: 'notes', 'aria-labelledby': 'notes-title', 'data-move': 'notes', 'data-arrive': true }, h('h2', { id: 'notes-title' }, 'Notes'), h('p', {}, convertStep(recipe.notes, unitsFor(recipe)))),
       recipe.cooked && h('p', { class: 'cooked', 'data-move': 'cooked' }, cookedText(recipe.cooked)),
       sourceLine(recipe),

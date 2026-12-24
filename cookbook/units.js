@@ -56,21 +56,29 @@ const range = (from, to, step) => Array.from({ length: Math.round((to - from) / 
 /** Everything a set of measuring spoons can make below half a cup, in teaspoons, with how many measures it takes. */
 const tsp = value => ({ value, parts: 1, text: withUnit(value, 'tsp') });
 const tbsp = value => ({ value: value * 3, parts: 1, text: withUnit(value, 'tbsp') });
-const both = (a, b) => ({ value: a.value + b.value, parts: a.parts + b.parts, text: `${a.text} + ${b.text}` });
+const both = (a, b) => ({ value: a.value + b.value, parts: a.parts + b.parts, least: Math.min(a.least ?? a.value, b.least ?? b.value), text: `${a.text} + ${b.text}` });
 const WHOLE_TBSP = range(1, 7, 1).map(tbsp);
+/** One number of tablespoons, to the quarter, reads better than a sum: "4½ tbsp", not "¼ cup + 1½ tsp". */
 const SPOONS = [
   ...[.125, ...range(.25, 2.75, .25), 4, 5].map(tsp), ...range(.25, 2.75, .25).map(value => both(tsp(value), tsp(.125))),
-  ...WHOLE_TBSP, ...[1.5, 2.5, 3.5].map(tbsp), ...WHOLE_TBSP.slice(0, 3).flatMap(spoon => [.25, .5, .75, 1, 1.5, 2].map(value => both(spoon, tsp(value))))
+  ...range(1, 5.25, .25).map(tbsp), ...[6, 7].map(tbsp), ...WHOLE_TBSP.flatMap(spoon => [.25, .5, .75, 1, 1.5, 2].map(value => both(spoon, tsp(value))))
 ];
+/** Cups are reached for from a third of a cup up. A quarter cup on its own is one scoop, but never the start of a sum. */
+const THIRD = 16;
 /** The fewest cups and spoons that make an amount: 3/8 cup is "6 tbsp". When none do, the closest is marked "about". */
-function usVolume(millilitres, rough) {
+/** `tidy` is for a total to buy, not to measure: a sum is only offered when its smaller part is a tenth of the whole or more. */
+function usVolume(millilitres, rough, tidy = false) {
   const total = millilitres / TSP;
   if (total < .1) return 'a pinch';
   const whole = Math.floor(total / 48);
   const cups = [1.25, ...[...KITCHEN].reverse()].map(part => whole + part).filter(Boolean).map(value => ({ value: value * 48, parts: 1, text: withUnit(value, 'cup') }));
-  const choices = [...cups, ...SPOONS, ...cups.flatMap(cup => (rough ? WHOLE_TBSP : SPOONS).filter(spoon => spoon.value < 12).map(spoon => both(cup, spoon)))];
+  const all = [...cups, ...SPOONS, ...cups.filter(cup => cup.value >= THIRD - .01).flatMap(cup => (rough ? WHOLE_TBSP : SPOONS).filter(spoon => spoon.value < 12).map(spoon => both(cup, spoon)))];
+  const choices = tidy ? all.filter(choice => choice.parts === 1 || choice.least >= total * .1) : all;
   const off = ({ value }) => Math.abs(value - total) / total;
-  const close = choices.filter(choice => off(choice) < (rough ? .06 : .01)).sort((a, b) => a.parts - b.parts || (rough ? off(a) - off(b) : (off(a) > .002) - (off(b) > .002)));
+  const exact = choices.filter(choice => off(choice) < (rough ? .06 : .01));
+  // Nothing exact once the fiddly sums are gone: the closest easy amount, said as "about", is near enough to buy.
+  const close = (exact.length || !tidy ? exact : choices.filter(choice => off(choice) < .06)).sort((a, b) => a.parts - b.parts || (rough || !exact.length ? off(a) - off(b) : (off(a) > .002) - (off(b) > .002)));
+  if (close[0] && !exact.length && tidy) return about(close[0].text, false);
   return close[0]?.text ?? `about ${choices.filter(({ parts }) => parts < 3).sort((a, b) => off(a) - off(b))[0].text}`;
 }
 function usWeight(grams, rough) {
@@ -92,7 +100,7 @@ const metric = (value, rough, small, large) => {
 };
 
 /** `rough` means the total came from the other system. A US cup is taken as 240 ml, as labels do. */
-export function measureText(total, kind, system, rough = false) {
+export function measureText(total, kind, system, rough = false, tidy = false) {
   if (kind === 'weight') return system === 'metric' ? metric(total, rough, 'g', 'kg') : usWeight(total, rough);
-  return system === 'metric' ? metric(rough ? Math.round(total * 240 / UNITS.cup.size / 5) * 5 : total, rough && total < 1, 'ml', 'L') : usVolume(total, rough);
+  return system === 'metric' ? metric(rough ? Math.round(total * 240 / UNITS.cup.size / 5) * 5 : total, rough && total < 1, 'ml', 'L') : usVolume(total, rough, tidy);
 }

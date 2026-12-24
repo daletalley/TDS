@@ -4,7 +4,7 @@ import { mergeRecipes, normalize, problemsIn, saveRecipe, TITLE_LIMIT } from '..
 import { draftOf, dropDraft, keepDraft } from '../drafts.js';
 import { nameFrom } from '../importer.js';
 import { readFiles } from '../files.js';
-import { recipes, view, change, deleteRecipes } from '../state.js';
+import { recipes, view, change, deleteRecipes, findRecipe } from '../state.js';
 import { play, rearrange } from '../motion.js';
 import { goTo, linkButton } from './parts.js';
 
@@ -164,7 +164,8 @@ export function openEditor(recipe, found, { picture } = {}) {
       restore();
       return note;
     }
-    const remove = () => { finish(); goTo('#'); deleteRecipes([recipe], `${recipe.title} deleted.`); };
+    // Undo puts the recipe back and opens it again, where the cook was when they deleted it.
+    const remove = () => { finish(); goTo('#'); deleteRecipes([recipe], `${recipe.title} deleted.`, () => { if (findRecipe(recipe.id)) location.hash = `#recipe/${recipe.id}`; }); };
     form.append(
       dialogHeader(recipe ? 'Edit recipe' : 'Add a recipe', null, close),
       h('div', { class: 'editor-body' }, h('div', { class: 'cover-side' }, cover), h('div', { class: 'dialog-body form-grid' },
@@ -174,7 +175,7 @@ export function openEditor(recipe, found, { picture } = {}) {
           field(recipe, 'prepTime', 'Prep time', { max: 80, placeholder: '15 min' }), field(recipe, 'cookTime', 'Cook time', { max: 80, placeholder: '30 min' }), field(recipe, 'notes', 'Notes', { wide: true, rows: 3 }),
           field(recipe, 'category', 'Section', { max: 80, placeholder: 'Dinner' }), field(recipe, 'tags', 'Tags, separated by commas', { max: 240 }),
           choice(recipe, 'dish', 'Cover picture', Object.entries(DISH_LABELS)), choice(recipe, 'paper', 'Cover color', Object.entries(PAPERS).map(([value, { label }]) => [value, label])))))),
-      h('footer', { class: 'dialog-foot' }, recipe && button('Delete', remove, { kind: 'quiet danger push' }), button('Keep for later', close), h('button', { class: 'button primary', type: 'submit' }, 'Save recipe')));
+      h('footer', { class: 'dialog-foot' }, recipe && button('Delete', remove, { kind: 'quiet danger push' }), button(recipe ? 'Close without saving' : 'Keep for later', close), h('button', { class: 'button primary', type: 'submit' }, 'Save recipe')));
     form.querySelector('[name=title]').after(counter);
     original = JSON.stringify(values());
     const draft = draftOf(place);

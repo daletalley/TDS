@@ -36,7 +36,7 @@ function start() {
     h('h2', { id: 'start-title' }, 'Three ways to begin'),
     h('ol', {},
       h('li', {}, way('search', 'Find something to cook', 'Search over 3,400 recipes, or say what’s in your kitchen.', { key: 'start-find', onclick: find })),
-      h('li', {}, way('plus', 'Add a recipe of your own', 'Paste a link, use a photo of the page, or type it in.', { key: 'start-add', onclick: () => openAdd() })),
+      h('li', {}, way('plus', 'Add your own recipe', 'Paste a link, use a photo of the page, or type it in.', { key: 'start-add', onclick: () => openAdd() })),
       h('li', {}, way('columns', 'Plan the week', 'Put dinners on days, then shop for all of them at once.', { key: 'start-week', href: '#week' }))));
 }
 
@@ -60,6 +60,19 @@ function deletedDialog() {
 }
 const deletedLink = () => deleted.data.length > 0 && h('p', { class: 'samples', 'data-move': 'deleted' }, linkButton(`Deleted recipes (${deleted.data.length})`, deletedDialog, 'deleted'));
 
+/**
+ * On a phone the keyboard covers the lower half of the screen, so once typing starts the search box moves up to the top
+ * and the results come up right under it, where they can be seen.
+ */
+const phone = matchMedia('(max-width: 820px) and (pointer: coarse)');
+function lift(input) {
+  if (!phone.matches) return;
+  const head = input.closest('.contents-head') ?? input;
+  const top = head.getBoundingClientRect().top;
+  if (Math.abs(top - 8) < 24) return;
+  window.scrollTo({ top: window.scrollY + top - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
 export function contentsView({ update }) {
   if (!recipes.data.length) {
     const { paper, ink } = paperFor(BLANK);
@@ -78,6 +91,7 @@ export function contentsView({ update }) {
   // Typing redraws only the results under the box: the cover, the box itself and the filters stay as they are.
   const typed = event => {
     view.query = event.target.value;
+    lift(event.target);
     const box = event.target.closest('.contents')?.querySelector('.results');
     if (!box) { update(); return; }
     const before = remember();
@@ -90,7 +104,7 @@ export function contentsView({ update }) {
     h('section', { class: 'contents', 'aria-labelledby': 'contents-title' },
       h('header', { class: 'contents-head', 'data-arrive': true, 'data-ink': 'contents' },
         h('h2', { id: 'contents-title' }, 'Recipes'),
-        h('label', { class: 'search' }, icon('search'), h('span', { class: 'sr-only' }, 'Search recipes'), h('input', { type: 'search', key: 'search', keep: 'search', placeholder: 'Search recipes or ingredients', enterkeyhint: 'search', value: view.query, oninput: typed })),
+        h('label', { class: 'search' }, icon('search'), h('span', { class: 'sr-only' }, 'Search recipes'), h('input', { type: 'search', key: 'search', keep: 'search', placeholder: 'Search recipes or ingredients', enterkeyhint: 'search', value: view.query, oninput: typed, onfocus: event => setTimeout(() => lift(event.target), 350) })),
         categories.length > 1 && h('div', { class: 'sections', role: 'group', 'aria-label': 'Show a section' }, ['', ...categories].map(category => h('button', { type: 'button', key: `section-${category}`, keep: `section-${category}`, 'aria-pressed': String(view.category === category), onclick: () => pick(category) }, category || 'All')))),
       h('div', { class: 'results' }, results(all, update, pick)))
   ];
@@ -104,6 +118,9 @@ function results(all, update, pick) {
   const using = have => fits(all.filter(recipe => !view.category || recipe.category === view.category), have).map(({ entry }) => entry);
   const have = kitchenList(query);
   let shown = have ? using(have) : findRecipes(all, view);
+  // The cover is right above, so the list under it starts with something else, and that recipe waits at the end.
+  const { recipe: covered } = coverRecipe(all, plan.data, new Date());
+  if (!query && !view.category && shown.includes(covered)) shown = [...shown.filter(recipe => recipe !== covered), covered];
   if (!have && !shown.length && found?.have && !found.pending) shown = using(query.replace(/\s+/g, ','));
   const more = found?.length ? libraryResults(query, found, update) : (!found || found.pending) && libraryWaiting();
   return [

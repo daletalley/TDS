@@ -80,7 +80,7 @@ export function browseLibrary(update) {
   const pick = kind => { view.browse = view.browse === kind ? '' : kind; view.more = ''; update(); };
   const found = !index ? [] : view.have.trim() ? using(kitchenList(view.have) ?? view.have) : view.browse ? ofKind(view.browse) : [];
   return h('section', { class: 'library browse', 'aria-labelledby': 'browse-title' },
-    h('h2', { id: 'browse-title' }, 'Find something to cook'),
+    h('h2', { id: 'browse-title' }, 'Ideas from the library'),
     h('p', { class: 'library-note', role: 'status' }, asked && broken ? 'The recipe library didn’t load. Check the connection.' : asked && !index ? 'Opening the recipe library…' : 'Thousands of recipes from the Wikibooks Cookbook. Open one to cook it, then save the ones you like.'),
     h('div', { class: 'sections', role: 'group', 'aria-label': 'Choose a kind of dish' }, KINDS.map(kind => h('button', { type: 'button', key: `browse-${kind}`, keep: `browse-${kind}`, 'aria-pressed': String(view.browse === kind && !view.have.trim()), onclick: () => { view.have = ''; pick(kind); } }, kind))),
     h('label', { class: 'have' }, h('span', {}, 'What do you have?'), h('input', { type: 'text', key: 'have', keep: 'have', placeholder: 'chicken, rice, lemon', value: view.have, oninput: event => { view.have = event.target.value; view.more = ''; update(); } })),

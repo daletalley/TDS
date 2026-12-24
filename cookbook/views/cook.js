@@ -11,8 +11,6 @@ import { recipes, change, isSaved } from '../state.js';
 import { ORIGINAL_SIZE, glyph, picture, openTimer, rolling, stepText, timerStrip, titleText, unitsFor } from './parts.js';
 
 const SWIPE = 70;
-/** How long the finished dish stays on the table before the recipe comes back. */
-const SERVED_FOR = 3600;
 /** Short steps are set larger, so every step fills the page without scrolling. */
 const sizeFor = text => (text.length < 60 ? 1 : text.length < 100 ? .84 : text.length < 150 ? .7 : text.length < 230 ? .57 : .46);
 
@@ -50,33 +48,40 @@ export function openCook(root, recipe) {
     kitchen.cookAt(recipe.id, step); // Saving your place also redraws the page.
     if (focusKey) root.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
   }
-  /** The last step done: the dish is put on the table for a moment, then the recipe comes back. */
+  /** The last step done: the dish is put on the table, and stays there until the cook goes back to the recipe. */
   function finish() {
     if (served) return;
     finished = true;
     awake?.release();
     // A library recipe cooked all the way through is worth keeping, so it is saved as well.
     const fresh = !isSaved(recipe);
-    served = { fresh, saved: change(recipes, list => markCooked(fresh ? saveRecipe(list, recipe, recipe.id) : list, recipe.id, isoDate(new Date()))), timer: setTimeout(() => done(), SERVED_FOR) };
+    served = { fresh, undone: false, saved: change(recipes, list => markCooked(fresh ? saveRecipe(list, recipe, recipe.id) : list, recipe.id, isoDate(new Date()))) };
     kitchen.stopCooking(); // Redraws, and the page becomes the finished dish.
   }
-  /** Leaving the table, by waiting, tapping, a key, or going elsewhere. The undo comes with you. */
-  async function done(going = leave) {
+  /** Leaving the table, by its button, Escape, or going elsewhere. It says once that the dish was marked, on the table itself. */
+  function done(going = leave) {
     if (!served || served.left) return;
     served.left = true;
-    clearTimeout(served.timer);
     going();
-    if (await served.saved) toast(served.fresh ? `Saved to your cookbook and marked as cooked today.` : 'Marked as cooked today.', { label: 'Undo', run: () => recipes.undo().catch(error => toast(error.message)) });
+  }
+  /** Marked by mistake: take it back, right there on the table. */
+  async function unmark() {
+    if (served.undone || !await served.saved) return;
+    served.undone = true;
+    try { await recipes.undo(); } catch (error) { served.undone = false; toast(error.message); return; }
+    const note = root.querySelector('.served-note');
+    if (note) render(note, served.fresh ? 'Not saved, and not marked as cooked.' : 'Not marked as cooked.');
   }
   function table() {
     if (root.querySelector('.served')) return;
-    render(root, h('section', { class: 'served', 'aria-labelledby': 'served-title', onclick: () => done() },
+    render(root, h('section', { class: 'served', 'aria-labelledby': 'served-title' },
       picture(recipe, 'tile', { class: 'served-dish', 'data-art': recipe.id }),
       h('div', { class: 'served-text' },
         h('p', { class: 'served-kicker' }, 'Enjoy.'),
         h('h1', { id: 'served-title', style: { '--fit': sizeFor(recipe.title) } }, titleText(recipe.title)),
-        h('p', { class: 'served-note', role: 'status' }, 'Marked as cooked today.'),
-        button('Close', () => done(), { kind: 'solid', key: 'served-close' }))));
+        h('p', { class: 'served-note', role: 'status' }, served.fresh ? 'Saved to your cookbook and marked as cooked today. ' : 'Marked as cooked today. ',
+          h('button', { type: 'button', class: 'link', key: 'served-undo', onclick: unmark }, 'Undo')),
+        button('Back to recipe', () => done(), { kind: 'solid', key: 'served-close' }))));
     root.querySelector('[data-key=served-close]').focus({ preventScroll: true });
     // The ingredients are set down around the plate, then the plate, then the words.
     const art = root.querySelector('.served-dish svg');
@@ -131,7 +136,9 @@ export function openCook(root, recipe) {
     const stage = root.querySelector('.stage');
     const list = stage.querySelector('.pulled ul');
     const box = scroller();
-    const overflows = () => box.scrollHeight > box.clientHeight + 1;
+    // The ingredients card clips what doesn't fit on a phone, so it is measured as well as what scrolls.
+    const pulled = stage.querySelector('.pulled');
+    const overflows = () => [box, pulled].some(part => part && part.scrollHeight > part.clientHeight + 1);
     stage.classList.remove('tight');
     if (list) for (let size = ROWS.indexOf(list.className) + 1; size < ROWS.length && overflows(); size += 1) list.className = ROWS[size];
     if (overflows()) stage.classList.add('tight');
@@ -148,7 +155,7 @@ export function openCook(root, recipe) {
 
   const onKey = event => {
     if (event.target.closest('dialog, input, textarea') || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (served) { if (!['Tab', 'Shift', 'Enter', ' '].includes(event.key)) done(); return; }
+    if (served) { if (event.key === 'Escape') done(); return; }
     if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); go(step + 1, 'next'); }
     if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); go(step - 1, 'back'); }
     if (event.key === 'Escape') leave();

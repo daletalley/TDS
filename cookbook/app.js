@@ -93,6 +93,11 @@ function carry(node) {
   plate = node ?? null;
   if (plate) plate.style.viewTransitionName = 'plate';
 }
+/** When the last message was put up, so a change of screen can tell an old one from one that came with it. */
+const FRESH = 1200;
+let toastAt = -Infinity;
+new MutationObserver(changes => { if (changes.some(({ target, addedNodes }) => target.closest?.('.toast') || [...addedNodes].some(node => node.classList?.contains('toast')))) toastAt = performance.now(); })
+  .observe(document.body, { childList: true, subtree: true });
 function navigate(event) {
   const [, page, id] = new URL(event.oldURL).hash.match(/^#(\w*)\/?(.*)$/) ?? [];
   const next = readAddress();
@@ -103,7 +108,8 @@ function navigate(event) {
   const fresh = !history.state;
   if (fresh) history.replaceState({ from: new URL(event.oldURL).hash }, '');
   const turn = () => {
-    if (readAddress().page === 'cook') document.querySelector('.toast:popover-open')?.hidePopover(); // The step has to be readable.
+    // A message belongs to the screen it was said on. One said just now, as the screen changes ("Recipe saved."), comes along.
+    if (readAddress().page === 'cook' || performance.now() - toastAt > FRESH) document.querySelector('.toast:popover-open')?.hidePopover();
     clearGoing();
     draw();
     window.scrollTo(0, history.state?.top ?? 0);
