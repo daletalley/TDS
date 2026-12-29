@@ -19,7 +19,11 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
       assert.equal(await page.locator('#work .work').count(), 3, 'Three client sites');
       assert.equal(await page.locator('#work .work__tags').count(), 3, 'Each site lists what it does');
       assert.equal(await page.locator('.plan__card').count(), 2, 'Two priced plans');
-      assert.deepEqual(await page.locator('.plan__tile').evaluateAll(rows => rows.map(row => row.getAttribute('href'))), ['kansas-city-web-design/', 'automate/', '#apps']);
+      assert.deepEqual(await page.locator('.plan__tile').evaluateAll(rows => rows.map(row => row.getAttribute('href'))), ['#contact', 'automate/', '#apps']);
+      // "New website" opens the quote form with New website picked.
+      assert.equal(await page.locator('.plan__tile[href="#contact"]').getAttribute('data-interest'), 'website');
+      assert.equal(await page.locator('.plan__tag', { hasText: /most asked/i }).count(), 0, 'No unsupported "most asked for" claim');
+      assert.equal(await page.locator('#services .chips').count(), 0, 'No keyword tag row under Services');
       assert.equal(await page.locator('text=/placeholder/i').count(), 0, 'No placeholders left');
       assert.equal(await page.locator('.apps__grid .app').count(), 5, 'Five apps');
       assert.equal(await page.getByText('Yours is next').count(), 0);
@@ -59,7 +63,9 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
         assert.equal(after, before, 'Nothing moves once the scroll stops');
       } else {
         await page.locator('#apps').scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
-        assert.equal(await tilesShown(), 5, 'Without motion the icons are simply there');
+        // No separate row of app icons repeating the cards below; Cellwise is reached from its own card.
+        assert.equal(await page.locator('#apps .tiles').count(), 0, 'No duplicate app icon row');
+        assert.equal(await page.locator('.app--cellwise a[href="https://cellwise.app/"]').count(), 1, 'Cellwise stays reachable');
         // The still picture's props sit whole inside the stage, never cut off by its edge.
         const cropped = await page.locator('.scene__pin').evaluate(pin => {
           const box = pin.getBoundingClientRect();

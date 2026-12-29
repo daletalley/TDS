@@ -199,3 +199,25 @@ a[href^="mailto:"] { overflow-wrap: anywhere; }
   .shots img { width: 100%; }
   .shots { -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent); mask-image: linear-gradient(90deg, #000 78%, transparent); }
 }
+
+/* Review 31 */
+/* One header: the site bar. Gumption's own pages are a small row of links in the page, not a second bar. */
+.nav { justify-content: flex-start; gap: 0 18px; margin: 8px 0 0; padding: 0; border: 0; font-size: .875rem; }
+.nav .brand { gap: 8px; min-height: 44px; color: var(--secondary); font-weight: 600; }
+.nav .brand img { width: 20px; height: 20px; border-radius: 5px; }
+.nav .brand[aria-current="page"] { color: var(--text); }
+.nav-links { gap: 18px; font-size: .875rem; }
+.nav-links a::before { content: "·"; margin-right: 18px; color: var(--rule); }
+.nav-links a:first-child::before { color: var(--secondary); }
+/* Desktop: a wider column, so the page doesn't sit in a narrow strip. */
+@media (min-width: 1024px) {
+  main, footer:not(.tds-foot) { max-width: 1000px; }
+  .shots figure { flex-basis: 200px; } .shots img { width: 200px; }
+}
+/* Phones: the four screens sit two by two, whole, so no caption is ever cut off at the edge. */
+@media (max-width: 759px) {
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; overflow: visible; margin-inline: 0; padding-inline: 0; -webkit-mask-image: none; mask-image: none; scroll-snap-type: none; }
+  .shots figure { flex: none; min-width: 0; }
+  .shots img { width: 100%; border-radius: 20px; }
+  .shots figcaption { text-wrap: balance; }
+}

@@ -481,65 +481,6 @@ button, input, textarea { font: inherit; color: inherit; }
   .about__words { grid-column: 7 / -1; align-self: center; }
 }
 
-/* ==========================================================================
-   Contact: get a quote
-   ========================================================================== */
-.contact { border-top: 1px solid var(--rule); }
-.contact .grid { row-gap: 40px; }
-.contact__head, .contact__reach, .contact__form { grid-column: 1 / -1; }
-.contact__reach { display: flex; flex-direction: column; align-items: flex-start; }
-.person { display: flex; align-items: center; gap: 16px; }
-.person .photo-ph { width: 72px; aspect-ratio: 1; border-radius: 14px; flex: none; }
-.person b { display: block; font-weight: 600; }
-.person span { color: var(--ink-2); }
-.big-phone {
-  display: inline-flex; align-items: center; min-height: 48px; margin-top: 24px;
-  font: 700 min(var(--t2), 11vw)/1 var(--display); letter-spacing: -.04em; max-width: 100%; overflow-wrap: anywhere;
-  text-decoration: underline; text-decoration-color: var(--house); text-decoration-thickness: .06em; text-underline-offset: .12em;
-}
-.contact__email { margin-top: 8px; font-size: var(--t4); font-weight: 500; overflow-wrap: anywhere; }
-.fields { display: grid; grid-template-columns: 1fr; gap: 20px; }
-.field label { display: block; margin-bottom: 8px; font-size: 1rem; font-weight: 600; letter-spacing: -.012em; }
-.field input, .field textarea {
-  display: block; width: 100%; min-height: 56px; padding: 15px 16px; margin: 0; border-radius: var(--radius-sm);
-  border: 1px solid rgba(20,19,17,.24); background: var(--field); color: var(--ink);
-  font-size: max(16px, var(--t5)); line-height: 1.4;
-  box-shadow: inset 0 1px 2px rgba(20,19,17,.04);
-  transition: border-color var(--t-hover) var(--ease);
-}
-.field textarea { min-height: 132px; resize: vertical; }
-.field input:focus, .field textarea:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(198,59,34,.28); }
-.field [aria-invalid="true"] { border-color: #a3261a; }
-.form-end { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin-top: 28px; }
-.form-end p { color: var(--ink-2); }
-.form-end .btn { min-height: 52px; }
-.noscript-note { margin-top: 16px; }
-.noscript-note a { text-decoration: underline; }
-@media (min-width: 600px) {
-  .fields { grid-template-columns: 1fr 1fr; }
-  .field--wide { grid-column: 1 / -1; }
-  .form-end { flex-direction: row; align-items: center; gap: 24px; }
-  .form-end .btn { min-width: 120px; }
-}
-@media (min-width: 1024px) {
-  .contact__reach { grid-column: 1 / span 5; }
-  .contact__form { grid-column: 7 / -1; }
-}
-/* what contact.js shows after sending, or if sending fails */
-.contact__form.is-sent > :not(.contact-sent) { display: none; }
-.contact-sent { padding: 8px 0; }
-.contact-sent .sent-mark { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: var(--paper); }
-.contact-sent h3 { margin-top: 20px; font: 700 var(--t3)/1.05 var(--display); letter-spacing: -.03em; }
-.contact-sent p { margin-top: 10px; max-width: 36ch; }
-.contact-sent a { text-decoration: underline; }
-.contact-sent .button, .contact-draft .button { display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 48px; margin-top: 20px; padding: 0 1.25rem; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: transparent; color: var(--ink); font: 600 1rem/1 var(--sans); cursor: pointer; }
-.contact-draft .button-primary { background: var(--ink); color: var(--paper); }
-.contact-draft { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--rule); }
-.contact-draft h3 { font: 700 var(--t4)/1.2 var(--display); }
-.contact-draft p { margin-top: 6px; color: var(--ink-2); }
-.contact-draft label { display: block; margin-top: 16px; font-weight: 600; font-size: 1rem; }
-.contact-draft textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 14px; border: 1px solid rgba(20,19,17,.24); border-radius: var(--radius-sm); background: var(--field); font-size: 16px; }
-.contact-draft .hero-actions { display: flex; flex-wrap: wrap; gap: 0 12px; }
 
 /* ==========================================================================
    Short screens and reduced motion: everything is plain stacked scroll
@@ -618,9 +559,6 @@ button, input, textarea { font: inherit; color: inherit; }
 @media (hover: hover) and (pointer: fine) { .app:hover::before { opacity: 1; } }
 
 /* Presses give a little, then spring back. */
-.big-phone, .about__phone { transition: scale 420ms var(--spring); display: inline-flex; }
-:is(.big-phone, .about__phone):active { scale: .97; transition-duration: var(--t-press); }
-@media (prefers-reduced-motion: reduce) { .big-phone, .about__phone { transition: none; } :is(.big-phone, .about__phone):active { scale: none; } }
 
 /* A phone on its side: the client lines stay a short read. */
 @media (max-height: 500px) and (orientation: landscape) { .say { font-size: min(var(--t2), 2.25rem); } }
@@ -629,19 +567,6 @@ button, input, textarea { font: inherit; color: inherit; }
 .scene.is-live + .apps__grid { position: relative; z-index: 1; margin-top: calc(var(--vh) * -20); }
 @media (min-width: 1024px) { .scene.is-live + .apps__grid { margin-top: calc(var(--vh) * -6); } }
 
-/* What it's for: one tap instead of a blank box. */
-.needs { margin: 0; padding: 0; border: 0; min-width: 0; }
-.needs legend { padding: 0; margin-bottom: 10px; font-size: 1rem; font-weight: 600; letter-spacing: -.012em; }
-.needs__set { display: flex; flex-wrap: wrap; gap: 8px; }
-.needs__set label { position: relative; display: block; }
-.needs__set input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; margin: 0; border: 0; opacity: 0; cursor: pointer; }
-.needs__set span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid rgba(20,17,15,.16); border-radius: 999px; background: rgba(255,255,255,.55); font-size: .95rem; font-weight: 550; transition: background .18s, color .18s, border-color .18s, transform .18s; }
-.needs__set label:hover span { border-color: rgba(20,17,15,.4); }
-.needs__set input:checked + span { background: var(--ink, #14110f); border-color: var(--ink, #14110f); color: #fff; }
-.needs__set input:checked + span::before { content: ''; width: 14px; height: 8px; margin: -3px 8px 0 -2px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
-.needs__set input:focus-visible + span { outline: 3px solid rgba(198,59,34,.55); outline-offset: 2px; }
-@media (max-width: 420px) { .needs__set label { flex: 1 1 calc(50% - 4px); } .needs__set span { justify-content: center; padding: 0 10px; } }
-@media (forced-colors: active) { .needs__set input:checked + span { border: 3px solid Highlight; } }
 
 /* Project cards: the business name is the headline; what the site does reads underneath, smaller. */
 .say a, .say .say__sub { display: block; font-size: .46em; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; text-wrap: pretty; }
@@ -706,25 +631,9 @@ button, input, textarea { font: inherit; color: inherit; }
 /* Common questions: the call card heading in the same size as before, just shorter. */
 .faq__call-h { margin-bottom: 4px; }
 
-/* The phone number fits its column on one line, at every width. */
-.contact__reach { container-type: inline-size; }
-.big-phone { white-space: nowrap; overflow-wrap: normal; font-size: min(var(--t2), 14.5cqi); }
 
-/* The form: what it costs shows right under the choice; "(optional)" is quiet. */
-.needs__note { margin-top: 12px; font-size: var(--t6); line-height: 1.45; color: var(--ink-2); min-height: 1.45em; }
-.field .opt { font-weight: 500; color: var(--ink-2); }
-.form-end .form-note { max-width: 34ch; }
-/* Pills: the tick has its space from the start, so picking one never shifts the row. Three across from tablet up, two on phones. */
-.needs__set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.needs__set label { flex: none; }
-.needs__set span { justify-content: center; padding: 0 12px; white-space: nowrap; }
-.needs__set span::before { content: ""; flex: none; width: 12px; height: 7px; margin: -3px 8px 0 0; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); opacity: 0; }
-.needs__set input:checked + span::before { width: 12px; height: 7px; margin: -3px 8px 0 0; opacity: 1; }
-@media (max-width: 420px) { .needs__set { grid-template-columns: repeat(2, minmax(0, 1fr)); } .needs__set span { padding: 0 8px; font-size: .9rem; } }
 /* The name sits straight in the heading now (the link moved to its own line), so it keeps the heading's own size. */
 .say > b { font-size: 1em; }
-/* Pills: a spacer the width of the tick on the other side, so the words sit centred whether picked or not. */
-.needs__set span::after { content: ""; flex: none; width: 20px; }
 /* Phones: the icon names may use the gap beside their icon, so "List Cleaner" fits whole on one line. */
 .apps .tile__name { overflow: visible; text-overflow: clip; }
 @media (max-width: 599px) { .apps .tile__name { margin-inline: -8px; font-size: .6875rem; letter-spacing: -.015em; } }
@@ -735,3 +644,30 @@ button, input, textarea { font: inherit; color: inherit; }
 .work__tags { gap: 6px 20px; }
 /* The three service tiles: titles always on the same line, whatever the length of the text under them. */
 .plan__tile { justify-content: flex-start; align-content: start; }
+
+/* ==========================================================================
+   Review 31
+   ========================================================================== */
+/* Client cards: every screenshot is a whole, framed picture that ends before the next card starts,
+   and on wide screens it shows the full page width at its own shape, so nothing is cut at the top or the side.
+   The words sit beside it with no dead band. */
+.work__shot { margin-bottom: calc(var(--sheet) + clamp(28px, 4vw, 56px)); }
+.work__shot picture { border-radius: var(--radius); box-shadow: 0 24px 48px -28px rgba(0,0,0,.5); }
+.js .work.is-measured .work__shot img { animation: none; height: 100%; translate: none; }
+@media (min-width: 600px) {
+  .work__grid { min-height: 0; align-items: center; }
+  .work__words { justify-content: center; padding-bottom: calc(var(--section) * .75); }
+  .work__tags { margin-top: 24px; padding-top: 0; }
+  .work__shot { align-self: center; margin-top: calc(var(--section) * .75 + var(--sheet) * .5); margin-bottom: calc(var(--section) * .75); }
+}
+@media (min-width: 1024px) {
+  .work__shot picture { height: auto; aspect-ratio: 1800 / 1125; border-radius: var(--radius); }
+  .work__shot img { object-position: top center; }
+}
+/* About: the call to action is the quote, not another copy of the number. */
+.about__go { align-self: flex-start; margin-top: 28px; }
+/* How it works: the step titles use the card's full width and break at natural phrases, never "Get a / written price". */
+.step__name { max-width: none; font-size: clamp(1.5rem, .9rem + 1.25vw, 2.125rem); text-wrap: balance; }
+@media (min-width: 600px) and (max-width: 1023px) { .step__name { font-size: min(var(--t3), 1.5rem); } }
+/* Phones and tablets show the top of each client's phone page; its last lines fade out instead of stopping mid-sentence. */
+@media (max-width: 1023px) { .work__shot img { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); } }

@@ -316,3 +316,118 @@ h1, h2, h3 { text-wrap: balance; }
 .tds-foot__col a { white-space: nowrap; }
 /* One page width everywhere: the subpages line up with the homepage and the bar at every screen size. */
 :root { --tds-content: calc(var(--max) - 2 * 72px); }
+
+/* ==========================================================================
+   The quote section: one component on every page (homepage, KC, auto shops,
+   automation). Light paper, the same fields in the same order, the one button.
+   Each page brings only its own accent colour, set as --accent on the section.
+   ========================================================================== */
+.qsec { --accent: var(--house); position: relative; padding-block: var(--section); border-top: 1px solid var(--rule); background: var(--paper); color: var(--ink); font-family: var(--sans); letter-spacing: -.011em; }
+.qsec :where(p, h2, h3, ul) { margin: 0; }
+.qsec__in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 40px; width: 100%; max-width: var(--max); margin-inline: auto; padding-left: calc(var(--gutter) + var(--safe-l)); padding-right: calc(var(--gutter) + var(--safe-r)); }
+.qsec__intro, .qsec__reach, .qsec .qform { grid-column: 1 / -1; min-width: 0; }
+.qsec .qsec__head { margin: 0; color: var(--ink); font: 700 clamp(3rem, 1.5rem + 6.4vw, 9rem)/.95 var(--display); font-size: min(clamp(3rem, 1.5rem + 6.4vw, 9rem), calc((var(--vw, 100vw) - 2 * var(--gutter)) / 5.6)); letter-spacing: -.045em; text-wrap: balance; }
+.qsec__head .dot { color: var(--accent); }
+.qsec .qsec__lede { margin-top: clamp(14px, 1.6vw, 22px); max-width: 40ch; color: var(--ink-2); font-size: var(--t5); line-height: 1.45; font-weight: 450; text-wrap: pretty; }
+.qsec__reach { display: flex; flex-direction: column; align-items: flex-start; container-type: inline-size; }
+.qsec .person { display: flex; align-items: center; gap: 16px; }
+.qsec .person p { font-size: 1.125rem; line-height: 1.4; }
+.qsec .person b { display: block; font-weight: 600; }
+.qsec .person span:not(.mono) { color: var(--ink-2); }
+.qsec .mono { display: grid; place-items: center; width: 72px; height: 72px; flex: none; border-radius: 14px; background: var(--house); color: var(--house-ink); font: 800 1.75rem/1 var(--display); letter-spacing: -.05em; }
+.qsec__phone {
+  display: inline-flex; align-items: center; min-height: 48px; margin-top: 24px; color: var(--ink); white-space: nowrap;
+  font: 700 min(clamp(2.25rem, 1.3rem + 3.9vw, 5.25rem), 14.5cqi)/1 var(--display); letter-spacing: -.04em;
+  text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: .06em; text-underline-offset: .12em;
+  transition: scale 420ms var(--spring);
+}
+.qsec__phone:active { scale: .97; transition-duration: var(--t-press); }
+.qsec .qsec__email { margin-top: 8px; font-size: var(--t4); font-weight: 500; overflow-wrap: anywhere; color: var(--ink); }
+@media (min-width: 1024px) {
+  .qsec__reach { grid-column: 1 / span 5; }
+  .qsec .qform { grid-column: 7 / -1; }
+}
+
+/* The form itself */
+.qform { min-width: 0; color: var(--ink); }
+.qform__fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.qform__field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.qform .qform__field > label, .qform .qform__field > legend { display: block; margin: 0 0 8px; padding: 0; color: var(--ink); font: 600 1rem/1.3 var(--sans); letter-spacing: -.012em; }
+.qform__field .opt { font-weight: 500; color: var(--ink-2); }
+.qform .qform__field :is(input:not([type=radio]), textarea) {
+  display: block; width: 100%; min-height: 56px; padding: 15px 16px; margin: 0; border-radius: var(--radius-sm);
+  border: 1px solid rgba(20,19,17,.24); background: var(--field); color: var(--ink);
+  font: 400 max(16px, var(--t5))/1.4 var(--sans); letter-spacing: -.011em;
+  box-shadow: inset 0 1px 2px rgba(20,19,17,.04); transition: border-color var(--t-hover) var(--ease);
+}
+.qform .qform__field textarea { min-height: 132px; resize: vertical; }
+.qform .qform__field ::placeholder { color: #6b675f; opacity: 1; }
+.qform .qform__field :is(input, textarea):focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, var(--house)) 32%, transparent); }
+.qform .qform__field [aria-invalid="true"] { border-color: #a3261a; }
+.qform .field-error { display: block; margin-top: 6px; color: #a3261a; font-size: .9375rem; font-weight: 500; }
+@media (min-width: 600px) {
+  .qform__fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .qform__field--wide { grid-column: 1 / -1; }
+}
+/* What it's for: one tap instead of a blank box. Three across, two on the narrowest phones. */
+.qform__pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.qform__pills label { position: relative; display: block; margin: 0; }
+.qform__pills input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; margin: 0; border: 0; opacity: 0; cursor: pointer; }
+.qform__pills span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; border: 1px solid rgba(20,17,15,.16); border-radius: 999px; background: rgba(255,255,255,.55); color: var(--ink); font: 550 .95rem/1.2 var(--sans); white-space: nowrap; transition: background .18s, color .18s, border-color .18s; }
+.qform__pills span::before { content: ""; flex: none; width: 12px; height: 7px; margin: -3px 8px 0 0; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); opacity: 0; }
+.qform__pills span::after { content: ""; flex: none; width: 20px; }
+.qform__pills label:hover span { border-color: rgba(20,17,15,.4); }
+.qform__pills input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.qform__pills input:checked + span::before { opacity: 1; }
+.qform__pills input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--accent, var(--house)) 60%, transparent); outline-offset: 2px; }
+@media (max-width: 420px) { .qform__pills { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qform__pills span { padding: 0 8px; font-size: .9rem; } }
+@media (forced-colors: active) { .qform__pills input:checked + span { border: 3px solid Highlight; } }
+.qform .qform__note { margin: 12px 0 0; min-height: 1.45em; color: var(--ink-2); font-size: var(--t6); line-height: 1.45; }
+/* Send: the site's one button, at its one size. The helper line sits beside it. */
+.qform__end { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin-top: 28px; }
+.qform .qform__end .form-note { margin: 0; max-width: 34ch; color: var(--ink-2); font-size: var(--t6); line-height: 1.45; }
+@media (min-width: 600px) {
+  .qform__end { flex-direction: row; align-items: center; gap: 24px; }
+  .qform__end .btn { min-width: 120px; }
+}
+.qform .form-status { margin: 12px 0 0; color: var(--ink); font-size: 1rem; line-height: 1.4; }
+.qform .form-status:empty { display: none; }
+.qform .form-status[data-kind="error"] { color: #a3261a; }
+.qform .noscript-note { margin-top: 16px; font-size: var(--t6); }
+.qform .noscript-note a { text-decoration: underline; }
+/* What contact.js shows after sending, or if sending fails. */
+.qform.is-sent > :not(.contact-sent) { display: none; }
+.qform .contact-sent { display: block; padding: 8px 0; text-align: left; }
+.qform .contact-sent .sent-mark { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: var(--paper); }
+.qform .contact-sent h3 { margin: 20px 0 0; font: 700 var(--t3)/1.05 var(--display); letter-spacing: -.03em; }
+.qform .contact-sent p { margin-top: 10px; max-width: 36ch; }
+.qform .contact-sent a { text-decoration: underline; }
+.qform .contact-sent .button, .qform .contact-draft .button { display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 48px; margin-top: 20px; padding: 0 1.25rem; border: 1px solid var(--ink); border-radius: var(--radius-sm); background: transparent; color: var(--ink); font: 600 1rem/1 var(--sans); cursor: pointer; }
+.qform .contact-draft .button-primary { background: var(--ink); color: var(--paper); }
+.qform .contact-draft { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.qform .contact-draft h3 { margin: 0; font: 700 var(--t4)/1.2 var(--display); }
+.qform .contact-draft p { margin-top: 6px; color: var(--ink-2); font-size: var(--t6); }
+.qform .contact-draft label { display: block; margin-top: 16px; font-weight: 600; font-size: 1rem; }
+.qform .contact-draft textarea { display: block; width: 100%; min-height: 220px; margin-top: 8px; padding: 12px 14px; border: 1px solid rgba(20,19,17,.24); border-radius: var(--radius-sm); background: var(--field); font-size: 16px; }
+.qform .contact-draft .hero-actions { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .qsec__phone { transition: none; } .qsec__phone:active { scale: none; } }
+
+/* Footer Snake: a framed little game board with its name on it, sitting just under "Play Snake",
+   so the coloured squares read as a game and never as stray pixels. */
+.tds-foot:has(.snake-field) { padding-bottom: calc(32px + var(--safe-b) + 156px); }
+.tds-foot .hero-ambient {
+  z-index: 0; left: auto; top: auto;
+  right: max(calc(var(--gutter) + var(--safe-r)), calc((100% - var(--max)) / 2 + var(--gutter)));
+  bottom: calc(28px + var(--safe-b));
+  width: min(336px, calc(100% - 2 * var(--gutter) - var(--safe-l) - var(--safe-r))); height: 132px;
+  border: 1px solid var(--rule); border-radius: 14px;
+  background: repeating-linear-gradient(0deg, transparent 0 23px, rgba(20,19,17,.045) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, rgba(20,19,17,.045) 23px 24px), var(--paper-deep);
+}
+.tds-foot .hero-ambient::before {
+  content: "Snake · a little game"; position: absolute; z-index: 1; left: 12px; top: 10px; padding: 4px 8px; border-radius: 6px;
+  background: var(--paper); color: var(--ink-2); font: 600 .75rem/1 var(--sans); letter-spacing: .04em;
+}
+.tds-foot .snake-field { opacity: .55; }
+@media (max-width: 599px) { .tds-foot .hero-ambient { width: calc(100% - 2 * var(--gutter) - var(--safe-l) - var(--safe-r)); } }
+/* With very large text the number may wrap at its hyphens rather than push the page sideways. */
+.qsec__phone { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.05; padding-block: 2px; }
