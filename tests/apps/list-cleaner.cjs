@@ -248,6 +248,31 @@ async function uncertain(page) {
   assert(await page.getByText("1 cell started with =, so we added a ' to stop Excel").isVisible());
 }
 
+/** A mistyped email is explained as what it is, with a one-tap fix that is never applied unasked. A value left as typed is not called clean. */
+async function emailTypos(page) {
+  await press(page, 'Try it with a sample list');
+  await page.getByRole('switch', { name: /extra spaces/ }).click();
+  assert(await page.getByText('Turning off extra spaces adds 2 questions.').isVisible(), 'Says what the switch did, in plain words');
+  await page.goto(url);
+  await load(page, 'typos.csv', 'Name,Email,Phone\nAnn Lee,"jane@gmail,com",(816) 555-0101\nCarl Diaz,carl@example.com,555-0142\nEve Ng,eve@yahoo.con,(816) 555-0104\n');
+  await press(page, 'Answer 3 questions');
+  assert.equal(await title(page), 'This email looks mistyped.');
+  assert.equal(await page.locator('.why-wrong').innerText(), 'It has a comma where a dot should be.');
+  assert.equal(await page.getByLabel(/^Email, with our best guess/).inputValue(), 'jane@gmail.com', 'The fix is offered, already in the box');
+  await press(page, 'Use jane@gmail.com');
+  assert.equal(await title(page), 'This phone number has no area code.');
+  await press(page, 'Leave it as it is');
+  assert.equal(await title(page), 'This email looks mistyped.');
+  assert.equal(await page.locator('.why-wrong').innerText(), '“.con” looks like a typo for “.com”.');
+  const box = page.getByLabel(/^Email, with our best guess/);
+  await box.fill('eve.ng@yahoo.com');
+  assert.equal(await byName(page, 'button', 'Use eve@yahoo.com').count(), 0, 'Editing turns the button back into Save');
+  await press(page, 'Save');
+  assert.equal(await heading(page), 'Your list is ready: 2 clean rows and 1 left as you chose');
+  assert(await page.getByText('1 value we weren’t sure of was left as you chose').isVisible());
+  assert.equal((await saved(page, 'Download as CSV')).text, '\uFEFFName,Email,Phone\r\nAnn Lee,jane@gmail.com,(816) 555-0101\r\nCarl Diaz,carl@example.com,555-0142\r\nEve Ng,eve.ng@yahoo.com,(816) 555-0104');
+}
+
 async function openingFiles(page) {
   await choose(page, 'pic.csv', [0x89, 0x50, 0x4e, 0x47, 0, 1]);
   assert.match(await page.getByRole('alert').innerText(), /picture/);
@@ -442,7 +467,7 @@ async function main() {
   const browser = await playwright[process.env.TDS_BROWSER || 'chromium'].launch({ headless: true, ...(process.env.TDS_BROWSER_PATH ? { executablePath: process.env.TDS_BROWSER_PATH } : {}) });
   let failed = 0;
   for (const [size, viewport] of [['desktop', { width: 1280, height: 860 }], ['phone', { width: 390, height: 844 }]]) {
-    for (const run of [startToFile, sampleQuestions, seeOneFix, asksBeforeLeaving, workbookRoundTrip, uncertain, openingFiles, wholeList, keepsLineBreaks, nothingIsKept, longFile, layout, smallTouches]) {
+    for (const run of [startToFile, sampleQuestions, seeOneFix, asksBeforeLeaving, workbookRoundTrip, uncertain, emailTypos, openingFiles, wholeList, keepsLineBreaks, nothingIsKept, longFile, layout, smallTouches]) {
       const context = await browser.newContext({ viewport, reducedMotion: 'reduce', acceptDownloads: true });
       const page = await context.newPage();
       page.setDefaultTimeout(5000);

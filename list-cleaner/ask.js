@@ -1,7 +1,7 @@
 /** Step 2, continued: one question at a time. Every answer is a change to the list, so it can be taken back. */
 import { h, button } from '../app-kit/ui.js';
 import { longDate, markDifferences, pickedValue, rowNumber, settle } from './engine.js';
-import { EMAIL } from './patterns.js';
+import { EMAIL, emailTypos } from './patterns.js';
 import { combine, compareRows, leaveAsTyped } from './questions.js';
 import { withEdits } from './session.js';
 import { FALL, MOVE, appear, glide, leave, play, roll, stretch, tally } from './motion.js';
@@ -199,7 +199,14 @@ function cellCard(app, question, answer) {
   const shown = input.value;
   const same = h('p', { class: 'same-note', id: 'same-note', role: 'status' });
   input.setAttribute('aria-describedby', 'same-note');
-  input.addEventListener('input', () => { if (same.textContent) { same.textContent = ''; input.removeAttribute('aria-invalid'); } });
+  // One confident guess is offered as a one-tap answer, already in the box. Editing the box turns the button back into Save.
+  const guess = problem.choices.length === 1 ? problem.choices[0] : null;
+  const useWords = guess === null ? '' : `Use ${clip(inWords(guess))}`;
+  const submit = h('button', { type: 'submit', class: `button primary${guess === null ? '' : ' use-guess'}`, 'data-key': 'save' }, guess !== null && input.value === guess ? useWords : 'Save');
+  input.addEventListener('input', () => {
+    if (same.textContent) { same.textContent = ''; input.removeAttribute('aria-invalid'); }
+    if (guess !== null) submit.textContent = input.value === guess ? useWords : 'Save';
+  });
   return [
     heading(problem.text),
     h('p', { class: 'typed' }, 'Your list says ', h('b', { class: 'data' }, clip(value))),
@@ -228,8 +235,8 @@ function cellCard(app, question, answer) {
         }
         save(input.value === shown && !problem.choices.length ? value : input.value);
       } },
-        h('label', { for: 'answer' }, problem.choices.length ? `${name}, with our best guess` : name), input, same,
-        h('div', { class: 'buttons' }, h('button', { type: 'submit', class: 'button primary', 'data-key': 'save' }, 'Save'), leaveIt(app, [question], answer))),
+        h('label', { for: 'answer' }, guess !== null ? `${name}, with our best guess. Change it if it’s not right.` : name), input, same,
+        h('div', { class: 'buttons' }, submit, leaveIt(app, [question], answer))),
     cells.length === 1 ? h('dl', { class: 'about' }, h('div', {}, h('dt', {}, 'Row'), h('dd', {}, rowNumber(list.source, cells[0].row).toLocaleString())), about.map(([label, cell]) => h('div', {}, h('dt', {}, label), h('dd', {}, clip(cell)))))
       : h('p', {}, `It’s in ${cells.length.toLocaleString()} rows. Your answer changes all of them.`)
   ];
@@ -247,9 +254,9 @@ function stillWrong(kind, typed, rule) {
 function whyWrong(kind, value) {
   const text = value.trim();
   if (kind === 'email') {
-    if (/\s/.test(text)) return 'It has a space in it. Emails have none.';
-    if (!text.includes('@')) return 'It’s missing the @ between the name and the website.';
-    if ((text.match(/@/g) || []).length > 1) return 'It has more than one @.';
+    // Say what is actually wrong: a comma where the dot goes is not a missing ending.
+    const { why } = emailTypos(text);
+    if (why.length) return why.join(' ');
     if (!/@[^@]+\.[a-z]{2,}$/i.test(text)) return 'It’s missing the ending, like .com or .net.';
     return '';
   }

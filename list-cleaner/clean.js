@@ -58,15 +58,18 @@ export function cleanTable(source, fixes, edits = new Map(), { merged = new Map(
     const key = `${index}:${column}`;
     const typed = edits.get(key);
     if (typed !== undefined && SETTLED_BY_HAND.has(rules[column].type)) return null;
-    const found = typed === undefined ? fixed.question ?? source.doubts?.get(key) : settle(typed, rules[column]).question;
-    return found && !accepted.has(key) ? found : null;
+    return typed === undefined ? fixed.question ?? source.doubts?.get(key) : settle(typed, rules[column]).question;
   };
   const all = source.rows.map((original, index) => {
     const results = original.map((value, column) => fixCell(value, rules[column], fixes, source.stored?.size ? source.stored.get(`${index}:${column}`) : undefined));
     for (const { steps } of results) for (const [name, before, after] of steps) samples[name] ??= [before, after];
     const automatic = results.map(result => result.value);
     const cells = handled.has(index) ? automatic.map((value, column) => edits.get(`${index}:${column}`) ?? value) : automatic;
-    const row = { index, cells, automatic, steps: results.map(result => result.steps), changed: cells.map((cell, column) => cell !== original[column]), problems: results.map((result, column) => question(result, index, column)) };
+    const row = { index, cells, automatic, steps: results.map(result => result.steps), changed: cells.map((cell, column) => cell !== original[column]) };
+    // A doubt someone chose to keep is no longer asked about, but the value is still not a clean one, so it is remembered as `left`.
+    const found = results.map((result, column) => question(result, index, column) ?? null);
+    row.problems = found.map((problem, column) => (problem && !accepted.has(`${index}:${column}`) ? problem : null));
+    row.left = found.map((problem, column) => Boolean(problem && !problem.quiet && accepted.has(`${index}:${column}`)));
     const signature = JSON.stringify(cells);
     const match = seen.get(signature);
     const into = merged.get(index);

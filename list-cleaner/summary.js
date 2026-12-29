@@ -69,13 +69,24 @@ export function describeRows({ list, result }) {
 }
 export const countFixes = result => Object.values(fixCounts(result)).reduce((sum, number) => sum + number, 0);
 
+/**
+ * The rows in the download, told apart truthfully: `clean` rows have nothing in doubt, and `left` rows hold a value
+ * we weren't sure of that was kept as typed, by an answer or by skipping the questions. Those are never called clean.
+ */
+export function rowCounts(result) {
+  const left = result.rows.filter(row => row.left?.some(Boolean) || row.problems.some(problem => problem && !problem.quiet)).length;
+  return { clean: result.rows.length - left, left };
+}
+
 /** What the person decided, and what was left alone. */
 export function describeDecisions({ list, result }, open) {
   const combined = result.removed.filter(row => row.reason === 'merged').length;
   const edited = [...list.edits.keys()].filter(key => !list.combined.has(key) && !result.all[key.split(':')[0]].reason).length;
+  const chosen = result.rows.reduce((sum, row) => sum + (row.left?.filter(Boolean).length ?? 0), 0);
   return [
     combined > 0 && `You combined ${count(combined, 'row')} with another one`,
     edited > 0 && `You changed ${count(edited, 'cell')} yourself`,
+    chosen > 0 && `${count(chosen, 'value')} we weren’t sure of ${chosen === 1 ? 'was' : 'were'} left as you chose`,
     open > 0 && `${count(open, 'thing')} we weren’t sure about ${open === 1 ? 'was' : 'were'} left as typed`
   ].filter(Boolean);
 }

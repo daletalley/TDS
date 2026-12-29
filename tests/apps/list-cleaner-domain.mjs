@@ -8,6 +8,7 @@ import { typedRows, writeWorkbook } from '../../list-cleaner/workbook.js';
 import { showStored } from '../../list-cleaner/formats.js';
 import { countFixes, describeDecisions, describeFixes, describeGuarded } from '../../list-cleaner/summary.js';
 import { demoText } from '../../list-cleaner/demo.js';
+import { askEmail, emailTypos } from '../../list-cleaner/patterns.js';
 import browserTests from './list-cleaner.cjs';
 
 const { longList } = browserTests;
@@ -370,4 +371,37 @@ test('a column of plain amounts becomes real numbers that look the same', () => 
 });
 test('a workbook that Excel could not hold is refused', async () => {
   await assert.rejects(writeWorkbook(['Note'], [[{ text: 'x'.repeat(32768) }]]), /too long for Excel.*CSV/);
+});
+
+test('common email typos are named for what they are, with a fix only when it is certain', () => {
+  const cases = [
+    ['jane@gmail,com', 'jane@gmail.com', 'It has a comma where a dot should be.'],
+    ['jane @gmail.com', 'jane@gmail.com', 'It has a space in it. Emails have none.'],
+    ['jane@@gmail.com', 'jane@gmail.com', 'It has two @ signs in a row. An email has one.'],
+    ['jane@gmail.com.', 'jane@gmail.com', 'It ends with a dot. Emails end with letters, like .com.'],
+    ['jane@gmail.con', 'jane@gmail.com', '“.con” looks like a typo for “.com”.'],
+    ['jane@example.cmo', 'jane@example.com', '“.cmo” looks like a typo for “.com”.'],
+    ['jane@gmailcom', 'jane@gmail.com', 'It’s missing the dot before “com”.'],
+    ['jane@gmail..com', 'jane@gmail.com', 'It has two dots in a row.']
+  ];
+  for (const [typed, fixed, why] of cases) {
+    assert.deepEqual(emailTypos(typed), { fixed, why: [why] }, typed);
+    assert.deepEqual(askEmail(typed), { many: 'emails look mistyped', text: 'This email looks mistyped.', choices: [fixed] }, typed);
+  }
+  // Nothing to say about a good address, and no guess where the right one can't be known.
+  for (const typed of ['jane@gmail.com', 'Jane@Example.com', 'ok@sub.example.co.uk']) assert.deepEqual(emailTypos(typed), { fixed: null, why: [] }, typed);
+  for (const typed of ['bob@acmecom', 'a@b', 'jane@doe@x.com', 'janegmail.com']) assert.equal(emailTypos(typed).fixed, null, typed);
+  assert.deepEqual(askEmail('jane@doe@x.com').choices, []);
+  // A comma is never mistaken for a missing ending, and the cleaner asks rather than changing it unasked.
+  const { rows } = clean('Name,Email\nAnn,"jane@gmail,com"\n');
+  assert.equal(rows[0].cells[1], 'jane@gmail,com');
+  assert.deepEqual(rows[0].problems[1].choices, ['jane@gmail.com']);
+});
+test('a value left as typed is counted apart from the clean rows', async () => {
+  const { rowCounts } = await import('../../list-cleaner/summary.js');
+  const session = opened('Name,Phone\nAnn Lee,(816) 555-0100\nBo Dee,555-0142\n');
+  assert.deepEqual(rowCounts(session.result), { clean: 1, left: 1 });
+  session.change(leaveAsTyped(session.list, questionsOf(session)));
+  assert.deepEqual(rowCounts(session.result), { clean: 1, left: 1 }, 'Leaving it as typed does not make it clean');
+  assert.deepEqual(describeDecisions(session, 0), ['1 value we weren’t sure of was left as you chose']);
 });

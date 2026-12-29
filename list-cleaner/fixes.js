@@ -122,7 +122,9 @@ export function fixesScreen(app) {
     // Phones keep the bar pinned to the bottom short, so the reason after the comma is only shown where there is room.
     if (questions) unsure.replaceChildren(glyph('question'), `${questions.toLocaleString()} ${questions === 1 ? 'thing' : 'things'} we weren’t sure of`, h('span', { class: 'because' }, `, so we left ${questions === 1 ? 'it' : 'them'} alone`), '.');
     else unsure.replaceChildren(...(moved ? [glyph('question'), 'Nothing left to ask about.'] : []));
-    why.textContent = moved ? `${Math.abs(moved).toLocaleString()} ${moved > 0 ? 'more' : 'fewer'} ${Math.abs(moved) === 1 ? 'question' : 'questions'} with ${offNames(session.list.fixes)} left as is.` : '';
+    // Said as cause and effect, so a first visit sees why the number of questions changed.
+    const many = `${Math.abs(moved).toLocaleString()} ${Math.abs(moved) === 1 ? 'question' : 'questions'}`;
+    why.textContent = moved ? `Turning off ${offNames(session.list.fixes)} ${moved > 0 ? `adds ${many}` : `means ${many.replace(/ /, ' fewer ')}`}.` : '';
     context.hidden = !questions && !moved;
     skip.hidden = skipBelow.hidden = !questions;
     onward.textContent = questions ? `Answer ${questions} ${questions === 1 ? 'question' : 'questions'}` : 'Looks good';
