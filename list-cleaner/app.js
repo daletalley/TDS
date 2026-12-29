@@ -37,6 +37,7 @@ const app = {
     if (focusKey) main.querySelector(`[data-key="${focusKey}"]`)?.focus();
   },
   go(step, { replace = false, filter = null } = {}) {
+    if (step === 'whole') app.from = view.step === 'done' ? 3 : 2;
     if (!replace) at += 1;
     history[replace ? 'replaceState' : 'pushState']({ step, filter, at }, '');
     show(step, filter, step === 'add' ? -1 : 1);
@@ -45,14 +46,19 @@ const app = {
   back() {
     if (view.step !== 'ask' || !takeBack()) history.back();
   },
-  /** Back on the left; where you are in the three steps on the right, as a small track and in words. */
-  stepHead: step => h('div', { class: 'step-head' },
-    withGlyph(button('Back', app.back, { kind: 'back', key: 'back' }), 'back'),
-    !session.list.own && h('span', { class: 'made-up' }, glyph('sample'), 'Made-up sample'),
-    step > 0 && h('div', { class: 'steps' },
+  /**
+   * The same head on every screen after the first: Back, and the sample note in the same place on the first line;
+   * where you are in the three steps on the second, as a small track and in words. `more` goes after the step, like the question number.
+   */
+  stepHead: (step, more = null) => h('div', { class: 'step-head' },
+    h('div', { class: 'step-top' },
+      withGlyph(button('Back', app.back, { kind: 'back', key: 'back' }), 'back'),
+      !session.list.own && h('span', { class: 'made-up' }, glyph('sample'), 'Made-up sample')),
+    h('div', { class: 'steps' },
       h('span', { class: 'track', 'aria-hidden': 'true' }, [1, 2, 3].map(place => h('i', { class: place < step ? 'done' : place === step ? 'now' : '' }))),
-      h('span', { class: 'step-place' }, `Step ${step} of 3`),
-      h('span', { class: 'step-name' }, ` · ${STEP_NAMES[step]}`))),
+      h('span', { class: 'step-words' }, h('span', { class: 'step-place' }, `Step ${step} of 3`), more ? [' — ', more] : h('span', { class: 'step-name' }, ` · ${STEP_NAMES[step]}`)))),
+  /** The step the whole list was opened from, so its head says where it belongs. */
+  from: 2,
 
   /** Everything still unsettled. Pass true to count what was skipped as well. */
   open: withSkipped => (withSkipped ? findOpen({ list: { ...session.list, skipped: new Set() }, result: session.result, pairs: session.pairs }) : open ??= findOpen(session)),

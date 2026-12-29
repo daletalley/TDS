@@ -1,6 +1,7 @@
 /** Step 2, continued: one question at a time. Every answer is a change to the list, so it can be taken back. */
 import { h, button } from '../app-kit/ui.js';
 import { longDate, markDifferences, pickedValue, rowNumber, settle } from './engine.js';
+import { EMAIL } from './patterns.js';
 import { combine, compareRows, leaveAsTyped } from './questions.js';
 import { withEdits } from './session.js';
 import { FALL, MOVE, appear, glide, leave, play, roll, stretch, tally } from './motion.js';
@@ -41,10 +42,10 @@ const EXITS = {
 
 export function askScreen(app) {
   const { session, view } = app;
-  const place = h('p', { class: 'place', role: 'status' });
-  const meter = h('div', { class: 'meter', 'aria-hidden': 'true' }, h('i'));
+  const place = h('span', { class: 'place', role: 'status' });
+  const head = app.stepHead(2, place);
   const deck = h('div', { class: 'deck' });
-  const aside = h('p', { class: 'aside' }, button('Skip the rest', () => app.answer({ skipped: new Set([...session.list.skipped, ...app.open().map(item => item.id)]) }), { kind: 'text', key: 'skip-rest' }));
+  const aside = h('p', { class: 'aside' }, button('Skip the questions', () => app.answer({ skipped: new Set([...session.list.skipped, ...app.open().map(item => item.id)]) }), { kind: 'text', key: 'skip-questions' }));
   let shown = null;
   let card = null;
 
@@ -53,7 +54,8 @@ export function askScreen(app) {
     const like = app.questions().filter(({ group }) => group === question.group).length;
     const numbers = now.map(tally);
     place.replaceChildren('Question ', numbers[0], ' of ', numbers[1], session.list.opened.has(question.group) ? `, ${like.toLocaleString()} left like this` : '');
-    meter.style.setProperty('--done', (now[0] - 1) / Math.max(1, now[1]));
+    // The step's own mark on the track fills as the questions are answered.
+    head.style.setProperty('--done', (now[0] - 1) / Math.max(1, now[1]));
     if (shown) numbers.forEach((number, index) => roll(number, shown[index]));
     shown = now;
   }
@@ -79,7 +81,7 @@ export function askScreen(app) {
     });
     play(card, { opacity: [0, 1], transform: [`translateX(${52 * direction}px)`, 'none'] }, { duration: 360, delay: EXITS[how] ? 190 : 80 });
   }
-  return { root: h('div', { class: 'page ask-page' }, app.stepHead(2), h('div', { class: 'progress' }, place, meter), deck, aside), update };
+  return { root: h('div', { class: 'page ask-page' }, head, deck, aside), update };
 }
 
 const leaveIt = (app, items, answer, label = 'Leave it as it is') => button(label, () => answer(leaveAsTyped(app.session.list, items)), { key: 'leave' });
@@ -139,7 +141,9 @@ function pairCard(app, pair, answer) {
       }
       if (!missing.length) { trouble.remove(); return; }
       trouble.textContent = `First, pick which ${missing[0].name} to keep.`;
-      if (!trouble.isConnected) { buttons.before(trouble); appear(trouble); }
+      // Said inside the line that needs the pick, right above its two choices, not down by the buttons.
+      const label = lines.get(missing[0]).querySelector('.field');
+      if (label.nextElementSibling !== trouble) { label.after(trouble); appear(trouble); }
     }));
     return missing[0];
   }
@@ -153,20 +157,20 @@ function pairCard(app, pair, answer) {
   }
   function option(field, side, content) {
     return h('label', { class: 'pick' },
-      h('input', { type: 'radio', name: `pick-${field.column}`, key: `pick-${field.column}-${side}`, checked: pickOf(field) === side, 'aria-label': `${field.name}: ${side === 'both' ? 'use both' : clip(field[side]) || 'empty'}`, onchange: () => { view.picks[field.column] = side; if (view.unpicked) checkPicks(); } }),
-      h('span', { class: 'data' }, side !== 'both' && h('span', { class: 'side-row' }, row(side)), content));
+      h('input', { type: 'radio', name: `pick-${field.column}`, key: `pick-${field.column}-${side}`, checked: pickOf(field) === side, 'aria-label': `${field.name}: ${side === 'both' ? 'use both' : clip(field[side]) || 'empty'}`, onchange: event => { view.picks[field.column] = side; if (view.unpicked) checkPicks(); else event.currentTarget.closest('.compare-row')?.querySelector('.pick-one')?.setAttribute('hidden', ''); } }),
+      h('span', { class: side === 'both' ? 'both-words' : 'data' }, side !== 'both' && h('span', { class: 'side-row' }, row(side)), content));
   }
   function line(field) {
     if (field.same) return h('div', { class: 'compare-row' }, h('span', { class: 'field' }, field.name), h('span', { class: 'data shared' }, clip(pickedValue(field.a, field.b, field.pick))));
     const [left, right] = markDifferences(field.a, field.b);
     return h('div', { class: 'compare-row', role: 'radiogroup', 'aria-label': `${field.name} to keep` },
-      h('span', { class: 'field' }, field.name, h('strong', { class: 'pick-one', hidden: true }, ' Pick one')),
+      h('span', { class: 'field' }, field.name, h('strong', { class: 'pick-one', hidden: pickOf(field) !== null }, ' Pick one')),
       option(field, 'a', field.a ? spell(left) : h('i', {}, 'empty')), option(field, 'b', field.b ? spell(right) : h('i', {}, 'empty')),
       field.pick === 'both' && h('div', { class: 'keep-both' }, option(field, 'both', 'Use both')));
   }
   return [
     heading('Is this the same person?'),
-    shown.some(field => !field.same) && h('p', {}, 'If so, pick what to keep.'),
+    shown.some(field => !field.same) && h('p', {}, shown.some(field => !field.same && pickOf(field) === null) ? 'If so, tap the one to keep on each line marked “Pick one”, then choose Yes.' : 'If so, the checked ones are kept. Tap to change.'),
     compare,
     both.length > 0 && h('p', { class: 'both' }, 'The same in both: ', h('span', { class: 'data' }, both.map(field => clip(pickedValue(field.a, field.b, field.pick))).join(', '))),
     buttons
@@ -199,6 +203,7 @@ function cellCard(app, question, answer) {
   return [
     heading(problem.text),
     h('p', { class: 'typed' }, 'Your list says ', h('b', { class: 'data' }, clip(value))),
+    whyWrong(kind, value) && h('p', { class: 'why-wrong' }, whyWrong(kind, value)),
     problem.choices.length > 1
       ? [h('div', { class: 'buttons choices' }, problem.choices.map((choice, index) => button(inWords(choice), () => save(choice), { kind: 'choice', key: `choice-${index}` }))), h('div', { class: 'buttons' }, leaveIt(app, [question], answer))]
       : h('form', { onsubmit: event => {
@@ -212,6 +217,15 @@ function cellCard(app, question, answer) {
           same.scrollIntoView({ block: 'nearest' });
           return;
         }
+        // An email or a phone number is checked the same way again, so a slip doesn't go into the list as an answer.
+        const still = stillWrong(kind, input.value, result.rules[column]);
+        if (still) {
+          same.textContent = still;
+          input.setAttribute('aria-invalid', 'true');
+          input.focus({ preventScroll: true });
+          same.scrollIntoView({ block: 'nearest' });
+          return;
+        }
         save(input.value === shown && !problem.choices.length ? value : input.value);
       } },
         h('label', { for: 'answer' }, problem.choices.length ? `${name}, with our best guess` : name), input, same,
@@ -219,4 +233,31 @@ function cellCard(app, question, answer) {
     cells.length === 1 ? h('dl', { class: 'about' }, h('div', {}, h('dt', {}, 'Row'), h('dd', {}, rowNumber(list.source, cells[0].row).toLocaleString())), about.map(([label, cell]) => h('div', {}, h('dt', {}, label), h('dd', {}, clip(cell)))))
       : h('p', {}, `It’s in ${cells.length.toLocaleString()} rows. Your answer changes all of them.`)
   ];
+}
+
+/** Why a typed email or phone number still can't be used, or nothing when it can. An empty answer is allowed: it clears the cell. */
+function stillWrong(kind, typed, rule) {
+  const text = typed.trim();
+  if (!text || (kind !== 'email' && kind !== 'phone')) return '';
+  if (kind === 'email') return EMAIL.test(text) ? '' : `That still doesn’t look like an email. ${whyWrong(kind, text) || 'It needs an @ and an ending like .com.'}`;
+  return settle(text, rule).question ? `That still doesn’t look like a phone number. ${whyWrong(kind, text) || 'US numbers have 10 digits, like (913) 555-0142.'}` : '';
+}
+
+/** In plain words, what is off about an email or a phone number, so the fix is obvious. */
+function whyWrong(kind, value) {
+  const text = value.trim();
+  if (kind === 'email') {
+    if (/\s/.test(text)) return 'It has a space in it. Emails have none.';
+    if (!text.includes('@')) return 'It’s missing the @ between the name and the website.';
+    if ((text.match(/@/g) || []).length > 1) return 'It has more than one @.';
+    if (!/@[^@]+\.[a-z]{2,}$/i.test(text)) return 'It’s missing the ending, like .com or .net.';
+    return '';
+  }
+  if (kind === 'phone') {
+    const count = text.replace(/\D/g, '').length;
+    if (count === 7) return 'Add the 3-digit area code in front, like (913).';
+    if (count < 10) return `It has ${count} digits. US numbers have 10.`;
+    if (count > 11) return `It has ${count} digits. US numbers have 10.`;
+  }
+  return '';
 }

@@ -14,7 +14,7 @@ import { listenForKeys, listenForArrivals } from './input.js';
 import { addMenu, tileMenu, spaceMenu, appMenu, refreshMenu } from './menu.js';
 import { createAdding } from './adding.js';
 import { readDrafts, dropDraft, listenForLeaving } from './drafts.js';
-import { writeInNote, blocks } from './tile-views.js';
+import { writeInNote, blocks, glyph } from './tile-views.js';
 import { createSky } from './scenes.js';
 import './ambient.js';
 
@@ -150,6 +150,8 @@ function goTo(index) {
   return rememberSpace();
 }
 stage.addEventListener('travel', () => { swallowClick(); rememberSpace(); });
+// A board scrolled down fades out under the names instead of being cut off by them.
+stage.addEventListener('scroll', ({ target }) => { if (target.classList?.contains('panel')) target.classList.toggle('scrolled', target.scrollTop > 2); }, { capture: true, passive: true });
 
 /** Open a tile's space and bring the tile into view with focus on it. */
 function revealTile(tileId, { write = false } = {}) {
@@ -160,8 +162,13 @@ function revealTile(tileId, { write = false } = {}) {
   board.tile(tileId).querySelector(write ? '.note, .list-add, .tile-menu' : 'a, .note, .item input, .tile-menu')?.focus({ preventScroll: true });
 }
 
-const { addTile, addAddresses, addNote, receiveCapture } = createAdding({ getData, change, say: toast, currentId: () => current()?.id, revealTile, board: { welcome: id => board.welcome(id), rename: id => board.rename(id, naming) } });
+const { addTile, addAddresses, addNote, receiveCapture } = createAdding({ getData, change, say: toast, currentId: () => current()?.id, revealTile, board: { welcome: id => board.welcome(id), rename: id => board.rename(id, naming), nameList: id => board.rename(id, listNaming(id)) } });
 const naming = { save: (tileId, title) => change(data => spaces.patchTile(data, tileId, { title }), null, { label: `Link renamed to ${title}` }), pasted: source => addAddresses(source, { name: true }) };
+const listNaming = tileId => ({
+  hint: 'Checklist name', pasted: source => addAddresses(source, { name: true }),
+  save: (id, title) => change(data => spaces.patchTile(data, id, { title }), null, { label: `Checklist renamed to ${title}` }),
+  done: () => board.tile(tileId)?.querySelector('.list-add')?.focus({ preventScroll: true })
+});
 const dialogs = createDialogs({ getData, change, isDark, revealTile, addTile, addAddresses });
 const openAdd = anchor => addMenu(anchor, { dialogs, folder: current(), addTile, tiles: palette[world.target]?.tiles });
 const menuTools = { getData, sizeIsFixed: tile => board.sizeIsFixed(tile), change, dialogs, edit: dialogs.edit, travelTo: revealTile, backup: openBackup };
@@ -275,6 +282,7 @@ function update(data) {
     return;
   }
   shown = { data, dark };
+  if (before && tileCount(data) > tileCount(before.data)) dismissHint();
   palette = data.folders.map(folder => colorsFor(spaces.colorOf(data, folder), dark));
   if (before && data.folders.some((folder, index) => worlds.has(folder.id) && worlds.get(folder.id).page !== palette[index].page)) {
     // New colors soak in everywhere at once.
@@ -310,7 +318,9 @@ function openBackup() {
   });
 }
 
-/* A first visit shows, once, that tiles can be picked up. */
+/* A first visit shows, once, that tiles can be picked up. It goes by itself after a few seconds, or once something is added, so it never sits over the board. */
+let hintTimer;
+const tileCount = data => data.folders.reduce((sum, folder) => sum + folder.links.length, 0);
 function showHint() {
   const touch = matchMedia('(pointer: coarse)').matches;
   find('hint').replaceChildren(h('span', {}, touch ? 'Press and hold a tile to move it.' : 'Drag a tile to move it.'), h('button', { type: 'button', onclick: dismissHint }, 'Got it'));
@@ -319,8 +329,10 @@ function showHint() {
   const example = board.tile(current().links.find(tile => tile.title === 'Drive')?.id ?? ''); // Clear of the top edge, so the lift shows.
   example?.classList.add('beckon');
   example?.addEventListener('animationend', () => example.classList.remove('beckon'), { once: true });
+  hintTimer = setTimeout(dismissHint, 8700); // Eight seconds once it has arrived.
 }
 function dismissHint() {
+  clearTimeout(hintTimer);
   const hint = find('hint');
   if (hint.hidden || hint.inert) return;
   fadeAway(hint, [{}, { opacity: 0, transform: 'translateY(14px)' }], {}, () => { hint.hidden = true; });
@@ -342,9 +354,10 @@ stage.append(h('div', { class: 'first' }, h('div', { class: 'blocks' }), h('h2',
 find('find').setAttribute('aria-label', 'Search every space, or paste a link');
 find('find').append(icon('search'), h('span', { class: 'find-label', 'aria-hidden': 'true' }, h('span', { class: 'long' }, 'Search or paste a link'), h('span', { class: 'short' }, 'Search or paste')), h('kbd', { 'aria-hidden': 'true' }, /Mac|iP/.test(navigator.platform) ? '⌘K' : 'Ctrl K'));
 find('add').append(icon('plus'), h('span', {}, 'Add'));
-find('settings').append('Settings');
-find('new-space').append(icon('plus'), h('span', {}, 'New space'), h('b', { class: 'short', 'aria-hidden': 'true' }, 'Space'));
+find('settings').append(glyph('gear'), h('span', { class: 'settings-word' }, 'Settings'));
+find('new-space').append(icon('plus'), h('span', {}, 'New space'));
 find('new-space').addEventListener('click', () => dialogs.folder());
+// One name everywhere: Edit space. Narrow screens show the first word, and the whole name is still what is read out.
 find('space-menu').append(icon('edit'), h('span', {}, 'Edit', h('span', { class: 'wide-only' }, ' space')));
 find('find').addEventListener('click', () => launcher.show());
 find('add').addEventListener('click', event => openAdd(event.currentTarget));

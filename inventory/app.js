@@ -78,9 +78,10 @@ function paintRoute({ name, detail, from }) {
   document.body.dataset.page = name;
   if (name !== 'past') leavePast();
   render(nav, PLACES.map(([key, label]) => {
-    const here = name === key || (name === 'part' && key === 'parts');
+    // Screens reached from More still say which tab they belong to, the same one their back link returns to.
+    const here = name === key || (SPOTS[name]?.[0] === PLACES.findIndex(([place]) => place === key));
     return h('a', { href: `#/${key}`, key: `nav-${key}`, keep: `nav-${key}`, 'aria-current': here && 'page' }, h('span', { class: 'nav-name' }, label), glyph(key),
-      key === 'order' && waiting > 0 && h('span', { class: 'tally', ...lasts('nav-tally', 'pop'), ...rolls('nav-tally') }, waiting), here && h('i', { class: 'here', ...lasts('nav-here', 'slide') }));
+      key === 'order' && waiting > 0 && [h('span', { class: 'tally warn', 'aria-hidden': 'true', ...lasts('nav-tally', 'pop'), ...rolls('nav-tally') }, waiting), h('span', { class: 'sr-only' }, `, ${waiting} to order`)], here && h('i', { class: 'here', ...lasts('nav-here', 'slide') }));
   }));
   render(main, PAGES[name](detail, from));
   document.title = `${main.querySelector('h1')?.textContent || 'Count'} · TDS Inventory`;

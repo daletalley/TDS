@@ -30,10 +30,9 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
       assert.equal(await quote.getAttribute('href'), '#contact');
       assert.equal(await page.locator('a[href="tel:+19139404441"]').first().count(), 1);
 
-      // The paper scene: pinned and moving only with motion and room; otherwise the landed row of icons.
-      const short = height <= 500;
+      // The apps section is a still, light desk: never pinned, the landed row of icons straight away.
       const live = await page.locator('.scene').evaluate(node => node.classList.contains('is-live'));
-      assert.equal(live, reducedMotion !== 'reduce' && !short, `scene live at ${where}`);
+      assert.equal(live, false, `scene is not pinned at ${where}`);
       const tilesShown = () => page.locator('.tile').evaluateAll(tiles => tiles.filter(tile => +getComputedStyle(tile).opacity > .95).length);
       if (live) {
         const { top, pin } = await page.locator('.scene').evaluate(node => ({ top: node.getBoundingClientRect().top + scrollY, pin: parseFloat(getComputedStyle(node).getPropertyValue('--pin')) }));
@@ -70,9 +69,10 @@ const base = process.env.TDS_PREVIEW_URL || 'http://127.0.0.1:4174';
         assert(!cropped, `no half-cut props in the still scene at ${where}`);
       }
 
-      // The contact form: four fields, three required, and one Send.
+      // The contact form: six one-tap choices for what it's for, four fields, three required, and one Send.
       const form = page.locator('form[data-contact-form]');
-      assert.equal(await form.locator('input:not([type=hidden]):not([name=botcheck]), textarea').count(), 4);
+      assert.equal(await form.locator('input[type=radio][name=interest]').count(), 6);
+      assert.equal(await form.locator('input:not([type=hidden]):not([type=radio]):not([name=botcheck]), textarea').count(), 4);
       assert.equal(await form.locator('[required]').count(), 3);
       assert.equal(await form.locator('button[type=submit]').innerText(), 'Send');
 

@@ -80,7 +80,7 @@ const UNDO_NOTE = 'You can undo it until you close this page.';
 
 // With none of their own, the empty list offers the samples back, so it is never a one-way door.
 export const startOwn = () => confirmChange({
-  title: 'Start with your own parts?', submit: 'Take the samples away',
+  title: 'Start with your own parts?', danger: true, submit: 'Take the samples away',
   detail: `This takes the sample parts away. Anything you added stays. ${hasOwnParts(store.data) ? UNDO_NOTE : 'You can bring them back any time.'}`,
   run: () => change(withoutSample, 'Sample parts taken away.')
 });

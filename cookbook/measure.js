@@ -195,7 +195,7 @@ export function scaleLine(line, factor, system = '') {
 }
 
 /** A total for a named food, switched to the other system only where that is honest. */
-export const totalText = (total, kind, food, system, rough) => (system === 'metric' && kind === 'volume' ? converted(total, kind, food, system) ?? measureText(total, kind, 'us') : measureText(total, kind, system, rough));
+export const totalText = (total, kind, food, system, rough, tidy = false) => (system === 'metric' && kind === 'volume' ? converted(total, kind, food, system) ?? measureText(total, kind, 'us', false, tidy) : measureText(total, kind, system, rough, tidy));
 /** A volume of something with a known weight, such as flour, in grams. Otherwise 0. */
 export const gramsIn = (millilitres, food) => millilitres / unitInfo('cup').size * (food?.gramsPerCup ?? 0);
 

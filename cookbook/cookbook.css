@@ -44,7 +44,7 @@ h1, .page { overflow-wrap: anywhere; }
 .colophon .link[data-install] { color: var(--brand-dark); font-weight: 550; font-style: italic; text-decoration-color: transparent; } /* Install reads like the links beside it. */
 
 /* Cover */
-.cover { position: relative; display: grid; align-items: end; min-height: clamp(440px, calc(100dvh - 250px), 660px); overflow: hidden; background: var(--paper); color: var(--on-paper); }
+.cover { position: relative; display: grid; align-items: end; min-height: clamp(440px, calc(calc(100 * var(--dvh1, 1dvh)) - 250px), 660px); overflow: hidden; background: var(--paper); color: var(--on-paper); }
 .cover .picture { position: absolute; inset: 0; }
 .cover-text { position: relative; width: 47%; padding: 56px 0 clamp(36px, 5vw, 64px) var(--edge); }
 .cover h1 { margin: 10px 0 30px; font-size: calc(var(--t6) * var(--fit)); line-height: .9; letter-spacing: -.045em; text-wrap: balance; }
@@ -100,7 +100,7 @@ h1, .page { overflow-wrap: anywhere; }
 
 /* Recipe: the picture on the left page, the recipe on the right */
 .spread { display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); }
-.plate { position: sticky; top: 0; height: 100dvh; max-height: 1100px; }
+.plate { position: sticky; top: 0; height: calc(100 * var(--dvh1, 1dvh)); max-height: 1100px; }
 .page { display: grid; align-content: start; gap: 48px; max-width: 880px; padding: clamp(28px, 4vw, 60px) var(--edge) 48px clamp(28px, 4.6vw, 72px); }
 .page .kicker { color: var(--brand); }
 .to-recipes { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -10px 0 2px -2px; color: inherit; font-weight: 600; text-decoration: none; opacity: .8; }
@@ -207,7 +207,7 @@ h1, .page { overflow-wrap: anywhere; }
 .editor { width: min(1120px, calc(100vw - 32px)); }
 .editor-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .cover-side { background: var(--paper); color: var(--on-paper); }
-.live-cover { position: sticky; top: 83px; display: grid; grid-template-rows: auto minmax(0, 1fr); height: min(640px, calc(100dvh - 200px)); overflow: hidden; }
+.live-cover { position: sticky; top: 83px; display: grid; grid-template-rows: auto minmax(0, 1fr); height: min(640px, calc(calc(100 * var(--dvh1, 1dvh)) - 200px)); overflow: hidden; }
 .live-cover strong { padding: 24px 24px .22em; font-size: calc(var(--t5) * var(--fit)); line-height: 1.02; font-weight: 600; letter-spacing: -.04em; text-wrap: balance; }
 .live-cover svg { width: 100%; height: 100%; min-height: 0; }
 .paste { display: grid; justify-items: start; gap: 10px; padding-bottom: 20px; border-bottom: 1px solid var(--ink); } .paste > label { font-size: var(--t3); }
@@ -296,9 +296,9 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
 
 /* Adding a recipe: one box, and whatever it found underneath. */
 /* Its top stays put while results arrive, so the window only grows downward. */
-.add { --top: clamp(12px, 9vh, 88px); width: min(620px, calc(100vw - 24px)); margin-block: var(--top) auto; max-height: calc(100dvh - var(--top) - 12px); }
+.add { --top: clamp(12px, calc(9 * var(--vh1, 1vh)), 88px); width: min(620px, calc(100vw - 24px)); margin-block: var(--top) auto; max-height: calc(calc(100 * var(--dvh1, 1dvh)) - var(--top) - 12px); }
 .add-box { display: grid; gap: 8px; } .add-box > label { font-size: var(--t3); font-weight: 600; } .add-box .muted { margin: 0; }
-.add-row { display: flex; align-items: stretch; gap: 10px; } .add-row textarea { flex: 1; min-width: 0; min-height: 64px; max-height: 30vh; resize: none; field-sizing: content; } .add-row .button { min-width: 108px; }
+.add-row { display: flex; align-items: stretch; gap: 10px; } .add-row textarea { flex: 1; min-width: 0; min-height: 64px; max-height: calc(30 * var(--vh1, 1vh)); resize: none; field-sizing: content; } .add-row .button { min-width: 108px; }
 .add-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .add-status { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; } .add-status:empty, .add-out:empty { display: none; }
 .working { flex: none; width: 20px; height: 20px; border: 2.5px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: working .8s linear infinite; }
@@ -459,7 +459,7 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
 .add-next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; } .add-help .add-next .button { margin-top: 0; min-height: 52px; white-space: normal; text-align: left; line-height: 1.2; }
 .add-help h3:focus { outline: none; }
 .add-ways.three > [data-key=photo] { grid-column: 1 / -1; }
-.copy-from { margin: 0; display: grid; gap: 6px; } .copy-from a { display: block; } .copy-from img { width: 100%; max-height: 55vh; object-fit: contain; background: var(--subtle); border: 1px solid var(--line); touch-action: pinch-zoom; } .copy-from figcaption { color: var(--muted); }
+.copy-from { margin: 0; display: grid; gap: 6px; } .copy-from a { display: block; } .copy-from img { width: 100%; max-height: calc(55 * var(--vh1, 1vh)); object-fit: contain; background: var(--subtle); border: 1px solid var(--line); touch-action: pinch-zoom; } .copy-from figcaption { color: var(--muted); }
 .save-bar { position: fixed; z-index: 5; inset-inline: 12px; bottom: calc(var(--dock, 0px) + 12px + env(safe-area-inset-bottom)); display: grid; pointer-events: none; }
 .save-bar .button { pointer-events: auto; min-width: 0; white-space: normal; min-height: 56px; font-size: var(--t2); box-shadow: 0 8px 24px rgb(20 30 25 / .25); }
 .main:has(.save-bar) { padding-bottom: calc(104px + 72px); }
@@ -468,7 +468,7 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .dialog input:not([type=checkbox], [type=file], [type=hidden]), .dialog select, .dialog textarea { font-size: max(16px, 1rem); }
 }
 @media (max-width: 480px) {
-  .dialog.add, .dialog.editor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
+  .dialog.add, .dialog.editor { width: 100vw; max-width: none; height: calc(100 * var(--dvh1, 1dvh)); max-height: none; margin: 0; border-radius: 0; }
   .add .dialog-head h2, .editor .dialog-head h2 { font-size: var(--t2); }
   .add .dialog-head, .editor .dialog-head { padding-block: 6px; }
   .add .dialog-body { gap: 14px; padding-top: 14px; }
@@ -485,5 +485,5 @@ input[type=file]::file-selector-button { border-radius: 0; border-color: var(--i
   .editor .live-cover strong { font-size: calc(var(--t2) * var(--fit)); }
   /* Copying from a picture: the picture is what matters, so the drawn cover steps aside and the fields start just under it. */
   .editor:has(.copy-from) .cover-side { display: none; }
-  .copy-from img { max-height: 34vh; }
+  .copy-from img { max-height: calc(34 * var(--vh1, 1vh)); }
 }

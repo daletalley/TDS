@@ -104,8 +104,10 @@ async function otherTiles(page) {
 async function pasteAndCapture(page) {
   await open(page);
   await clipboard(page, 'paste-one.example.com');
-  await page.getByRole('textbox', { name: 'Name for paste-one.example.com' }).press('Escape');
-  await page.getByRole('link', { name: 'paste-one.example.com' }).waitFor();
+  // A bare address is named after its site, and the address shows under the name.
+  await page.getByRole('textbox', { name: 'Name for Example' }).press('Escape');
+  await page.getByRole('link', { name: 'Example', exact: true }).waitFor();
+  assert(await here(page).locator('.tile', { hasText: 'paste-one.example.com' }).count(), 'The address shows under its name');
   await clipboard(page, 'paste-one.example.com');
   await page.locator('.toast', { hasText: 'Already saved in Work' }).waitFor();
   await clipboard(page, 'Milk is in the garage fridge');
@@ -145,7 +147,7 @@ async function spacesThemselves(page) {
   await page.waitForFunction(() => document.querySelectorAll('.tab-name')[3].innerText === 'Shop');
   assert.equal(await title(page), 'Shop');
   await key(page, 'space-menu').click();
-  await key(page, 'delete-space').click();
+  await key(page, 'delete-space').click(); await key(page, 'delete-space').click();
   await page.waitForFunction(() => document.querySelectorAll('.tab').length === 4);
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
   await page.waitForFunction(() => document.querySelector('#title').innerText === 'Shop');
@@ -154,7 +156,7 @@ async function spacesThemselves(page) {
   await settle(page);
   await here(page).getByRole('button', { name: 'Remove all samples' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.tile').length === 0);
-  for (let left = 5; left > 0; left -= 1) { await key(page, 'space-menu').click(); await key(page, 'delete-space').click(); await page.waitForFunction(count => document.querySelectorAll('.tab').length === count, left - 1); }
+  for (let left = 5; left > 0; left -= 1) { await key(page, 'space-menu').click(); await key(page, 'delete-space').click(); await key(page, 'delete-space').click(); await page.waitForFunction(count => document.querySelectorAll('.tab').length === count, left - 1); }
   await key(page, 'first-space').click();
   await dialog.locator('[name=name]').fill('Fresh');
   await dialog.getByRole('button', { name: 'Create space' }).click();
@@ -271,7 +273,7 @@ async function everydayTasks(page, size) {
   });
   await task('move a tile', async () => {
     await press(tile(page, 'Canva').locator('.tile-menu'));
-    await press(written('Move to'));
+    await press(written('Move to another space'));
     await press(written('Weekend', page.locator('.menu')));
     await page.waitForFunction(() => document.querySelector('#title').innerText === 'Weekend');
     await settle(page);
@@ -297,7 +299,7 @@ async function ownTilesOutliveSamples(page) {
   await addOf(page, 'Link');
   await page.locator('dialog [name=url]').fill('mine.example.com');
   await page.keyboard.press('Enter');
-  await here(page).getByRole('link', { name: 'mine.example.com' }).waitFor();
+  await here(page).getByRole('link', { name: 'Example', exact: true }).waitFor();
   await tileMenu(page, 'Canva');
   await key(page, 'move').click();
   await page.locator('.menu').getByRole('button', { name: 'Weekend' }).click();
@@ -309,7 +311,7 @@ async function ownTilesOutliveSamples(page) {
   await page.waitForFunction(async () => !(await window.TDSStorage.get('spaces_v1')).folders[0].links.find(entry => entry.title === 'This week').sample);
   await here(page).getByRole('button', { name: 'Remove all samples' }).click();
   await page.waitForFunction(() => document.querySelectorAll('.tile').length === 3);
-  assert.deepEqual((await order(page)).sort(), ['This week', 'mine.example.com']);
+  assert.deepEqual((await order(page)).sort(), ['Example', 'This week']);
   assert.equal(await page.locator('.sample:not([hidden])').count(), 0);
   await page.locator('.tab', { hasText: 'Weekend' }).click();
   await settle(page);
@@ -427,7 +429,7 @@ async function recentlyDeleted(page) {
   await page.locator('.tab', { hasText: 'Home' }).click();
   await settle(page);
   await key(page, 'space-menu').click();
-  await key(page, 'delete-space').click();
+  await key(page, 'delete-space').click(); await key(page, 'delete-space').click();
   await page.waitForFunction(() => document.querySelectorAll('.tab').length === 3);
   await page.reload();
   await settle(page);
@@ -591,8 +593,8 @@ async function launcher(page, size) {
   await key(page, 'find').click();
   await box.fill('launcher.example.com');
   await page.keyboard.press('Enter');
-  await page.getByRole('textbox', { name: 'Name for launcher.example.com' }).press('Enter');
-  await page.getByRole('link', { name: 'launcher.example.com' }).waitFor();
+  await page.getByRole('textbox', { name: 'Name for Example' }).press('Enter');
+  await page.getByRole('link', { name: 'Example', exact: true }).waitFor();
   await key(page, 'find').click();
   await box.fill('headlamp');
   await page.keyboard.press('Enter');

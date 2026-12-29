@@ -16,8 +16,7 @@ async function contents(page) {
   await open(page, '#week');
   assert.equal(await page.locator('.meal').count(), 0, 'and nothing planned');
   await open(page, '#recipe/sample-pasta');
-  await key(page, 'more-menu').click();
-  await key(page, 'plan').click();
+  await key(page, 'plan-it').click();
   await key(page, 'day-0').click();
   await open(page, '');
   assert.equal(await page.locator('h1').innerText(), 'Lemon pantry pasta', 'The cover is what is planned for today');
@@ -61,7 +60,7 @@ async function recipe(page) {
   await open(page, '#recipe/sample-pasta');
   await key(page, 'more').click();
   await key(page, 'cook').click();
-  await page.locator('.step', { hasText: 'Amounts written inside the steps are for the original size.' }).waitFor();
+  await page.locator('.step', { hasText: 'Amounts written in this step are for the original size.' }).waitFor();
 }
 
 async function editing(page) {
@@ -90,6 +89,7 @@ async function editing(page) {
   await page.waitForFunction(() => document.querySelector('h1')?.textContent === '<b>Test</b> toast');
   await page.reload();
   assert.equal(await page.locator('h1').innerText(), '<b>Test</b> toast', 'Recipe text is never treated as HTML');
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   await dialog.locator('[name=title]').fill('x'.repeat(141));
   await dialog.getByText('141 of 140 characters').waitFor();
@@ -100,9 +100,12 @@ async function editing(page) {
   await dialog.locator('[name=paper]').selectOption('olive');
   await dialog.getByRole('button', { name: 'Save recipe' }).click();
   await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'Test toast');
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   await dialog.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
+  await page.waitForFunction(() => location.hash.startsWith('#recipe/') && document.querySelector('h1')?.textContent === 'Test toast');
+  await open(page, '');
   await page.locator('.entry', { hasText: 'Test toast' }).waitFor();
 }
 
@@ -115,7 +118,7 @@ async function nothingLost(page) {
   await key(page, 'by-hand').click();
   await field('title').fill('Half a recipe');
   await field('ingredients').fill('1 egg');
-  await dialog.getByRole('button', { name: 'Close for now' }).click();
+  await dialog.getByRole('button', { name: 'Keep for later' }).click();
   await page.getByText('Your unfinished recipe is kept.').waitFor();
   await page.reload();
   await key(page, 'new').click();
@@ -134,14 +137,17 @@ async function nothingLost(page) {
   await key(page, 'by-hand').click();
   assert.equal(await field('title').inputValue(), '', 'A saved recipe leaves no draft');
   await page.keyboard.press('Escape');
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   await field('title').fill('Whole recipe');
   await page.waitForTimeout(500);
   await page.reload();
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   assert.equal(await field('title').inputValue(), 'Whole recipe', 'Edits survive a reload too');
   await key(dialog, 'draft-action').click();
   await page.keyboard.press('Escape');
+  await key(page, 'more-menu').click();
   await key(page, 'edit').click();
   assert.equal(await field('title').inputValue(), 'Half a recipe');
   await dialog.getByRole('button', { name: 'Delete' }).click();
@@ -177,7 +183,7 @@ async function adding(page) {
   await key(page, 'new').click();
   // Made-up words, so only TheMealDB answers and the recipe library stays out of it.
   await key(page, 'paste').fill('qoxy');
-  assert.equal(await page.locator('.add-row .button').innerText(), 'Search');
+  assert.equal(await page.locator('.add-row .button').innerText(), 'Find recipe');
   await page.keyboard.press('Enter');
   await page.locator('.found-list li').first().waitFor();
   assert.equal(await page.locator('.found-list li').count(), 8);
@@ -356,6 +362,11 @@ async function cooking(page) {
   await key(page, 'resume').click();
   await key(page, 'next').click();
   await key(page, 'next').click();
+  await page.locator('.served-note', { hasText: 'Marked as cooked today.' }).waitFor();
+  await page.clock.runFor(10000);
+  assert(await key(page, 'served-close').isVisible(), 'The finished dish stays until the cook goes back');
+  assert.equal(await page.locator('.toast:popover-open', { hasText: 'cooked' }).count(), 0, 'It says once that it was marked, on the table');
+  await key(page, 'served-close').click();
   await page.locator('.cooked', { hasText: 'Cooked once' }).waitFor();
 }
 
@@ -485,7 +496,7 @@ async function firstVisit(page) {
   });
   await task('Put a recipe on the shopping list', async () => {
     await tap('Plum tart');
-    await tap('Add to shopping list');
+    await tap('Add to list');
     await tap('Shopping list');
     await page.locator('.aisles li', { hasText: 'plums' }).waitFor();
   });

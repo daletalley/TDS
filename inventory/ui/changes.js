@@ -65,8 +65,9 @@ export const tapStock = (itemId, delta) => inTurn(async () => {
   } catch (error) { return notify(explain(error)); }
   if (joined) steps = steps.slice(0, -1);
   if (step.total) remember({ ...step, after: store.data });
-  const amount = step.total && `${step.total < 0 ? 'Used' : 'Added'} ${Math.abs(step.total)}. `;
-  notify(`${amount || ''}${left(findItem(store.data, itemId))}`, step.total ? { label: 'Undo', run: undo } : undefined);
+  const now = findItem(store.data, itemId);
+  const diff = step.total ? ` (${step.total < 0 ? '−' : '+'}${Math.abs(step.total)})` : '';
+  notify(`${now.name}: ${countOf(now.quantity, now.unit)} left${diff}.`, step.total ? { label: 'Undo', run: undo } : undefined);
 });
 
 /** Puts things back and says what is true now. */

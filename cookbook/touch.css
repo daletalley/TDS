@@ -52,10 +52,10 @@
 
   /* Fields */
   input[aria-invalid=true], textarea[aria-invalid=true] { box-shadow: 0 0 0 1px var(--red); }
-  input:not([type=checkbox], [type=file]):focus, select:focus, textarea:focus { border-color: var(--brand); }
-  .search input:focus { box-shadow: 0 1px 0 var(--brand); }
+  input:not([type=checkbox], [type=file]):focus, select:focus, textarea:focus { border-color: var(--ink); }
+  .search input:focus { box-shadow: 0 1px 0 var(--ink); }
   .search .icon { transition: color var(--feel-hover) var(--feel-ease), scale var(--feel-settle) var(--feel-give); }
-  .search:focus-within .icon { color: var(--brand); }
+  .search:focus-within .icon { color: var(--ink); }
 
   /* Open menus look held down. */
   .more[open] > summary { background: var(--subtle); border-color: var(--ink); }

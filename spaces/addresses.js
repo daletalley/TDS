@@ -39,11 +39,15 @@ function siteName(url) {
 }
 /** "Marias cleaning", "Mariascleaning" and "mariascleaning.com" read as the same name. */
 const sameName = name => name.toLowerCase().replace(/\.[a-z]{2,}$/, '').replace(/[^\p{L}\p{N}]/gu, '');
-/** A name for a new link. A guess that is already in the space gives way to the site's name, such as Yelp. */
-export function guessName(links, url) {
+/**
+ * A name for a new link. A guess that is already in the space gives way to the site's name, such as Yelp.
+ * `readable` names a bare address after its site, so apple.com reads as Apple, while the address still shows under it.
+ */
+export function guessName(links, url, { readable = false } = {}) {
   const taken = new Set(links.filter(tile => tile.url).map(tile => sameName(tile.title)));
   const free = name => !taken.has(sameName(name));
   const guess = nameFromUrl(url);
+  if (readable && !isEmail(url) && guess === domainOf(url) && free(siteName(url))) return siteName(url);
   if (free(guess)) return guess;
   const site = siteName(url);
   let name = site;

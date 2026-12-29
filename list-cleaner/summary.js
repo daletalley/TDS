@@ -16,16 +16,38 @@ const SENTENCES = {
   duplicates: number => `${count(number, 'row was an exact copy', 'rows were exact copies')}`
 };
 
+/**
+ * How many of each fix were made in rows that were later combined into another one. Those rows leave the list,
+ * but their fixes were still made, so the counts here and on the last step stay the same after a combine.
+ */
+function inCombined(result) {
+  const counts = Object.fromEntries(STAGES.map(name => [name, 0]));
+  for (const row of result.removed) if (row.reason === 'merged') for (const steps of row.steps) for (const [name] of steps) counts[name] += 1;
+  return counts;
+}
+/** Every fix made, including those in rows that were combined into another. */
+export function fixCounts(result) {
+  const combined = inCombined(result);
+  return Object.fromEntries(STAGES.map(name => [name, result.counts[name] + combined[name]]));
+}
+
+const NONE_LEFT = { spaces: 'extra spaces', names: 'wrong capitals', emails: 'capital letters in emails', phones: 'phone numbers', dates: 'dates', states: 'states', duplicates: 'exact copies' };
+
 /** One entry for each kind of fix that had anything to do: { name, on, text, before, after }. */
 export function describeFixes({ list, result }) {
   const { first } = list;
+  const combined = inCombined(result);
   return STAGES.filter(name => first.counts[name] > 0).map(name => {
     const on = list.fixes[name];
     const example = first.samples[name];
     const [before, after] = name === 'duplicates'
       ? [`Row ${rowNumber(list.source, example[0])}: ${first.all[example[0]].cells.find(cell => cell.trim()) ?? ''}`, `Same as row ${rowNumber(list.source, example[1])}, removed`]
       : example;
-    return { name, on, text: SENTENCES[name](on ? result.counts[name] : first.counts[name], result.types), before, after };
+    const gone = on ? combined[name] : 0;
+    // Another fix switched off can leave this one nothing to do, like no exact copies once phone numbers differ.
+    if (on && !(result.counts[name] + gone)) return { name, on, text: `No ${NONE_LEFT[name]} left to fix`, before, after };
+    const text = SENTENCES[name](on ? result.counts[name] + gone : first.counts[name], result.types) + (gone ? ` (${gone === 1 ? '1 was' : `${gone} were`} in a row you combined)` : '');
+    return { name, on, text, before, after };
   });
 }
 /** Fixes that only became possible after an answer (a date order, a copy found once a cell was fixed), so the fixes step never showed them. */
@@ -37,9 +59,15 @@ export function describeLater({ list, result }) {
 export function describeRows({ list, result }) {
   const out = result.rows.length;
   const went = list.source.rows.length;
-  return went <= out ? '' : `${count(went, 'row')} went in and ${out.toLocaleString()} came out. ${went - out === 1 ? 'The one taken out is' : `The ${went - out} taken out are`} in “See the whole list”`;
+  if (went <= out) return '';
+  // Say what the rows taken out were, so the number matches the exact copies and combined rows listed below it.
+  const copies = result.removed.filter(row => row.reason === 'repeat').length;
+  const combined = result.removed.length - copies;
+  const parts = [copies > 0 && count(copies, 'exact copy', 'exact copies'), combined > 0 && `${combined.toLocaleString()} you combined`].filter(Boolean);
+  const taken = went - out;
+  return `${count(went, 'row')} went in and ${out.toLocaleString()} came out. ${taken === 1 ? 'The one taken out' : `The ${taken.toLocaleString()} taken out`} (${parts.join(' and ')}) ${taken === 1 ? 'is' : 'are'} in “See the whole list”`;
 }
-export const countFixes = result => Object.values(result.counts).reduce((sum, number) => sum + number, 0);
+export const countFixes = result => Object.values(fixCounts(result)).reduce((sum, number) => sum + number, 0);
 
 /** What the person decided, and what was left alone. */
 export function describeDecisions({ list, result }, open) {

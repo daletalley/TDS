@@ -28,19 +28,20 @@ export function changeKeeping(recipe, store, update, message) {
 }
 
 /** Save to several stores as one change. If any of them refuses, the ones already saved go back. */
-export async function changeAll(updates, message) {
+export async function changeAll(updates, message, { undone } = {}) {
   const done = [];
   const undo = () => Promise.all(done.map(store => store.undo())).catch(error => toast(error.message));
   try {
     for (const [store, update] of updates) { await store.commit(update); done.push(store); }
-    toast(message, { label: 'Undo', run: undo });
+    toast(message, { label: 'Undo', run: () => undo().then(undone) });
     return true;
   } catch (error) { await undo(); toast(error.message); return false; }
 }
 const DELETED_LIMIT = 30;
-export function deleteRecipes(gone, message) {
+/** `undone` runs after Undo, such as going back to the recipe that was deleted from its own page. */
+export function deleteRecipes(gone, message, undone) {
   const ids = new Set(gone.map(recipe => recipe.id));
-  return changeAll([[deleted, list => [...gone, ...list.filter(recipe => !ids.has(recipe.id))].slice(0, DELETED_LIMIT)], [recipes, list => list.filter(recipe => !ids.has(recipe.id))]], message);
+  return changeAll([[deleted, list => [...gone, ...list.filter(recipe => !ids.has(recipe.id))].slice(0, DELETED_LIMIT)], [recipes, list => list.filter(recipe => !ids.has(recipe.id))]], message, { undone });
 }
 export const bringBack = recipe => changeAll([[recipes, list => [recipe, ...list.filter(entry => entry.id !== recipe.id)]], [deleted, list => list.filter(entry => entry.id !== recipe.id)]], `${recipe.title} is back in your cookbook.`);
 /** Save a change, then offer to undo it. If the browser refuses, say so and change nothing. */

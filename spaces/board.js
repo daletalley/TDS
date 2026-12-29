@@ -1,9 +1,9 @@
 /** Keeps one panel per space on screen, and every tile in its cell. Tiles are reused, so any change can animate. */
-import { h, render, button } from '../app-kit/ui.js';
+import { h, render, icon } from '../app-kit/ui.js';
 import * as spaces from './domain.js';
 import { world } from './palette.js';
 import { pack, columnsForScreen } from './layout.js';
-import { tileBody, patchBody, setClock, nameField, blocks } from './tile-views.js';
+import { tileBody, patchBody, setClock, nameField } from './tile-views.js';
 import { createSpring, play, fadeAway, BOUNCE, LEAVE } from './springs.js';
 
 const CAPTION_FIELDS = new Set(['order', 'lastOpened', 'opens', 'size', 'tint', 'createdAt', 'pinned', 'sample']);
@@ -61,7 +61,7 @@ export function createBoard({ stage, actions, isDark }) {
     const list = h('ul', { class: 'board' }, well);
     const empty = h('div', { class: 'blank', hidden: true });
     const element = h('section', { class: 'panel offstage', 'data-space': folder.id, tabindex: '-1' }, h('div', { class: 'panel-inner' }, empty, list,
-      h('p', { class: 'panel-foot' }, h('span', { class: 'sample', hidden: true }, h('span', { class: 'sample-text' }), h('button', { type: 'button', class: 'text-button', key: `clear-${folder.id}`, onclick: () => actions.clearSample() }, 'Remove all samples')), h('span', {}, 'Saved on this device.'), h('button', { type: 'button', class: 'text-button', 'data-install': '', hidden: !window.TDSShell?.canInstall() }, 'Install app'), h('a', { class: 'byline', href: '../?interest=software#contact' }, 'Want one built for you?'), h('a', { class: 'byline', href: '../#app-spaces' }, 'By Talley Digital Studio'))));
+      h('p', { class: 'panel-foot' }, h('span', { class: 'sample', hidden: true }, h('span', { class: 'sample-text' }), h('button', { type: 'button', class: 'text-button', key: `clear-${folder.id}`, onclick: () => actions.clearSample() }, 'Remove all samples')), h('span', { class: 'saved' }, 'Saved on this device.'), h('button', { type: 'button', class: 'text-button', 'data-install': '', hidden: !window.TDSShell?.canInstall() }, 'Install app'), h('a', { class: 'byline', href: '../?interest=software#contact' }, 'Want one built for you?'), h('a', { class: 'byline', href: '../#app-spaces' }, 'By Talley Digital Studio'))));
     stage.append(element);
     return {
       element, list, well, empty, tiles: new Map(), leaving: new Map(), folder,
@@ -242,7 +242,9 @@ export function createBoard({ stage, actions, isDark }) {
       const blank = !folder.links.length;
       if (blank && panel.empty.hidden) play(panel.empty, { opacity: [0, 1], transform: ['translateY(14px)', 'none'] }, { duration: 420, delay: leaving ? 160 : 0 });
       panel.empty.hidden = !blank;
-      if (blank) render(panel.empty, blocks(colors.tiles), h('h2', {}, 'Nothing here yet'), h('p', {}, 'Add the sites you visit most, or a note, a checklist, or a clock.'), button('Add', event => actions.add(event.currentTarget), { icon: 'plus', key: `blank-${folder.id}` }));
+      // An open place, shaped like a tile, where the first one will go. It is the button, so it reads as an invitation rather than something loading.
+      if (blank) render(panel.empty, h('h2', {}, 'Nothing here yet'), h('p', {}, 'Add the sites you visit most, or a note, a checklist, or a clock.'),
+        h('button', { type: 'button', class: 'slot', key: `blank-${folder.id}`, 'aria-haspopup': 'dialog', onclick: event => actions.add(event.currentTarget) }, h('span', { class: 'slot-plus' }, icon('plus')), h('span', {}, 'Add your first tile')));
     });
     measure();
     for (const panel of panels.values()) {

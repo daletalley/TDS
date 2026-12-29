@@ -11,6 +11,18 @@ import { flies, lasts, moves, rolls } from './motion.js';
 
 const RECENT = 6;
 
+/** The part's own menu: three dots and its name, set apart from the bar's “More”, which is for the whole shop. */
+function optionsButton(item) {
+  const dots = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  dots.setAttribute('viewBox', '0 0 24 24');
+  dots.setAttribute('class', 'icon dots');
+  dots.setAttribute('aria-hidden', 'true');
+  dots.innerHTML = '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>';
+  const control = button('Part options', () => moreMenu(item), { kind: 'part-options', key: 'part-more', keep: 'part-more', 'aria-haspopup': 'dialog' });
+  control.prepend(dots);
+  return control;
+}
+
 function outlook(item) {
   const { days } = currentTimeline().parts.get(item.id);
   const coming = stock.onTheWay(store.data, item.id);
@@ -57,7 +69,7 @@ export function partPage(itemId, from) {
   const problem = amount === null ? (/^\d{8,}$/.test(view.amount.trim()) ? 'Enter a number up to 9,999,999.' : 'Enter a whole number.') : amount === 0 ? 'Enter 1 or more.' : amount > item.quantity && item.quantity > 0 ? `Only ${whole(item.quantity)} left to use.` : '';
   const kind = [item.category !== 'General' && item.category, item.supplier !== 'No supplier' && item.supplier].filter(Boolean).join(' · ');
   return [h('div', { class: 'part-page', keep: `page-${item.id}` },
-    h('div', { class: 'part-top' }, from === 'past' ? backLink('#/past', 'Back to the last 90 days') : backLink('#/parts', 'All parts'), button('Part options', () => moreMenu(item), { key: 'part-more', keep: 'part-more', 'aria-haspopup': 'dialog' })),
+    h('div', { class: 'part-top' }, from === 'past' ? backLink('#/past', 'Back to the last 90 days') : backLink('#/parts', 'All parts'), optionsButton(item)),
     from === 'past' && h('p', { class: 'notice calm' }, `This is what you have today, ${longDate(Date.now())}.`),
     h('section', { class: 'part-hero', 'aria-label': 'Stock', ...lasts('part-hero', 'stay') },
       h('div', { class: 'hero-top' },
@@ -69,8 +81,8 @@ export function partPage(itemId, from) {
       h('div', { class: 'outlook', ...lasts('outlook') }, h('p', moves(`pace-${pace}`, 'fade'), pace), h('button', { type: 'button', class: 'text-button', key: 'minimum', keep: 'minimum', onclick: () => minimumForm(item) }, h('span', moves(least, 'fade'), least))),
       h('form', { class: 'adjust', ...lasts('adjust'), novalidate: true, onsubmit: event => { event.preventDefault(); if (amount && amount <= item.quantity) adjust(item, 'used'); } },
         stepper({ value: view.amount, label: 'How many', key: 'amount', least: 1, onset: text => { view.amount = text; refresh(); } }),
-        h('button', { type: 'submit', class: 'button primary', key: 'used', keep: 'used', disabled: !amount || amount > item.quantity }, 'Used'),
-        button('Got more', () => adjust(item, 'received'), { key: 'got-more', keep: 'got-more', disabled: !amount }),
+        h('button', { type: 'submit', class: 'button primary', key: 'used', keep: 'used', disabled: !amount || amount > item.quantity }, amount ? `Used ${whole(amount)}` : 'Used'),
+        button(amount ? `Got ${whole(amount)} more` : 'Got more', () => adjust(item, 'received'), { key: 'got-more', keep: 'got-more', disabled: !amount }),
         h('p', { class: 'problem', keep: 'problem', role: 'status' }, problem && h('span', moves(problem, 'drop'), problem)))),
     history(item))];
 }

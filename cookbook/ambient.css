@@ -66,7 +66,7 @@
 @keyframes kitchen-mote { 0%, 100% { transform: none; opacity: 0; } 25% { opacity: .55; } 50% { transform: translate(3cqw, -5cqh); opacity: .25; } 75% { opacity: .5; } 99% { transform: translate(5cqw, -13cqh); opacity: 0; } }
 
 /* The same light on the page itself, behind everything. */
-:root[data-kitchen] body:not(.cooking)::before { content: ""; position: fixed; z-index: -1; top: -6vh; right: -4vw; width: min(760px, 96vw); height: 96vh; pointer-events: none; opacity: .17; animation: kitchen-light 64s ease-in-out infinite alternate; }
+:root[data-kitchen] body:not(.cooking)::before { content: ""; position: fixed; z-index: -1; top: -6vh; right: -4vw; width: min(760px, 96vw); height: calc(96 * var(--vh1, 1vh)); pointer-events: none; opacity: .17; animation: kitchen-light 64s ease-in-out infinite alternate; }
 
 /* A running timer sits over a low heat. */
 .timer.running { position: relative; isolation: isolate; }

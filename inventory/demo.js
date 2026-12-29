@@ -65,7 +65,7 @@ function itemHistory(row, index, at) {
     if (!used) continue;
     const job = JOBS[category];
     const torn = !job && random() < 0.12;
-    events.push({ day, delta: -used, reason: torn ? 'damaged' : 'used', note: torn ? 'Torn packaging' : job && `RO ${4480 - day * 5 + Math.floor(random() * 5)}, ${job}`, at: at(day, 10 + random() * 7) });
+    events.push({ day, delta: -used, reason: torn ? 'damaged' : 'used', note: torn ? 'Torn packaging' : job && `Repair order ${4480 - day * 5 + Math.floor(random() * 5)}, ${job}`, at: at(day, 10 + random() * 7) });
     level += used;
   }
   events.push({ delta: level, reason: 'opening', at: at(OPENED, 8) });

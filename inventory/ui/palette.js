@@ -23,7 +23,7 @@ function changesFor(text) {
   return searchParts(store.data, command.query, 6).map(item => {
     const delta = commandDelta(command, item);
     const already = command.reason === 'counted' && command.amount === item.quantity;
-    const detail = already ? `Already ${whole(item.quantity)}` : delta === null ? `${whole(item.quantity)} left, not possible` : `${whole(item.quantity)} → ${whole(item.quantity + delta)}`;
+    const detail = already ? `Already ${whole(item.quantity)}` : delta === null ? `Only ${whole(item.quantity)} left` : `${whole(item.quantity)} → ${whole(item.quantity + delta)}`;
     const run = () => change(workspace => stock.recordMovement(workspace, { itemId: item.id, delta, reason: command.reason }), outcome(command, item), { itemId: item.id }).catch(error => notify(error.message));
     return { label: offer(command, item), detail, group: 'Change stock', disabled: delta === null, run, id: item.id };
   });
@@ -43,7 +43,7 @@ export function openPalette() {
   let active = 0;
   let results = [];
   const list = h('div', { class: 'results', role: 'listbox', id: 'palette-results', 'aria-label': 'Results' });
-  const input = h('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-results', 'aria-autocomplete': 'list', 'aria-label': 'Find a part or run an action', placeholder: 'Find a part, or type “use 3 oil filter”', autocomplete: 'off', spellcheck: 'false' });
+  const input = h('input', { type: 'text', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-results', 'aria-autocomplete': 'list', 'aria-label': 'Find a part or run an action', placeholder: 'Find a part, or type “use 3”', autocomplete: 'off', spellcheck: 'false' });
   const palette = openDialog({ label: 'Search and commands', className: 'palette', build: () => [input, list, h('p', { class: 'keys', 'aria-hidden': 'true' }, 'Try use, add, or count with a number. A barcode scanner works here too.')] });
 
   const run = result => {

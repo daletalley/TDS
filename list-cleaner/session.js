@@ -45,6 +45,8 @@ export function createSession() {
     /** Rows that look alike, worked out the first time someone needs them after a change. */
     get pairs() { return pairs ??= findLookalikes(result.rows, result.types, list.apart); },
     get unsaved() { return unsaved; },
+    /** Whether there is a change to take back. */
+    get canUndo() { return past.length > 0; },
     subscribe(listener) { listeners.add(listener); },
 
     /** Throws with a plain explanation if the list can't be read, and leaves the current one alone. */

@@ -230,6 +230,10 @@ export function createGrid({ label, read, describeRow, canEdit, onSelect, onComm
     const cell = event.target.closest('.sheet-cell');
     return cell && !editor && [Number(cell.parentElement.dataset.row), Number(cell.dataset.column)];
   };
+  // The chosen cell is only outlined once someone has used the table, not the moment it appears.
+  const touched = () => sheet.classList.add('touched');
+  sheet.addEventListener('pointerdown', touched);
+  sheet.addEventListener('focusin', touched);
   body.addEventListener('click', event => { const found = locate(event); if (found) { select(...found); edit(); } });
 
   let queued = 0;

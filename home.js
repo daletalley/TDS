@@ -12,7 +12,8 @@
   const pin = scene.querySelector('.scene__pin');
   const items = [...scene.querySelectorAll('.tiles li')];
   const native = CSS.supports('animation-timeline: scroll()') && CSS.supports('animation-range: 0px 10px');
-  const PIN_SCREENS = 1.4;
+  const PIN_SCREENS = 0.9;
+  const LEAD_SCREENS = 0.6; // the scraps start moving while the section is still scrolling up, so no screen is just the question
 
   // Where each scrap rests in the pile: [x as a fraction of the stage, y, degrees].
   // Narrow screens stack the question over the icons, so the pile sits in the band under the question,
@@ -25,7 +26,7 @@
   };
   const kind = node => node.className.match(/scrap--(\w+)/)[1];
 
-  let live = false, top = 0, length = 1, frame = 0, last = -1, animations = [];
+  let live = false, top = 0, length = 1, lead = 0, frame = 0, last = -1, animations = [];
 
   function measure() {
     if (!live) return;
@@ -34,7 +35,8 @@
     scene.style.setProperty('--pin', `${length}px`);
     const box = pin.getBoundingClientRect();
     top = Math.round(scene.getBoundingClientRect().top + scrollY);
-    scene.style.setProperty('--from', `${top}px`);
+    lead = Math.round(height * LEAD_SCREENS);
+    scene.style.setProperty('--from', `${top - lead}px`);
     scene.style.setProperty('--to', `${top + length}px`);
     const isWide = wide.matches, pile = isWide ? PILE.wide : PILE.narrow;
     const tile = items[0].getBoundingClientRect().width;
@@ -76,7 +78,7 @@
   // Fallback: read scrollY once, write animation time only. No layout reads in the frame.
   function draw() {
     frame = 0;
-    const p = Math.min(1, Math.max(0, (scrollY - top) / length));
+    const p = Math.min(1, Math.max(0, (scrollY - top + lead) / (length + lead)));
     if (p === last) return;
     last = p;
     const time = p * 1000;
