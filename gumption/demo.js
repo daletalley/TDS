@@ -15,8 +15,13 @@
   };
   const btns = document.querySelectorAll(".energy button");
   const card = document.querySelector(".plan");
+  // The landing page's guided-workout demo reads the plan that's showing.
+  window.gumptionPlan = () => plans[current];
+  let current = 3;
   function show(e, animate) {
     const p = plans[e];
+    current = e;
+    document.dispatchEvent(new CustomEvent("gumption:plan"));
     // One tab stop for the whole group, on the chosen level; arrow keys move within it.
     btns.forEach(b => { const on = b.dataset.e === String(e); b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; });
     const render = () => {
@@ -116,5 +121,7 @@
     }));
   }
   say.addEventListener("input", read);
+  // Example phrases fill the box and read it, like typing them.
+  document.querySelectorAll("[data-say]").forEach(b => b.addEventListener("click", () => { say.value = b.dataset.say; read(); }));
   read();
 })();
