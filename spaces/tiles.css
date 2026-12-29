@@ -72,7 +72,7 @@
 /* Checklist */
 [data-kind=list] .tile-body { justify-content: flex-start; gap: 6px; padding-bottom: 8px; }
 .list-head { flex: none; padding-right: 30px; }
-.list-head .tile-meta { flex: none; }
+.list-head .tile-meta { flex: none; } .tile .list-head .tile-meta { font-size: max(13px, var(--text-small)); }
 .list-items { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0 -6px; padding: 0 6px; position: relative; overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; }
 /* The whole row is the tick: at least 44px tall. Words wrap onto a second line before they are cut, and the circle stays by the first. */
 .item { display: flex; flex: none; align-items: flex-start; gap: 10px; min-height: 44px; padding-block: 12px; font-size: var(--text); font-weight: 550; line-height: 1.25; cursor: pointer; }
@@ -83,6 +83,8 @@
 .tile .item input::after { content: ""; width: 9px; height: 4px; margin-top: -2px; border: solid var(--face); border-width: 0 0 2.500px 2.500px; rotate: -45deg; scale: 1; transition: none; clip-path: inset(0 calc((100% - 2.500px) * (1 - clamp(0, (var(--tick) - .3) / .7, 1))) calc(100% * (1 - clamp(0, var(--tick) / .3, 1))) 0); }
 .item input:checked { border-color: var(--ink); background: var(--ink); }
 .item:has(:checked) span { color: var(--muted); }
+/* The circle is small to look at, but a finger gets a full 44px target around it. */
+.list-items { margin-inline: -12px; padding-inline: 12px; } .item { margin-inline-start: -12px; padding-inline-start: 12px; }
 /* The line runs through the words in reading order, also when they wrap. */
 .words { background: linear-gradient(currentColor, currentColor) 0 56% / calc(100% * var(--struck)) 1.500px no-repeat; }
 .shell .item input:focus-visible { outline-width: 2px; outline-offset: 2px; }
@@ -170,7 +172,7 @@
 :is([data-kind=link], [data-kind=clock]) .tile-title { font-size: min(calc(var(--text) + var(--grow) * 1px), max(var(--text), 13cqi)); }
 [data-size=small][data-kind=link] .tile-title { overflow-wrap: break-word; word-break: normal; }
 /* A one-word name such as a web address wraps after its dots, and each piece shrinks to fit a small tile rather than breaking mid-word. */
-[data-kind=link] .tile-title.whole[style*="--chars"], [data-size=small][data-kind=link] .tile-title[style*="--chars"] { font-size: max(11px, min(var(--text), calc((100cqi - 38px) / (var(--chars) * .64)))); }
+[data-kind=link] .tile-title.whole[style*="--chars"], [data-size=small][data-kind=link] .tile-title[style*="--chars"] { font-size: max(13px, min(var(--text), calc((100cqi - 38px) / (var(--chars) * .64)))); } /* Never below 13px: past that it is cut with an ellipsis instead. */
 /* A short address never breaks inside: it shrinks, and only if it still can't fit is it cut with an ellipsis. */
 [data-kind=link] .tile-title.whole { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
 /* With large text a small tile has no room for both its picture and its name, so the name keeps the room. */

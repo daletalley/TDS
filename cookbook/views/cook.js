@@ -87,7 +87,8 @@ export function openCook(root, recipe) {
     const art = root.querySelector('.served-dish svg');
     [...art.querySelectorAll(':scope > .loose')].forEach((group, index) => play(group, [{ opacity: 0, transform: 'translateY(18px)' }, {}], { duration: 420, delay: 80 + index * 70 }));
     play(art.lastElementChild, [{ opacity: 0, transform: 'scale(.86)' }, {}], { duration: 620, delay: 260 });
-    [...root.querySelectorAll('.served-text > *')].forEach((line, index) => play(line, [{ opacity: 0, transform: 'translateY(14px)' }, {}], { duration: 420, delay: 520 + index * 90 }));
+    // The way back is there at once, never faded in behind the words.
+    [...root.querySelectorAll('.served-text > :not([data-key=served-close])')].forEach((line, index) => play(line, [{ opacity: 0, transform: 'translateY(14px)' }, {}], { duration: 420, delay: 520 + index * 90 }));
   }
 
   function panel() {

@@ -78,7 +78,7 @@ function openMenu(anchor, label, build) {
   refresh();
   element.showPopover();
   position();
-  element.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+  element.querySelector('button:not(:disabled):not([data-key=menu-close])')?.focus({ preventScroll: true });
 }
 
 const row = (label, onclick, props = {}) => button(label, onclick, { ...props, kind: `row ${props.kind ?? ''}` });
@@ -114,7 +114,9 @@ export function addMenu(anchor, { dialogs, folder, addTile, tiles = [] }) {
     const kind = (key, face, label, about, run, look) => h('button', { type: 'button', class: 'button row kind', key, onclick: then(run), 'aria-describedby': `${key}-about`, ...look },
       face, h('span', { class: 'kind-text' }, h('span', { class: 'kind-name' }, label), h('span', { class: 'kind-about', id: `${key}-about`, 'aria-hidden': 'true' }, about)));
     return [
-      folder && h('p', { class: 'menu-title' }, `Add to ${folder.name}`),
+      // A plain way out, the same round × as every Spaces dialog, so the sheet never has to be dismissed by guessing.
+      h('div', { class: 'menu-head' }, h('p', { class: 'menu-title' }, folder ? `Add to ${folder.name}` : 'Add'),
+        button('', close, { kind: 'quiet square', icon: 'close', 'aria-label': 'Close', key: 'menu-close' })),
       h('div', { class: 'menu-rows' },
         kind('add-link', icon('link'), 'Link', 'A website you visit often', () => dialogs.link(folder), wear(2)),
         kind('add-note', icon('edit'), 'Note', 'A few lines to keep in sight', () => addTile({ kind: 'note', text: '' }), wear(4)),

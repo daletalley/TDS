@@ -8,7 +8,8 @@
   font: var(--t2)/1.5 var(--serif);
 }
 ::placeholder { color: #776858; opacity: 1; }
-html { scrollbar-gutter: stable; }
+/* No strip kept for a scrollbar: the page stays centred in the window, and a short page has no blank band down one side. */
+html { scrollbar-gutter: auto; }
 body { display: flex; flex-direction: column; overflow-wrap: break-word; }
 h1, h2, h3 { font-weight: 600; text-wrap: balance; }
 h1, .page { overflow-wrap: anywhere; }

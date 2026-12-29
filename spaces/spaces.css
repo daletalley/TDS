@@ -280,3 +280,11 @@ kbd { font: inherit; font-size: var(--text-small); font-weight: 650; }
 /* Below 400px the words alone say it: the plus would push the studio's name into an ellipsis. */
 @media (max-width: 25em) { #new-space .icon { display: none; } }
 @media (max-width: 360px) { .tab-name { font-size: 19px; } .tab { padding-inline: 5px; } }
+
+/* Phones: when the names run past the edge, a chevron at the end says there are more, and the cut name fades over a wider edge. */
+.strip-more { display: none; }
+@media (max-width: 800px) {
+  .strip-more:not([hidden]) { display: grid; place-items: center; grid-area: 2 / 1 / 3 / -1; justify-self: end; align-self: start; z-index: 2; width: 44px; height: 44px; margin: 4px calc(var(--side) + var(--edit-width) - 4px) 0 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+  .strip-more .icon { width: 22px; height: 22px; rotate: -90deg; stroke-width: 2.6; }
+  .strip:has(~ .strip-more:not([hidden])) { padding-right: 36px; mask-image: linear-gradient(to left, transparent 30px, #000 76px); -webkit-mask-image: linear-gradient(to left, transparent 30px, #000 76px); }
+}

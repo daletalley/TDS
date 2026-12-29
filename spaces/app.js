@@ -59,6 +59,12 @@ const worlds = new Map(); // space id → { id, key, page, ink }, also for a del
 let fixtures = []; // Things outside the panels that must stay readable while the color changes behind them.
 let stripBox = { left: 0, top: 0, height: 0, bottom: 0 };
 const marker = h('span', { class: 'marker', 'aria-hidden': 'true' });
+// On a phone the names run past the edge. A chevron at the end says there are more, and a press scrolls to them.
+// It repeats what scrolling the names already does, so it is left out of the tab order and of what a screen reader reads.
+const moreNames = h('button', { type: 'button', class: 'strip-more', tabindex: '-1', 'aria-hidden': 'true', hidden: true, onclick: () => strip.scrollBy({ left: strip.clientWidth * .7, behavior: reducedMotion.matches ? 'instant' : 'smooth' }) }, icon('down'));
+strip.after(moreNames);
+const showMoreNames = () => { const hide = strip.scrollWidth - strip.clientWidth - strip.scrollLeft < 8; if (moreNames.hidden !== hide) moreNames.hidden = hide; };
+strip.addEventListener('scroll', showMoreNames, { passive: true });
 
 /** The color to read by at a point: each space's ink, in the share its own color has there. */
 const inkAt = layers => layers.reduce((ink, { id, share }) => { const own = worlds.get(id)?.ink ?? ink; return ink && share < 1 ? mix(ink, own, share) : own; }, null);
@@ -259,7 +265,8 @@ const FADE = 18; // The soft end of the row of names, and a little air.
 function measureTabs() {
   const pad = tabs.length ? parseFloat(getComputedStyle(tabs[0].element).paddingLeft) : 0;
   stripBox = strip.getBoundingClientRect();
-  fixtures = [...document.querySelectorAll('.logo, #find, .top .byline, #settings, #space-menu, #new-space')].map(element => { const box = element.getBoundingClientRect(); return { element, x: box.left + box.width / 2, y: box.top + box.height / 2 }; });
+  showMoreNames();
+  fixtures = [...document.querySelectorAll('.logo, #find, .top .byline, #settings, #space-menu, #new-space, .strip-more')].map(element => { const box = element.getBoundingClientRect(); return { element, x: box.left + box.width / 2, y: box.top + box.height / 2 }; });
   tabs.forEach(tab => { tab.left = tab.element.offsetLeft + pad; tab.right = tab.left + tab.element.firstElementChild.offsetWidth; });
   // Scroll no further than needed, and leave part of the name on each side showing.
   const peek = 2 * pad + 8 + PEEK, furthest = strip.scrollWidth - strip.clientWidth;
